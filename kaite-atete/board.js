@@ -249,15 +249,16 @@ export function createBoard(opt) {
 
     /* かき おわった線を ぜんぶ かきなおします（消したときなど）。
        1回の 画面こうしんに まとめるので、いっぺんに 何本 消えても 平気です。 */
+    function redrawNow() {
+        redrawWanted = false;
+        clearCtx(bctx, base);
+        for (const s of strokes.values()) paint(bctx, s);
+        paintOverlay();
+    }
     function redrawAll() {
         if (redrawWanted) return;
         redrawWanted = true;
-        requestAnimationFrame(() => {
-            redrawWanted = false;
-            clearCtx(bctx, base);
-            for (const s of strokes.values()) paint(bctx, s);
-            paintOverlay();
-        });
+        requestAnimationFrame(() => { if (redrawWanted) redrawNow(); });
     }
 
     function paintOverlay() {
@@ -376,6 +377,8 @@ export function createBoard(opt) {
          * ギャラリーや でんごんで つかいます。白い 地を しいてから うつします。
          */
         snapshot(w = 360, quality = 0.72) {
+            /* かきなおしが まだ なら いま すませます（まえの 絵が のこった まま うつさない ように）*/
+            if (redrawWanted) redrawNow();
             const h = Math.round(w * 3 / 4);
             const c = document.createElement('canvas');
             c.width = w; c.height = h;

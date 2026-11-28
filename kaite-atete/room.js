@@ -63,6 +63,9 @@ const MIN_SECONDS = 30, MAX_SECONDS = 120;
 /* かく人が いなく なって 止まったとき、ぬしが すすめるまでの 待ち時間 */
 const STUCK_SETUP_MS = 8000;  // おだいが 出ないまま
 const STUCK_END_MS = 3000;    // 時間が すぎたのに おわらない
+/* あたらしい かく人に かわってから これだけ たつまでは「つぎの 人へ」を おせません
+   （つづけて おして、かく人が とばされない ように）*/
+const NEXT_GUARD_MS = 3000;
 
 const code = readStore('ka_room');
 const myName = readStore('ka_name');
@@ -372,7 +375,15 @@ function render() {
     /* ボタンは ぜんぶ せんせいが おします */
     const live = playing && isHost && round && round.hash && !done;
     $('nextTurn').classList.toggle('hidden', !playing || !isHost);
-    $('nextTurn').textContent = isEnding() ? 'けっか はっぴょう' : done ? 'つぎの 人へ' : 'つぎの 人に かわる';
+    /* つぎの 人が おだいを うけとる あいだは おせません
+       （つづけて おすと、まだ かいて いない 子が とばされて しまう ため。
+        8びょう たっても はじまらない ときは 見はりが じどうで すすめます）*/
+    const since = Date.now() - ((round && round.setupAt) || 0);
+    const preparing = playing && round && !round.done
+        && (since < NEXT_GUARD_MS || (!round.hash && since < STUCK_SETUP_MS));
+    $('nextTurn').disabled = !!preparing || advancing;
+    $('nextTurn').textContent = preparing ? 'じゅんびちゅう…'
+        : isEnding() ? 'けっか はっぴょう' : done ? 'つぎの 人へ' : 'つぎの 人に かわる';
     $('changeOdai').classList.toggle('hidden', !live);
     $('addTime').classList.toggle('hidden', !live || paused());
     $('pauseBtn').classList.toggle('hidden', !playing || !isHost);
@@ -831,6 +842,7 @@ function renderTel() {
 
     /* せんせいの ボタン */
     $('nextTurn').classList.toggle('hidden', !isHost);
+    $('nextTurn').disabled = advancing;
     $('nextTurn').textContent = 'つぎの だんへ';
     $('changeOdai').classList.add('hidden');
     $('addTime').classList.toggle('hidden', !isHost || paused());
@@ -947,6 +959,13 @@ setInterval(() => {
     watchdog();
 }, 300);
 
+/* つぎの 人が おだいを うけとる あいだは「じゅんびちゅう…」。8びょう すぎたら また おせる ように ぬりなおします */
+setInterval(() => {
+    if (phase !== 'playing' || !isHost || isTel() || !round || round.done) return;
+    const since = Date.now() - (round.setupAt || 0);
+    if (since < NEXT_GUARD_MS + 600 || (!round.hash && since < STUCK_SETUP_MS + 600)) render();
+}, 500);
+
 /* ── ヒント（かく人の タブだけが 書きます）─────────────
    ことばを 知って いるのは かく人の タブだけ なので、ここで 作って くばります。
    いちじ ていしで 時間が のびても、のこり時間から 計算するので ずれません。 */
@@ -965,8 +984,9 @@ function writeHint() {
    ぬしは かならず いて、みんなと 同じ 絵を 見て いるからです。 */
 async function archiveRound() {
     if (!conn || !isHost || !game || isTel() || !round || !round.hash || !board || board.count() === 0) return;
-    /* かく人を とちゅうで かえても 上書き しない ように、時こくを 名まえに します */
-    const key = Date.now();
+    /* 1かいに つき 1まい。おなじ かいを なんど のこしても 上書きに なる ように、
+       その かいが はじまった 時こくを 名まえに します（同じ 絵が なんまいも 入らない）*/
+    const key = String(round.startedAt || Date.now());
     try {
         const tally = {};
         for (const r of Object.values(round.reacts || {})) if (r && r.e) tally[r.e] = (tally[r.e] || 0) + 1;
@@ -1479,7 +1499,8 @@ $('start').addEventListener('click', async () => {
 });
 
 $('nextTurn').addEventListener('click', () => { $('nextTurn').disabled = true;
-    (isTel() ? telHurry() : advance()).finally(() => { $('nextTurn').disabled = false; }); });
+    /* おわったら 画面を ぬりなおして、おせるか どうかを きめなおします */
+    (isTel() ? telHurry() : advance()).finally(() => render()); });
 
 /* でんごん：ぬしが「つぎの だんへ」を おしたら、時間を いま おわりに します。
    まだの 人の 画面が とちゅうまでの 絵や ことばを だしてから、つぎへ すすみます。 */
