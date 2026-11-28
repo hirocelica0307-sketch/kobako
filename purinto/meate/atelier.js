@@ -5,6 +5,9 @@
    - 先生の カードと おなじ しくみで そのまま いんさつする
    ========================================================= */
 const ATELIER_CARDS = {
+  jiko: [
+    { grade: 'low', file: 'muse-niji', name: 'にじいろ すべりだい' },
+  ],
   g1: [
     { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
     { grade: 'low', file: 'muse-kikyu', name: 'ききゅう' },
@@ -38,3 +41,4 @@ for (const [cat, list] of Object.entries(ATELIER_CARDS)) {
 </svg>`,
   })));
 }
+
