@@ -1,0 +1,40 @@
+'use strict';
+/* =========================================================
+   線画カード（手書き風イラスト＋文字の 完成形カード）
+   - イラストと 文字を 1まいの 絵にしたもの（assets/cards/muse-*.svg）
+   - 先生の カードと おなじ しくみで そのまま いんさつする
+   ========================================================= */
+const ATELIER_CARDS = {
+  g1: [
+    { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
+    { grade: 'low', file: 'muse-kikyu', name: 'ききゅう' },
+    { grade: 'high', file: 'muse-manga', name: 'マンガ風 めあてカード' },
+  ],
+  g2: [
+    { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
+    { grade: 'low', file: 'muse-kikyu', name: 'ききゅう' },
+    { grade: 'high', file: 'muse-manga', name: 'マンガ風 めあてカード' },
+  ],
+  g3: [
+    { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
+    { grade: 'low', file: 'muse-kikyu', name: 'ききゅう' },
+    { grade: 'high', file: 'muse-manga', name: 'マンガ風 めあてカード' },
+  ],
+  kakari: [
+    { grade: 'low', file: 'muse-kakari', name: '手で さし出す 係カード' },
+  ],
+};
+
+const atelierSrc = file => `assets/cards/${file}.svg`;
+
+for (const [cat, list] of Object.entries(ATELIER_CARDS)) {
+  addDesigns(cat, list.map(t => ({
+    ...t,
+    teacher: true,
+    name: `${t.name}（線画カード）`,
+    draw: () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="210mm" height="297mm">
+  <rect width="210" height="297" fill="#fff"/>
+  <image href="${atelierSrc(t.file)}" x="6" y="6" width="198" height="285" preserveAspectRatio="xMidYMid meet"/>
+</svg>`,
+  })));
+}
