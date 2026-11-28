@@ -232,6 +232,7 @@ h1.logo span:nth-of-type(6){ --c:#e0569b; transform:rotate(3deg);  animation-del
 .playarea{
     display:flex; gap:10px; align-items:stretch; justify-content:center;
     width:100%; max-width:1300px; flex:1 1 auto; min-height:0;
+    overflow:hidden;            /* 絵が 下の どうぐの 列に かぶらない ように */
 }
 /* 絵の 大きさ。たて よこの 比は 4:3 の まま、
    よこはばからも 上限を かけます。こうしないと せまい 画面で
@@ -421,7 +422,11 @@ h1.logo span:nth-of-type(6){ --c:#e0569b; transform:rotate(3deg);  animation-del
 .key.mark .glyph{ color:var(--accent-dk); }
 
 /* ── せんせいの 見え方 ─────────────────────── */
-#adminPanel{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:4px; }
+/* 入りきらない ときは この 中だけ スクロール。下の ボタン（つぎの 人へ など）は かならず 見えて おせます */
+#adminPanel{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:4px; overflow-y:auto; }
+#adminPanel > .tcard, #adminPanel > .tlisthead{ flex:none; }
+.watchlist{ min-height:3.2em; }
+#hostRow{ flex:none; }
 .tcard{
     flex:none; border:3px solid var(--accent); border-radius:var(--radius); background:var(--tap);
     padding:6px 10px; display:flex; flex-direction:column; gap:3px; text-align:left;
