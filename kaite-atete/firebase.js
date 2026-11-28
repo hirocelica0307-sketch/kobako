@@ -268,11 +268,14 @@ export function setPhase(conn, code, phase) {
    ------------------------------------------------------------------ */
 
 /** つぎの 人の 番に します。ことばは まだ きまっていません
-    （かく人の タブが じぶんで えらんで、そのあと armRound で 入れます）。 */
-export function setupRound(conn, code, drawer, level) {
+    （かく人の タブが じぶんで えらんで、そのあと armRound で 入れます）。
+    slot … じゅんばん（チームせん）の なんばんめの 番か。せんせいが わりこんだ ときなど、
+           番を つかわない かいは null です（その 子の 番は のこります）。 */
+export function setupRound(conn, code, drawer, level, slot) {
     const { db, fb } = conn;
     return fb.set(fb.ref(db, `rooms/${code}/round`), {
         drawer, level,
+        slot: Number.isInteger(slot) ? slot : null,
         setupAt: Date.now(),          /* かく人が おだいを 出さないまま 止まるのを 見つける ため */
         hash: null, startedAt: null, endsAt: null,
         answered: null, word: null, done: false
@@ -331,6 +334,7 @@ export async function startGame(conn, code, game) {
         teams: game.teams || null,        /* チームせん … { メンバーID: 'red'／'blue' } */
         steps: game.steps || null,        /* でんごん … 何だん あそぶか */
         step: game.mode === 'tel' ? 0 : null,
+        slotPos: game.mode === 'order' || game.mode === 'team' ? 0 : null,   /* いま すすんで いる 番 */
         stepEndsAt: game.stepEndsAt || null,
         laps: game.laps || null,
         seconds: game.seconds,
@@ -344,6 +348,12 @@ export async function startGame(conn, code, game) {
     await fb.remove(fb.ref(db, `rooms/${code}/gallery`));
     await fb.remove(fb.ref(db, `rooms/${code}/tel`));
     await fb.remove(fb.ref(db, `rooms/${code}/telDone`));
+}
+
+/** じゅんばんの 番を「かきおわった」に します */
+export function markSlotDone(conn, code, slot) {
+    const { db, fb } = conn;
+    return fb.set(fb.ref(db, `rooms/${code}/game/slotsDone/${slot}`), true);
 }
 
 /** ランダムの ときは、つぎの かく人を そのつど 入れかえます。 */

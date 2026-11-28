@@ -332,6 +332,11 @@ export function createBoard(opt) {
     overlay.addEventListener('pointerleave', e => { if (drawing) finish(e); });
 
     window.addEventListener('resize', fit);
+    /* 下の どうぐの 列が 出たり 消えたり すると、絵を おける 高さが かわります。
+       そのたびに 大きさを はかりなおして、絵が どうぐに かぶらない ように します
+       （大きさが かわらなければ fit は なにも しません）*/
+    const area = base.parentElement && base.parentElement.parentElement;
+    if (area && window.ResizeObserver) new ResizeObserver(() => fit()).observe(area);
     fit();
 
     return {
@@ -342,7 +347,7 @@ export function createBoard(opt) {
         getColor: () => color,
         setEnabled(v) { canDraw = !!v; overlay.style.cursor = v ? 'crosshair' : 'default'; },
         /** よこに ならぶ はこ（どうぐ／キーボード）に のこす 最低の はば */
-        setSideMin(px) { if (px !== sideMin) { sideMin = px; fit(); } },
+        setSideMin(px) { sideMin = px; fit(); },
 
         /** かき おわった線が 1本 ふえた */
         addStroke(id, stroke) {

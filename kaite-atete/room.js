@@ -6,7 +6,7 @@ import { connect, watchMembers, enterRoom, leaveRoom, myMemberId, readStore, wri
          clearBoard, watchStrokes, watchLive, watchInfo, setPhase,
          setupRound, armRound, finishRound, watchRound, markAnswered,
          startGame, watchGame, setTurn, watchScores, addScores,
-         removeMember, cancelMyDisconnect, writeSecret, watchSecret,
+         removeMember, cancelMyDisconnect, writeSecret, watchSecret, markSlotDone,
          updateRound, updateGame, bumpMiss,
          addTeamScore, watchTeamScores,
          sendReact, saveGallery, loadGallery,
@@ -117,6 +117,37 @@ const onlineIds = () => members.filter(m => m.online !== false).map(m => m.id);
 const amDrawer = () => !!round && round.drawer === myId;
 const iAnswered = () => !!round && !!round.answered && !!round.answered[myId];
 const totalTurns = () => (game && game.order ? game.order.length * (game.laps || 1) : 0);
+
+/* ── じゅんばん（チームせん）の「番」────────────────
+   ぜんぶで（人数 × なんしゅう）この 番が あり、かきおわった 番に しるしを つけます。
+   せんせいが「かく」で わりこんでも、わりこまれた 子の 番は のこるので、
+   「つぎの 人へ」で かならず まだ かいて いない 人に まわります（はなれて いる 人は とばします）。
+   ぜんぶの 番が おわった ときだけ「けっか はっぴょう」に なります。 */
+const usesSlots = () => !!game && (game.mode === 'order' || game.mode === 'team');
+const slotsDone = () => (game && game.slotsDone) || {};
+const curSlot = () => (round && Number.isInteger(round.slot)) ? round.slot : null;
+const slotOwner = k => game.order[k % game.order.length];
+/** のこりの 番の 数（いまの 回の 番は ふくみません）*/
+function remainingSlots() {
+    if (!usesSlots()) return null;
+    const d = slotsDone(), cur = curSlot();
+    let n = 0;
+    for (let k = 0; k < totalTurns(); k++) if (!d[k] && k !== cur) n++;
+    return n;
+}
+/** つぎの 番を さがします（いま すすんで いる 番から じゅんに。id を わたすと その 人の 番だけ）*/
+function findSlot(id, doneNow) {
+    const S = totalTurns(), d = { ...slotsDone(), ...(doneNow || {}) }, cur = curSlot();
+    const here = onlineIds();
+    const from = Number.isInteger(game.slotPos) ? game.slotPos : 0;
+    for (let i = 0; i < S; i++) {
+        const k = (from + i) % S;
+        if (d[k] || k === cur) continue;
+        const who = slotOwner(k);
+        if (id ? who === id : here.includes(who)) return k;
+    }
+    return null;
+}
 const isRandom = () => !!game && game.mode === 'random';
 const adminId = () => (game && game.admin) || null;
 const amAdmin = () => adminId() === myId;
@@ -341,7 +372,7 @@ function render() {
     /* ボタンは ぜんぶ せんせいが おします */
     const live = playing && isHost && round && round.hash && !done;
     $('nextTurn').classList.toggle('hidden', !playing || !isHost);
-    $('nextTurn').textContent = done ? 'つぎの 人へ' : 'つぎの 人に かわる';
+    $('nextTurn').textContent = isEnding() ? 'けっか はっぴょう' : done ? 'つぎの 人へ' : 'つぎの 人に かわる';
     $('changeOdai').classList.toggle('hidden', !live);
     $('addTime').classList.toggle('hidden', !live || paused());
     $('pauseBtn').classList.toggle('hidden', !playing || !isHost);
@@ -352,7 +383,8 @@ function render() {
 
     if (playing && game) {
         const name = round && round.drawer ? nameOf(round.drawer) : '';
-        $('turnNo').textContent = isRandom() ? (game.turn + 1) + 'かいめ' : (game.turn + 1) + ' / ' + totalTurns() + 'かいめ';
+        const rem = remainingSlots();
+        $('turnNo').textContent = (game.turn + 1) + 'かいめ' + (rem === null ? '' : '・あと ' + rem + 'かい');
         $('turnLabel').textContent = drawer ? 'あなたが かく ばん' : name ? whoName(round.drawer) + 'が かく ばん' : 'じゅんびちゅう';
         /* せんせいは 下の はこに 出るので、ここには 出しません */
         $('turnLabel').classList.toggle('hidden', admin);
@@ -380,7 +412,11 @@ function render() {
 
     /* しらせ（せいかい・ちがう・こたえの はっぴょう）*/
     const j = $('judge');
-    if (playing && done) {
+    if (admin) {
+        /* せんせいは 上の はこに こたえも 出るので、ここは つかいません（ボタンの ばしょを のこす）*/
+        j.className = 'judge hidden';
+        j.textContent = '';
+    } else if (playing && done) {
         j.className = 'judge reveal';
         j.textContent = round.word ? 'こたえは「' + round.word + '」でした' : 'この かいは おしまいです';
     } else if (answerer && iAnswered()) {
@@ -447,14 +483,14 @@ function drawTeacher() {
         const word = ok ? secret.word : (round && round.word) || null;
         let shown;
         /* せんせいが かいて いる ときは、大きく 出さない（テレビに うつして いても 見えない ように）*/
-        if (amDrawer() && word) shown = '左下を 見てね';
+        if (amDrawer() && word && !done) shown = '左下を 見てね';
         else if (tWordHidden && word) shown = '● ● ●';
         else if (word) shown = word;
         else if (round && !round.hash) shown = '（えらんでいます…）';
         else shown = secretDenied ? '？' : '（とどくのを まっています）';
         $('tWord').textContent = shown;
         $('tWordHide').textContent = tWordHidden ? 'みる' : 'かくす';
-        $('tWordHide').classList.toggle('hidden', !word || amDrawer());
+        $('tWordHide').classList.toggle('hidden', !word || (amDrawer() && !done));
         $('tRuleNote').classList.toggle('hidden', !secretDenied || !!word);
         $('tCount').previousElementSibling.textContent = 'せいかい';
         const targets = answerTargets();
@@ -473,18 +509,21 @@ function drawTeacher() {
 /* つぎに かく 人の 名まえ（わからない ときは 空）*/
 function nextDrawerPreview() {
     if (!game || !game.order || isTel()) return '';
-    if (isLastTurn()) return 'これで さいご';
     const pick = pickedNext();
     if (pick) return (pick === myId ? 'せんせい（あなた）' : whoName(pick)) + '（えらんだ）';
     if (isRandom()) return 'くじびきで きめます';
-    const id = game.order[(game.turn + 1) % game.order.length];
+    if (isEnding()) return 'みんな かきおわりました（つぎで けっか）';
+    const k = findSlot(null, curSlot() !== null ? { [curSlot()]: true } : null);
+    if (k === null) return '';
+    const id = slotOwner(k);
     return id === myId ? 'せんせい（あなた）' : whoName(id);
 }
 
 /* つぎに かく 人を せんせいが えらんで いれば その 人（はなれて いる ときは えらんで いない あつかい）*/
 const pickedNext = () => (game && game.nextPick && onlineIds().includes(game.nextPick)) ? game.nextPick : null;
-/* じゅんばん・チームせんで、いまが さいごの かいか */
-const isLastTurn = () => !!game && !isRandom() && !isTel() && game.turn + 1 >= totalTurns();
+/* じゅんばん・チームせんで、つぎに まわせる 人が もう いない（つぎを おすと けっか）*/
+const isEnding = () => usesSlots() && !pickedNext()
+    && findSlot(null, curSlot() !== null ? { [curSlot()]: true } : null) === null;
 
 /* 「つぎ」ボタン：つぎに かく 人を よやく（もう一度 おすと とりけし）*/
 function pickButton(id) {
@@ -496,7 +535,8 @@ function pickButton(id) {
     b.addEventListener('click', () => pickNext(on ? null : id));
     return b;
 }
-const canPick = () => isHost && game && !isTel() && !isLastTurn();
+/* 「つぎ」は いつでも つかえます（みんな かきおわった あとでも、もう 1かい かいて もらえる）*/
+const canPick = () => isHost && game && !isTel();
 
 function drawWatchlist() {
     const box = $('watchlist');
@@ -1132,19 +1172,33 @@ async function advance() {
     advancing = true;
     try {
         const next = game.turn + 1;
-        const over = isRandom()
-            ? (gameLeftMs() !== null && gameLeftMs() <= 0)   // 時間ぎれ
-            : (next >= totalTurns());                        // ぜんいん かきおわった
         await archiveRound();
-        if (over) {
-            await setPhase(conn, code, 'result');
+        /* いまの 回の 番は「かきおわった」（とちゅうで かわる ときも）*/
+        const cur = curSlot();
+        if (cur !== null) await markSlotDone(conn, code, cur);
+        const doneNow = cur !== null ? { [cur]: true } : null;
+
+        /* つぎに かく 人：せんせいが「つぎ」で えらんだ 人 → じゅんばん（まだ の 番）→ くじ */
+        const pick = pickedNext();
+        let drawer = null, slot = null;
+        if (pick) {
+            drawer = pick;
+            if (usesSlots()) slot = findSlot(pick, doneNow);
+        } else if (isRandom()) {
+            if (!(gameLeftMs() !== null && gameLeftMs() <= 0)) drawer = drawLots();   // 時間ぎれ なら おわり
         } else {
-            /* せんせいが「つぎ」で えらんだ 人が いれば、その 人が かきます */
-            const pick = pickedNext();
-            const drawer = pick || (isRandom() ? drawLots() : game.order[next % game.order.length]);
+            slot = findSlot(null, doneNow);
+            if (slot !== null) drawer = slotOwner(slot);
+        }
+        if (!drawer) {
+            await setPhase(conn, code, 'result');            // みんな かきおわった（時間ぎれ）
+        } else {
             await setTurn(conn, code, next);
-            if (game.nextPick) await updateGame(conn, code, { nextPick: null });
-            await setupRound(conn, code, drawer, round ? round.level : level);
+            const patch = {};
+            if (game.nextPick) patch.nextPick = null;
+            if (slot !== null) patch.slotPos = slot;
+            if (Object.keys(patch).length) await updateGame(conn, code, patch);
+            await setupRound(conn, code, drawer, round ? round.level : level, slot);
         }
     } catch (e) {
         say('つぎに いけませんでした', true);
@@ -1415,7 +1469,7 @@ $('start').addEventListener('click', async () => {
             laps: mode === 'order' || mode === 'team' ? laps : null,
             endsAt: mode === 'random' ? Date.now() + minutes * 60000 : null
         });
-        await setupRound(conn, code, order[0], level);
+        await setupRound(conn, code, order[0], level, mode === 'random' ? null : 0);
         await setPhase(conn, code, 'playing');
     } catch (e) {
         say(e.message || 'はじめられませんでした', true);
@@ -1557,7 +1611,10 @@ async function changeDrawer(id) {
         await archiveRound();
         /* よやく して いた 人に いま かいて もらう ときは、よやくを とりけします */
         if (game.nextPick === id) await updateGame(conn, code, { nextPick: null });
-        await setupRound(conn, code, id, round ? round.level : level);
+        /* その 人に まだ 番が あれば その 番を つかいます（いまの 子の 番は のこります）*/
+        const slot = usesSlots() ? findSlot(id) : null;
+        await setTurn(conn, code, game.turn + 1);
+        await setupRound(conn, code, id, round ? round.level : level, slot);
     } catch (e) {
         say('かく人を かえられませんでした', true);
     } finally {
