@@ -260,30 +260,56 @@ body[data-state="done"] .side{overflow-y:auto}
 .hist .tag{font-family:var(--font-body);font-size:.7rem;color:var(--amber)}
 .histh{margin:0;font-size:.75rem;font-weight:700;color:var(--ink-soft)}
 
-/* チャレンジ合格の 演出（だんだん はでに なる） */
-.fx{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(18,36,28,.55);overflow:hidden}
-.fx-rays{position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;opacity:0;
+/* チャレンジ合格の 演出（ドパ九九と おなじ しくみ。見た目だけ・音なし。ステージが すすむほど はでに） */
+.fx{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(14,22,40,.6);overflow:hidden;
+  --rainbow:#ff2d6f,#ff9d00,#ffe600,#2be07a,#00b7ff,#7a4dff,#ff2dd2}
+.fx-rays{position:absolute;left:50%;top:50%;width:220vmax;height:220vmax;margin:-110vmax 0 0 -110vmax;opacity:0;z-index:0;
   background:repeating-conic-gradient(from 0deg,rgba(255,214,90,.32) 0deg 8deg,rgba(255,214,90,0) 8deg 16deg);
   -webkit-mask:radial-gradient(circle,#000 0,#000 20%,transparent 55%);mask:radial-gradient(circle,#000 0,#000 20%,transparent 55%)}
 .fx[data-lvl="3"] .fx-rays,.fx[data-lvl="4"] .fx-rays{opacity:.7;animation:spin 14s linear infinite}
 .fx[data-lvl="5"] .fx-rays,.fx[data-lvl="6"] .fx-rays{opacity:1;animation:spin 6s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.fx[data-lvl="4"],.fx[data-lvl="5"]{animation:pulse 1.2s ease-in-out infinite alternate}
-.fx[data-lvl="6"]{animation:rainbow 2.4s linear infinite}
-@keyframes pulse{from{background:rgba(18,36,28,.5)}to{background:rgba(120,80,0,.55)}}
-@keyframes rainbow{0%{background:rgba(160,40,40,.55)}25%{background:rgba(160,120,0,.55)}50%{background:rgba(20,110,60,.55)}75%{background:rgba(20,60,150,.55)}100%{background:rgba(160,40,40,.55)}}
-.fx-rain{position:absolute;inset:0;pointer-events:none}
-.fx-rain img{position:absolute;top:-20vh;animation:fall linear forwards}
-@keyframes fall{to{transform:translateY(135vh) rotate(var(--rot))}}
-.fx-box{position:relative;z-index:2;background:var(--sheet);border:3px solid var(--hl-line);border-radius:24px;padding:22px 34px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;
-  animation:boxin .6s cubic-bezier(.3,1.6,.5,1) both;transform:scale(var(--sc,1))}
-.fx[data-lvl="5"] .fx-box,.fx[data-lvl="6"] .fx-box{animation:boxin .6s cubic-bezier(.3,1.6,.5,1) both,shake .5s .6s 3}
-@keyframes boxin{from{opacity:0;transform:scale(.2) rotate(-12deg)}to{opacity:1;transform:scale(var(--sc,1))}}
-@keyframes shake{0%,100%{translate:0 0}25%{translate:-8px 3px}50%{translate:7px -4px}75%{translate:-5px -2px}}
-.fx-box img{width:calc(90px + var(--lv,1)*14px);height:auto}
+.fx[data-lvl="4"],.fx[data-lvl="5"]{animation:glowbg 1.4s ease-in-out infinite alternate}
+.fx[data-lvl="6"]{animation:rainbowbg 3s linear infinite}
+@keyframes glowbg{from{background:rgba(14,22,40,.6)}to{background:rgba(110,70,0,.6)}}
+@keyframes rainbowbg{0%{background:rgba(160,30,60,.6)}20%{background:rgba(170,110,0,.6)}40%{background:rgba(20,120,60,.6)}60%{background:rgba(10,90,170,.6)}80%{background:rgba(100,40,170,.6)}100%{background:rgba(160,30,60,.6)}}
+.fx-cv{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.fx-layer{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.fx-box{position:relative;z-index:3;background:var(--sheet);border:4px solid #ffd23f;border-radius:24px;padding:22px 34px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;
+  box-shadow:0 0 0 6px rgba(255,255,255,.85),0 0 60px rgba(255,210,60,.8);animation:boxin .6s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes boxin{from{opacity:0;transform:scale(.2) rotate(-12deg)}to{opacity:1;transform:none}}
+.fx-box img{width:calc(80px + var(--lv,1)*12px);height:auto}
 .fx-big{margin:0;font-family:var(--font-display);font-weight:900;color:var(--red);font-size:calc(1.8rem + var(--lv,1)*.3rem);line-height:1.2}
+.fx[data-lvl="6"] .fx-big{background:linear-gradient(90deg,var(--rainbow));-webkit-background-clip:text;background-clip:text;color:transparent}
 .fx-sub{margin:0;font-weight:700;font-size:1.1rem}
-@media (prefers-reduced-motion: reduce){.fx,.fx-rays,.fx-box,.fx-rain img{animation:none!important}.fx-rain{display:none}}
+/* 帯（カットイン）：ななめに 横切る */
+.fx-band{position:absolute;left:-15%;right:-15%;top:40%;height:18vmin;margin-top:-9vmin;display:flex;align-items:center;overflow:hidden;
+  background:repeating-linear-gradient(90deg,#ff1e3c 0 44px,#ff4d1e 44px 88px);box-shadow:0 0 0 .8vmin #ffe14d,0 0 50px rgba(255,80,0,.8);
+  animation:band .9s cubic-bezier(.2,.8,.3,1) forwards}
+.fx-band span{white-space:nowrap;font-family:var(--font-display);font-weight:900;font-size:10vmin;line-height:1;color:#fff;text-shadow:0 .06em 0 rgba(0,0,0,.35);animation:bandText .9s linear forwards}
+.fx-band.blue{background:repeating-linear-gradient(90deg,#1e6bff 0 44px,#1fa2ff 44px 88px);box-shadow:0 0 0 .8vmin #fff,0 0 50px rgba(40,140,255,.8)}
+.fx-band.purple{background:repeating-linear-gradient(90deg,#8a1eff 0 44px,#c21eff 44px 88px);box-shadow:0 0 0 .8vmin #ffe14d,0 0 50px rgba(180,40,255,.8)}
+.fx-band.gold{background:repeating-linear-gradient(90deg,#ffb300 0 44px,#ffd84a 44px 88px);box-shadow:0 0 0 .8vmin #fff,0 0 60px rgba(255,200,0,.9)}
+.fx-band.gold span{color:#7a3a00;text-shadow:0 .06em 0 #fff3b0}
+.fx-band.rainbow{background:linear-gradient(90deg,var(--rainbow));box-shadow:0 0 0 .8vmin #fff,0 0 60px rgba(255,80,220,.9)}
+.fx-band.rev{top:62%;animation-name:bandRev}
+@keyframes band{0%{transform:rotate(-11deg) translateX(-115%)}24%{transform:rotate(-11deg) translateX(0)}76%{transform:rotate(-11deg) translateX(0)}100%{transform:rotate(-11deg) translateX(115%)}}
+@keyframes bandRev{0%{transform:rotate(11deg) translateX(115%)}24%{transform:rotate(11deg) translateX(0)}76%{transform:rotate(11deg) translateX(0)}100%{transform:rotate(11deg) translateX(-115%)}}
+@keyframes bandText{from{transform:translateX(8%)}to{transform:translateX(-22%)}}
+/* 暗転（ため）：1回だけ */
+.fx-dim{position:absolute;inset:0;background:#000;opacity:0;animation:dim .8s ease-out forwards}
+@keyframes dim{0%{opacity:0}12%{opacity:.72}100%{opacity:0}}
+/* 100マス：画面の ふちから 虹色の 光が 広がる */
+.fx-niji{position:absolute;inset:-25%;background:conic-gradient(var(--rainbow),#ff2d6f);
+  -webkit-mask-image:radial-gradient(closest-side,rgba(0,0,0,0) 38%,#000 78%);mask-image:radial-gradient(closest-side,rgba(0,0,0,0) 38%,#000 78%);
+  opacity:0;animation:niji 1.3s ease-out forwards}
+@keyframes niji{0%{opacity:0;transform:scale(1.7) rotate(0)}22%{opacity:1}62%{opacity:1;transform:scale(1) rotate(50deg)}100%{opacity:0;transform:scale(.92) rotate(80deg)}}
+/* 確定の はんこ */
+.fx-stamp{position:absolute;left:calc(50% + 150px);top:calc(50% - 170px);width:120px;height:120px;display:flex;align-items:center;justify-content:center;
+  border:.14em solid #ff1e3c;border-radius:50%;color:#ff1e3c;background:rgba(255,255,255,.94);font-family:var(--font-display);font-weight:900;font-size:2.6rem;line-height:1;
+  animation:stampIn 2.6s cubic-bezier(.2,1.5,.4,1) forwards}
+@keyframes stampIn{0%{opacity:0;transform:scale(3) rotate(-30deg)}12%{opacity:1;transform:scale(.9) rotate(-12deg)}18%{transform:scale(1.05) rotate(-12deg)}90%{opacity:1;transform:scale(1) rotate(-12deg)}100%{opacity:0;transform:scale(1) rotate(-12deg)}}
+@media (prefers-reduced-motion: reduce){.fx,.fx-rays,.fx-box,.fx-band,.fx-band span{animation:none!important}.fx-band,.fx-niji,.fx-dim{display:none}}
 .res-actions .btn{width:100%}
 @media (prefers-reduced-motion: reduce){.cell.ok::after,.cell.ng .fix,.hanamaru{animation:none}.cell.cur .v::after{animation:none}}
 </style>
@@ -492,16 +518,18 @@ body[data-state="done"] .side{overflow-y:auto}
 
 <div class="fx" id="fx" hidden role="dialog" aria-modal="true" aria-labelledby="fxBig">
   <div class="fx-rays"></div>
-  <div class="fx-rain" id="fxRain"></div>
-  <div class="fx-box">
+  <canvas class="fx-cv" id="fxCanvas"></canvas>
+  <div class="fx-box" id="fxBox">
     <img src="assets/white_flower_3d.png" alt="" width="256" height="256">
     <p class="fx-big" id="fxBig"></p>
     <p class="fx-sub" id="fxSub"></p>
     <button class="btn primary big" id="fxClose" type="button">やったね！</button>
   </div>
+  <div class="fx-layer" id="fxLayer"></div>
 </div>
 
 <script src="lib/qrcode.js"></script>
+<script src="fx.js"></script>
 <script>
 (function(){
 'use strict';
@@ -849,27 +877,17 @@ function showResult(ok,ng,blank,quit,c){
 
 /* ---------- 合格の 演出（ステージが すすむほど はでに） ---------- */
 function celebrate(lvl,size){
-  const fx=$('fx'),rain=$('fxRain');
-  fx.dataset.lvl=lvl;fx.style.setProperty('--lv',lvl);fx.querySelector('.fx-box').style.setProperty('--sc',1+lvl*0.05);
+  const fx=$('fx');
+  fx.dataset.lvl=lvl;fx.style.setProperty('--lv',lvl);
   const last=size===STAGES[STAGES.length-1];
+  const title=size*size+'マス クリア!!';
   $('fxBig').textContent=last?'100マス クリア！':size*size+'マス クリア！';
   $('fxSub').textContent=last?'チャレンジ ぜんぶ クリア！ ほんとうに すごい！':'つぎは '+STAGES[chal.stage]**2+'マス（'+STAGES[chal.stage]+'×'+STAGES[chal.stage]+'）に ちょうせん！';
-  rain.innerHTML='';
-  const N=[0,6,14,26,40,60,110][lvl];
-  const spread=[0,1,1.5,2,2.5,3,5][lvl];
-  for(let i=0;i<N;i++){
-    const im=document.createElement('img');im.src='assets/white_flower_3d.png';im.alt='';
-    const sz=34+Math.random()*(40+lvl*14);
-    im.style.width=sz+'px';im.style.left=(Math.random()*100-3)+'vw';
-    im.style.setProperty('--rot',(Math.random()*720-360)+'deg');
-    im.style.animationDuration=(2.4+Math.random()*2.6)+'s';
-    im.style.animationDelay=(Math.random()*spread)+'s';
-    rain.append(im);
-  }
   fx.hidden=false;$('fxClose').focus();
-  clearTimeout(fxTimer);fxTimer=setTimeout(closeFx,4000+lvl*1500);
+  if(window.HyakuFx){HyakuFx.init($('fxCanvas'));HyakuFx.celebrate(lvl,title,{layer:$('fxLayer'),box:$('fxBox')});}
+  clearTimeout(fxTimer);fxTimer=setTimeout(closeFx,5000+lvl*1200);
 }
-function closeFx(){clearTimeout(fxTimer);$('fx').hidden=true;$('fxRain').innerHTML='';}
+function closeFx(){clearTimeout(fxTimer);$('fx').hidden=true;if(window.HyakuFx)HyakuFx.stop();}
 
 /* ---------- 九九カード（マス目の 左） ---------- */
 function updateKKCount(){const c=$('kkCnt');c.hidden=!kkCount;c.textContent=kkCount+'かい 見た';}
