@@ -260,6 +260,12 @@ body[data-state="done"] .side{overflow-y:auto}
 .hist .tag{font-family:var(--font-body);font-size:.7rem;color:var(--amber)}
 .histh{margin:0;font-size:.75rem;font-weight:700;color:var(--ink-soft)}
 
+/* とちゅうで とじた ときの けいこく */
+.warn{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,28,24,.55);padding:16px}
+.warn-box{background:var(--sheet);border:3px solid var(--amber);border-radius:20px;padding:24px 32px;max-width:640px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.warn-msg{margin:0;font-family:var(--font-display);font-weight:900;font-size:1.6rem;line-height:1.5;color:var(--ink)}
+.warn-sub{margin:0;font-weight:700;color:var(--amber)}
+.warn-sub:empty{display:none}
 /* チャレンジ合格の 演出（ドパ九九と おなじ しくみ。見た目だけ・音なし。ステージが すすむほど はでに） */
 .fx{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(14,22,40,.6);overflow:hidden;
   --rainbow:#ff2d6f,#ff9d00,#ffe600,#2be07a,#00b7ff,#7a4dff,#ff2dd2}
@@ -515,6 +521,15 @@ body[data-state="done"] .side{overflow-y:auto}
   </main>
 </div>
 
+<div class="warn" id="warn" hidden role="alertdialog" aria-modal="true" aria-labelledby="warnMsg">
+  <div class="warn-box">
+    <p class="warn-msg" id="warnMsg">まえのチャレンジがとちゅうでおわっていたよ。さいごまでがんばろう。</p>
+    <p class="warn-sub" id="warnChal">チャレンジは ふごうかく に なったよ。</p>
+    <p class="warn-sub" id="warnCount"></p>
+    <button class="btn primary big" id="warnOk" type="button">わかった</button>
+  </div>
+</div>
+
 <div class="fx" id="fx" hidden role="dialog" aria-modal="true" aria-labelledby="fxBig">
   <div class="fx-rays"></div>
   <canvas class="fx-cv" id="fxCanvas"></canvas>
@@ -634,8 +649,30 @@ function recKey(){
   if(cfg.mode==='challenge')return 'c-'+prob.rows;
   return 'p-'+prob.rows+'x'+prob.cols+'-'+cfg.ot+'-'+cfg.ol;
 }
-function loadRecs(){try{const a=JSON.parse(store.get('hm-kuku-rec-'+recKey())||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}}
-function saveRecs(a){store.set('hm-kuku-rec-'+recKey(),JSON.stringify(a.slice(-30)));}
+function loadRecs(k){try{const a=JSON.parse(store.get('hm-kuku-rec-'+(k||recKey()))||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}}
+function saveRecs(a,k){store.set('hm-kuku-rec-'+(k||recKey()),JSON.stringify(a.slice(-30)));}
+
+/* ---------- とちゅうで 画面を とじた ときの けいこく ----------
+   スタートした ときに「プレイちゅう」の しるし（hm-kuku-run）を のこし、さいごまで おわったら けす。
+   つぎに ひらいた とき しるしが のこって いたら、けいこくを 出して かぞえる（hm-kuku-warn：つづけた かいすう）。
+   チャレンジは ふごうかく として きろくに のこす。さいごの マスまで やりきると かいすうは 0 に もどる */
+const RUN_KEY='hm-kuku-run',WARN_KEY='hm-kuku-warn';
+function warnCount(){return Math.max(0,Number(store.get(WARN_KEY))||0);}
+function markRun(){store.set(RUN_KEY,JSON.stringify({mode:fixed?'fixed':cfg.mode,key:recKey(),n:prob.rows*prob.cols,d:Date.now()}));}
+function clearRun(){try{localStorage.removeItem(RUN_KEY);}catch(e){}}
+function checkAbandoned(){
+  let run=null;try{run=JSON.parse(store.get(RUN_KEY)||'null');}catch(e){}
+  if(!run||!run.key)return;
+  clearRun();
+  const n=warnCount()+1;store.set(WARN_KEY,String(n));
+  if(run.mode==='challenge'){
+    /* チャレンジは ふごうかく（とちゅうで とじた）として きろく */
+    const recs=loadRecs(run.key);recs.push({t:null,ok:0,n:run.n||0,kk:false,d:run.d||Date.now(),x:1});saveRecs(recs,run.key);
+  }
+  $('warnChal').hidden=run.mode!=='challenge';
+  $('warnCount').textContent=n>=2?'とちゅうで おわったのは つづけて '+n+'かいめ だよ。':'';
+  $('warn').hidden=false;$('warnOk').focus();
+}
 
 /* ---------- 画面の きりかえ ---------- */
 function setView(v){
@@ -764,6 +801,7 @@ function start(){
   window.scrollTo(0,0);
   inputs=cells.map(()=>'');cells.forEach((_,i)=>renderCell(i));
   showNumbers(true);setState('playing');played=true;
+  markRun();
   t0=performance.now();tick();cur=0;setCur(0);
   if(!$('kkPanel').hidden){kkDan=prob.left[0];renderKK();}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -795,6 +833,8 @@ function hitKey(k){
 function disarmQuit(){clearTimeout(quitTimer);const b=$('quitBtn');b.classList.remove('armed');b.textContent='とちゅうで おわる';}
 function finish(quit){
   cancelAnimationFrame(rafId);disarmQuit();closeKK();
+  /* さいごまで やりきったら けいこくの かいすうを 0 に（れんしゅうの「とちゅうで おわる」は かぞえも けしも しない） */
+  clearRun();if(!quit)store.set(WARN_KEY,'0');
   elapsed=performance.now()-t0;$('time').textContent=fmt(elapsed);
   if(cells[cur])cells[cur].classList.remove('cur');
   topH.forEach(h=>h.classList.remove('on'));leftH.forEach(h=>h.classList.remove('on'));
@@ -846,8 +886,9 @@ function showResult(ok,ng,blank,quit,c){
 
   /* きろく：とちゅうで おわった ときは のこさない */
   const recs=loadRecs();
-  const prev=recs.length?recs[recs.length-1]:null;
-  const bestPrev=recs.filter(r=>r.ok===r.n&&!r.kk).reduce((m,r)=>Math.min(m,r.t),Infinity);
+  const done=recs.filter(r=>!r.x);
+  const prev=done.length?done[done.length-1]:null;
+  const bestPrev=done.filter(r=>r.ok===r.n&&!r.kk).reduce((m,r)=>Math.min(m,r.t),Infinity);
   const me={t:Math.round(elapsed),ok,n:total,kk:kkCount>0,d:Date.now()};
   if(!quit){recs.push(me);saveRecs(recs);}
   const isBest=!quit&&perfect&&!kkCount&&elapsed<bestPrev;
@@ -869,7 +910,7 @@ function showResult(ok,ng,blank,quit,c){
   shown.forEach((r,i)=>{
     const dt=new Date(r.d);
     const li=el('li',(!quit&&i===0)?'me':'');
-    li.innerHTML='<span>'+(dt.getMonth()+1)+'/'+dt.getDate()+'</span><span>'+fmt(r.t)+'</span><span>'+r.ok+'/'+r.n+'</span>'+(r.kk?'<span class="tag">カード</span>':'')+((!quit&&i===0)?'<span>← いま</span>':'');
+    li.innerHTML='<span>'+(dt.getMonth()+1)+'/'+dt.getDate()+'</span>'+(r.x?'<span class="tag">とちゅうで とじた（ふごうかく）</span>':'<span>'+fmt(r.t)+'</span><span>'+r.ok+'/'+r.n+'</span>'+(r.kk?'<span class="tag">カード</span>':''))+((!quit&&i===0)?'<span>← いま</span>':'');
     hl.append(li);
   });
   $('histList').previousElementSibling.hidden=!shown.length;
@@ -1079,6 +1120,8 @@ function init(){
   syncUI();
   if(!loadFromHash())regen();
   setView('setup');
+  $('warnOk').onclick=()=>{$('warn').hidden=true;};
+  checkAbandoned();
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(state!=='playing')fit();});
 }
 init();
