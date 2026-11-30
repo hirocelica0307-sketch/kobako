@@ -18,6 +18,7 @@ Microsoft Fluent Emoji（3D）
                 youryou-navi/assets/emoji/（ようりょうナビ の 教科の アイコン・検索・印刷 などの 絵）
                 matsuri-rhythm/assets/emoji/（おまつり リズム の たいこ・ちょうちんの 絵）
                 mukashi-banashi/assets/emoji/（むかしばなし文庫 の おはなしの ばめん・ひょうし・じてんの 絵）
+                hyakumasu/assets/（百マス計算 の はなまる・アイコン：White flower）
   入手もと: https://github.com/microsoft/fluentui-emoji
   ライセンス: MIT License
 ================================================================
