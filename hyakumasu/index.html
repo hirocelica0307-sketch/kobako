@@ -169,6 +169,23 @@ textarea{font-family:var(--font-num);font-size:.85rem;resize:vertical;word-break
 .note{font-size:.82rem;color:var(--ink-soft)}
 .err{color:var(--red);font-weight:700;font-size:.9rem}
 .err:empty{display:none}
+.step{display:flex;flex-direction:column;gap:10px}
+.step-h{margin:0;font-weight:700;font-size:1rem;display:flex;align-items:baseline;gap:8px}
+.step-h .num{font-family:var(--font-num);display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--board);color:var(--board-ink);font-size:.85rem;flex:none}
+.pvbox{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:10px;background:var(--paper)}
+.pvscroll{max-width:100%;overflow-x:auto}
+.pv{border-collapse:collapse;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:.9rem;background:var(--sheet)}
+.pv th,.pv td{border:1px solid var(--rule);min-width:2.3em;height:2.1em;padding:0 4px;text-align:center;line-height:1.1}
+.pv th{background:var(--head);font-weight:700}
+.pv thead th{border-bottom:2px solid var(--ink)}
+.pv tbody th{border-right:2px solid var(--ink)}
+.pv .pv-corner{background:var(--ink);color:var(--sheet);font-family:var(--font-display)}
+.pv .pa{color:var(--red);font-weight:700}
+.pv .pd{display:block;font-size:.72rem;color:var(--ink-soft)}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;cursor:pointer}
+.check input{width:1.1em;height:1.1em;accent-color:var(--board)}
+.warnnote{color:var(--red);font-weight:700;font-size:.88rem}
+.warnnote:empty{display:none}
 .linkout{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:10px;background:var(--paper)}
 .qrbox{align-self:flex-start;background:#ffffff;padding:10px;border-radius:8px;line-height:0}
 .qrbox:empty{display:none}
@@ -316,7 +333,24 @@ body[data-state="playing"] .panels{display:none}
         <input type="url" id="baseUrl" placeholder="https://…" autocomplete="off" spellcheck="false">
         <p class="note" id="baseNote"></p>
       </div>
-      <div class="row"><button class="btn primary" id="makeLink" type="button">リンクをつくる</button></div>
+      <div class="step">
+        <p class="step-h"><span class="num">1</span>問題の 数字を たしかめる</p>
+        <div class="row"><button class="btn" id="pvToggle" type="button" aria-expanded="false" aria-controls="pvBox">問題の数字を見る</button></div>
+        <div class="pvbox" id="pvBox" hidden>
+          <p class="note" id="pvRule"></p>
+          <div class="pvscroll"><div id="pvTable"></div></div>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="pvAns">答えも見る</label>
+            <button class="btn" id="pvRegen" type="button">数字を入れかえる</button>
+          </div>
+          <p class="note">この 数字の ならびが そのまま リンクに 入ります。子どもの 画面では スタートを おすまで 数字は 出ません。</p>
+        </div>
+      </div>
+      <div class="step">
+        <p class="step-h"><span class="num">2</span>リンクを つくって くばる</p>
+        <div class="row"><button class="btn primary" id="makeLink" type="button">この問題でリンクをつくる</button></div>
+        <p class="warnnote" id="pvWarn"></p>
+      </div>
       <div class="linkout" id="linkOut" hidden>
         <label class="label" for="linkText">配布用リンク</label>
         <textarea id="linkText" rows="3" readonly></textarea>
@@ -597,6 +631,7 @@ function regen(){
   catch(m){$('err').textContent=typeof m==='string'?m:'設定を見なおしてください。';return;}
   $('linkOut').hidden=true;
   resetReady();
+  pvSeen=false;renderPreview();
 }
 function applyPreset(){const k=cfg.op==='div'?cfg.div:cfg.op;cfg.top=PRESET[k].top.slice();cfg.left=PRESET[k].left.slice();}
 function readRange(t){
@@ -620,8 +655,39 @@ function baseNote(){
   if(inFrame)return 'ほかの ページの 中に うめこまれて ひらいています。子どもが ひらく ページの URL を 入れてください。';
   return 'いまは パソコンの ファイルを 直接 ひらいています。ふつうは 公開して いる この URL の ままで だいじょうぶです。';
 }
+let pvSeen=false;
+function renderPreview(){
+  const box=$('pvBox');
+  if(!prob||box.hidden)return;
+  const p=prob,hasLeft=p.mode!=='exact',showA=$('pvAns').checked,sym=OPS[p.op].sym;
+  let h='<table class="pv"><thead><tr>'+(hasLeft?'<th class="pv-corner" scope="col">'+sym+'</th>':'')+p.top.map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr></thead><tbody>';
+  for(let r=0;r<p.rows;r++){
+    h+='<tr>'+(hasLeft?'<th scope="row">'+p.left[r]+'</th>':'');
+    for(let c=0;c<p.cols;c++){
+      const a=ans(r,c);
+      if(p.mode==='exact')h+='<td>'+(showA?'<span class="pd">'+p.top[c]*a.v+'</span><span class="pa">'+a.v+'</span>':p.top[c]*a.v)+'</td>';
+      else h+='<td>'+(showA?'<span class="pa">'+ansText(a)+'</span>':'')+'</td>';
+    }
+    h+='</tr>';
+  }
+  $('pvTable').innerHTML=h+'</tbody></table>';
+  $('pvRule').textContent=(p.mode==='exact'?'マスの中の数 '+sym+' うえの数':'ひだりの数 '+sym+' うえの数')+'（'+p.rows+'×'+p.cols+'）'+(p.mode==='exact'&&showA?'　小さい数が マスの中の数、赤が 答え':'');
+  pvSeen=true;$('pvWarn').textContent='';
+}
+function setPreview(open){
+  $('pvBox').hidden=!open;
+  $('pvToggle').setAttribute('aria-expanded',open);
+  $('pvToggle').textContent=open?'問題の数字をかくす':'問題の数字を見る';
+  if(open)renderPreview();
+}
 function makeLink(){
   if(!prob)return;
+  if(!pvSeen){
+    setPreview(true);
+    $('pvWarn').textContent='さきに 1 の 数字を たしかめてください。よければ もう一度「この問題でリンクをつくる」を おします。';
+    try{$('pvBox').scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}
+    return;
+  }
   const code=codeOf(prob);
   const base=$('baseUrl').value.trim().split('#')[0];
   if(base)store.set('hm-base',base);
@@ -705,6 +771,9 @@ function init(){
   $('baseNote').textContent=baseNote();
   $('baseField').hidden=onWeb;
   $('makeLink').onclick=makeLink;
+  $('pvToggle').onclick=()=>setPreview($('pvBox').hidden);
+  $('pvAns').onchange=renderPreview;
+  $('pvRegen').onclick=regen;
   $('copyLink').onclick=()=>copy($('linkText').value,$('linkText'),$('copiedLink'));
   $('copyCode').onclick=()=>copy($('codeText').textContent,$('codeText'),$('copiedCode'));
   $('openCode').onclick=()=>{
