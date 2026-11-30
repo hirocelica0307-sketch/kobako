@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="九九の 百マス計算。つかう かずは 1〜9、マスの かずを えらべる。テンキーで 入力・タイム・自動で 丸つけ・九九カード つき。先生は おなじ 問題を リンクと QR で くばれる。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Chromebook で とく 九九の 百マス計算。つかう かずは 1〜9、マスの かずと 九九カードを えらべる。テンキーで 入力・タイム・自動で 丸つけ。先生は おなじ 問題を リンクと QR で くばれる。">
 <title>九九 百マス計算</title>
 <link rel="icon" href="assets/app-icon.png" type="image/png" sizes="64x64">
 <link rel="icon" href="assets/app-icon-180.png" type="image/png" sizes="180x180">
@@ -12,9 +12,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
-/* 九九 百マス計算 ── 見ため
+/* 九九 百マス計算 ── 見ため（Chromebook の よこ画面 だけを かんがえる）
    ------------------------------------------------------------------
-   方眼ノートの 上に マス目。ひろい 画面は 右に テンキー、せまい 画面は 下に テンキー。
+   ひらくと まず「せってい」の 画面。はじめる を おすと 計算の 画面。
+   計算の 画面は 左から：九九カードの ばしょ ｜ マス目 ｜ テンキー（右の はし）。
+   九九カードは マス目の 左に 出るので、問題を かくさない。
    マス目の 大きさは 画面に あわせて きめ、スタートの まえと あとで かわらない。
    スタートした あとは 画面を 上下左右に うごかさない（html.locked）。
    おわると テンキーの ばしょに けっかが 出る（マス目は そのまま）。
@@ -29,63 +31,104 @@
   --font-display:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDPGothic",sans-serif;
   --font-body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
   --font-num:"BIZ UDGothic","Hiragino Sans","Yu Gothic",ui-monospace,monospace;
-  --cell:40px;
-  --kh:52px;
+  --cell:48px; --kh:72px;
+  --kkw:300px; --padw:300px;
 }
-@media (prefers-color-scheme: dark){:root{
-  --paper:#141d19; --sheet:#1c2823; --ink:#edf2ea; --ink-soft:#a5b3aa; --grid-bg:rgba(160,210,185,.06);
-  --rule:#31433a; --rule-strong:#5f7a6c; --head:#24342d;
-  --board:#5fc19b; --board-ink:#0d1a14; --board-soft:#23392f;
-  --red:#ff7d68; --red-soft:#43231e; --hl:#4b4419; --hl-line:#f0c94a; --muted:#212c27;
-  --key:#22302a; --key-edge:#3b5046;
-  --amber:#ffc95a; --amber-soft:#3d3015; color-scheme:dark;
-}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
 body{
-  margin:0;background-color:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.6;
+  margin:0;background-color:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.6;
   background-image:linear-gradient(var(--grid-bg) 1px,transparent 1px),linear-gradient(90deg,var(--grid-bg) 1px,transparent 1px);
-  background-size:22px 22px;
-  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));
-  padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:max(24px,env(safe-area-inset-bottom,0px));
+  background-size:22px 22px;padding:8px 12px 12px;
 }
 /* スタートした あとは 画面を うごかさない */
 html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 html.locked body{position:fixed;inset:0;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--hl-line);outline-offset:2px}
-.wrap{max-width:1280px;margin-inline:auto;display:flex;flex-direction:column;gap:10px}
+.btn{white-space:nowrap;border:2px solid var(--ink);background:var(--sheet);border-radius:10px;padding:8px 16px;font-weight:700;font-size:1rem;line-height:1.3}
+.btn.primary{background:var(--board);border-color:var(--board);color:var(--board-ink)}
+.btn.big{font-family:var(--font-display);font-size:1.25rem;padding:8px 18px;font-weight:900;min-width:9.5em}
+.btn.warn{border-color:var(--red);color:var(--red)}
+.btn.warn.armed{background:var(--red);color:var(--sheet)}
+.btn.ghost{border-color:var(--rule-strong);font-weight:700}
+.note{font-size:.88rem;color:var(--ink-soft);margin:0}
 
-/* ヘッダー（スタートの まえと あとで 高さが かわらない） */
-.bar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px 12px;min-height:52px}
-.brand{display:flex;align-items:baseline;gap:8px;margin-right:auto;min-width:0}
-.brand h1{font-family:var(--font-display);font-weight:900;font-size:1.5rem;margin:0;letter-spacing:.03em;line-height:1.2;white-space:nowrap}
+/* ========== せっていの 画面 ========== */
+.setup{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:16px;padding-top:8px}
+.setup-head{display:flex;align-items:center;gap:14px}
+.setup-head img{width:64px;height:64px}
+.setup-head h1{margin:0;font-family:var(--font-display);font-weight:900;font-size:2.2rem;letter-spacing:.04em;line-height:1.2}
+.setup-head p{margin:0;color:var(--ink-soft);font-weight:700}
+.card{background:var(--sheet);border:1.5px solid var(--rule-strong);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.card h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:1.3rem}
+.cols2{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
+.field{display:flex;flex-direction:column;gap:8px}
+.label{font-weight:700;font-size:1.05rem}
+.fixednums{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.fixednums span{font-family:var(--font-num);font-weight:700;width:1.9em;height:1.9em;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:var(--head);border:1px solid var(--rule)}
+.sizes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.sizes button,.choice button{border:2px solid var(--key-edge);background:var(--paper);border-radius:12px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;line-height:1.3}
+.sizes button b,.choice button b{font-family:var(--font-display);font-size:1.15rem}
+.sizes button small{font-family:var(--font-num);font-size:.85rem;color:var(--ink-soft)}
+.sizes button[aria-pressed="true"],.choice button[aria-pressed="true"]{background:var(--board);border-color:var(--board);color:var(--board-ink)}
+.sizes button[aria-pressed="true"] small{color:var(--board-ink)}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+select,input[type="url"],textarea{font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--key-edge);border-radius:8px;padding:6px 10px}
+select{font-family:var(--font-num);font-size:1.05rem;min-height:40px}
+input[type="url"],textarea{width:100%;min-width:0}
+textarea{font-family:var(--font-num);font-size:.85rem;resize:vertical;word-break:break-all}
+.go{display:flex;justify-content:center}
+.go .btn{font-size:1.6rem;padding:12px 56px;border-radius:16px}
+.fixedcard{border-color:var(--board);background:var(--board-soft)}
+.fixedcard .sum{font-family:var(--font-display);font-weight:900;font-size:1.4rem;margin:0}
+.linkbtn{background:none;border:none;padding:0;text-decoration:underline;color:var(--ink-soft);font-weight:400;font-size:.9rem;align-self:flex-start}
+
+details.card{gap:0}
+details.card>summary{cursor:pointer;font-family:var(--font-display);font-weight:900;font-size:1.15rem;list-style:none;display:flex;align-items:center;gap:8px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::before{content:"▶";font-size:.75rem;color:var(--ink-soft);transition:transform .15s}
+details.card[open]>summary::before{transform:rotate(90deg)}
+details.card>summary small{font-family:var(--font-body);font-weight:400;font-size:.85rem;color:var(--ink-soft)}
+.tbody{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.step{display:flex;flex-direction:column;gap:10px}
+.step-h{margin:0;font-weight:700;display:flex;align-items:baseline;gap:8px}
+.step-h .num{font-family:var(--font-num);display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--board);color:var(--board-ink);font-size:.85rem;flex:none}
+.pvbox,.linkout{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:10px;background:var(--paper)}
+.pvscroll{max-width:100%;overflow-x:auto}
+.pv{border-collapse:collapse;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:.9rem;background:var(--sheet)}
+.pv th,.pv td{border:1px solid var(--rule);min-width:2.3em;height:2.1em;padding:0 4px;text-align:center;line-height:1.1}
+.pv th{background:var(--head);font-weight:700}
+.pv thead th{border-bottom:2px solid var(--ink)}
+.pv tbody th{border-right:2px solid var(--ink)}
+.pv .pv-corner{background:var(--ink);color:var(--sheet)}
+.pv .pa{color:var(--red);font-weight:700}
+.check{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;cursor:pointer}
+.check input{width:1.1em;height:1.1em;accent-color:var(--board)}
+.warnnote{color:var(--red);font-weight:700;font-size:.88rem;margin:0}
+.warnnote:empty{display:none}
+.linkrow{display:flex;gap:16px;align-items:flex-start}
+.linkrow .field{flex:1;min-width:0}
+.qrbox{background:#ffffff;padding:10px;border-radius:8px;line-height:0;flex:none}
+.qrbox:empty{display:none}
+.copied{font-size:.85rem;color:var(--board);font-weight:700}
+
+/* ========== 計算の 画面 ========== */
+.bar{display:flex;align-items:center;gap:12px;height:56px}
+.bar h1{font-family:var(--font-display);font-weight:900;font-size:1.4rem;margin:0;white-space:nowrap;line-height:1.2}
 .chip{font-size:.85rem;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--board-soft);white-space:nowrap}
-.timer{display:flex;align-items:baseline;gap:6px;padding:3px 12px;border-radius:10px;background:var(--sheet);border:2px solid var(--ink);flex:none}
+.bar .spacer{flex:1}
+.timer{display:flex;align-items:baseline;gap:6px;padding:3px 12px;border-radius:10px;background:var(--sheet);border:2px solid var(--ink)}
 .timer .tl{font-size:.75rem;font-weight:700;color:var(--ink-soft)}
 #time{font-family:var(--font-num);font-weight:700;font-size:1.6rem;font-variant-numeric:tabular-nums;min-width:5.2ch;text-align:right;line-height:1.3}
 body[data-state="playing"] .timer{border-color:var(--board)}
-.actions{flex:none;display:flex}
-.btn{white-space:nowrap;border:2px solid var(--ink);background:var(--sheet);border-radius:10px;padding:8px 16px;font-weight:700;font-size:1rem;line-height:1.3}
-.btn.primary{background:var(--board);border-color:var(--board);color:var(--board-ink)}
-.btn.big{font-family:var(--font-display);font-size:1.2rem;padding:8px 18px;font-weight:900;min-width:9.5em}
-.btn.warn{border-color:var(--red);color:var(--red)}
-.btn.warn.armed{background:var(--red);color:var(--sheet)}
-@media (max-width:520px){
-  .brand h1{font-size:1.1rem}
-  .chip{display:none}
-  .timer{padding:2px 8px}.timer .tl{display:none}
-  #time{font-size:1.3rem}
-  .btn.big{font-size:1rem;padding:8px 10px;min-width:8.6em}
-}
+.bar .actions{width:var(--padw);display:flex;justify-content:flex-end}
+.bar .actions .btn{width:100%}
 
-/* ステージ */
-.stage{display:flex;flex-direction:column;gap:12px;align-items:center}
-.board{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px}
-@media (orientation:landscape) and (min-width:700px){
-  .stage{flex-direction:row;align-items:flex-start;justify-content:center;gap:20px}
-}
+.stage{display:grid;grid-template-columns:var(--kkw) minmax(0,1fr) var(--padw);gap:16px;align-items:start;margin-top:8px}
+.stage.nokk{grid-template-columns:minmax(0,1fr) var(--padw)}
+.board{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
 .rule-text{margin:0;font-weight:700;font-size:.95rem;color:var(--ink-soft);line-height:1.4}
 .rule-text b{color:var(--ink);font-family:var(--font-display);font-size:1.05rem}
 #grid{display:grid;grid-template-columns:repeat(var(--n),var(--cell));grid-auto-rows:var(--cell);background:var(--sheet);border:2px solid var(--ink);width:max-content;user-select:none;-webkit-user-select:none}
@@ -104,7 +147,6 @@ body[data-state="ready"] .c.h:not(.corner)::after{content:"";width:4px;height:4p
 .cell.cur{background:var(--hl);box-shadow:inset 0 0 0 3px var(--hl-line)}
 body[data-state="playing"] .cell.cur .v::after{content:"";display:inline-block;width:2px;height:.9em;margin-left:1px;background:var(--ink);vertical-align:-.1em;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-/* 丸つけ */
 .cell.ok::after{content:"";position:absolute;inset:9%;border:max(1.5px,calc(var(--cell)*.055)) solid var(--red);border-radius:50%;opacity:.9;animation:mark .25s ease-out both;animation-delay:var(--d,0s)}
 .cell.ng{background:var(--red-soft)}
 .cell.ng .v,.cell.blank .v{position:absolute;right:3px;bottom:2px;font-size:calc(var(--cell)*.24);color:var(--ink-soft);text-decoration:line-through;font-weight:400}
@@ -112,29 +154,52 @@ body[data-state="playing"] .cell.cur .v::after{content:"";display:inline-block;w
 .cell.blank{background:var(--muted)}
 .cell.blank .fix{display:block;color:var(--ink-soft);font-weight:400}
 @keyframes mark{from{opacity:0;transform:scale(1.5)}to{opacity:.9;transform:none}}
+.hint{margin:2px 0 0;font-size:.85rem;color:var(--ink-soft);text-align:center;min-height:1.4em}
 
-/* テンキー と けっか */
-.side{width:100%;max-width:420px;flex:none}
-@media (orientation:landscape) and (min-width:700px){.side{width:280px;margin-top:26px}}
-.padarea{display:flex;flex-direction:column;gap:8px}
-.kkbtn{display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--board);background:var(--sheet);color:var(--ink);border-radius:12px;padding:6px 12px;font-family:var(--font-display);font-weight:700;font-size:1.05rem;min-height:44px}
-.kkbtn .cnt{font-family:var(--font-body);font-size:.8rem;font-weight:700;color:var(--amber);background:var(--amber-soft);border-radius:999px;padding:1px 8px}
+/* 九九カード（マス目の 左） */
+.kkcol{min-width:0;height:var(--colh)}
+.kkopen{width:100%;height:100%;max-height:260px;border:2.5px dashed var(--board);background:var(--sheet);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-family:var(--font-display);font-weight:900;font-size:1.3rem;color:var(--ink)}
+.kkopen small{font-family:var(--font-body);font-weight:400;font-size:.85rem;color:var(--ink-soft)}
+.cnt{font-family:var(--font-body);font-size:.85rem;font-weight:700;color:var(--amber);background:var(--amber-soft);border:1px solid var(--amber);border-radius:999px;padding:1px 10px}
+.kkpanel{height:100%;background:var(--sheet);border:2px solid var(--ink);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;user-select:none;-webkit-user-select:none}
+.kk-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--rule)}
+.kk-head h2{margin:0 auto 0 0;font-family:var(--font-display);font-weight:900;font-size:1.15rem}
+.kk-head .btn{padding:4px 12px}
+.kk-now{margin:0;padding:6px 10px 0;font-weight:700;font-size:.88rem;line-height:1.4}
+.kk-now:empty{display:none}
+.kk-now b{font-family:var(--font-num);font-size:1.1rem}
+.kk-dans{display:grid;grid-template-columns:repeat(5,1fr);gap:6px 4px;padding:14px 10px 8px}
+.kk-dans button{position:relative;border:1.5px solid var(--key-edge);background:var(--paper);border-radius:8px;padding:2px 0;font-weight:700;line-height:1.2}
+.kk-dans button b{font-family:var(--font-num);font-size:1.2rem}
+.kk-dans button small{font-size:.65rem}
+.kk-dans button[aria-pressed="true"]{background:var(--board);border-color:var(--board);color:var(--board-ink)}
+.kk-dans .now{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--hl);color:var(--ink);border:1.5px solid var(--hl-line);border-radius:999px;padding:0 5px;font-size:.6rem;font-weight:700;line-height:1.4;white-space:nowrap}
+.kk-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 10px 10px}
+.kk-cards{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kc{display:flex;align-items:flex-end;justify-content:center;gap:4px;padding:5px 2px;border:1.5px solid var(--rule);border-radius:10px;background:var(--paper)}
+.kc .part{display:flex;flex-direction:column;align-items:center}
+.kc .yo{font-size:.62rem;color:var(--ink-soft);line-height:1.2;white-space:nowrap}
+.kc .f{font-family:var(--font-num);font-weight:700;font-size:1.12rem;line-height:1.2;white-space:nowrap}
+.kc .a .f,.kc .a .yo{color:var(--red)}
+
+/* テンキー（右の はし） と けっか */
+.side{width:var(--padw);height:var(--colh)}
 .keys{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,var(--kh));gap:8px}
-.kkbtn{height:44px;min-height:0}
-.keys button{border:1.5px solid var(--key-edge);border-bottom-width:4px;border-radius:12px;background:var(--key);font-family:var(--font-num);font-weight:700;font-size:1.6rem;line-height:1}
-.keys button:active:not(:disabled){transform:translateY(2px);border-bottom-width:2px}
-.keys .fn{font-family:var(--font-display);font-size:1.05rem}
+.keys button{border:1.5px solid var(--key-edge);border-bottom-width:5px;border-radius:14px;background:var(--key);font-family:var(--font-num);font-weight:700;font-size:2rem;line-height:1}
+.keys button:active:not(:disabled){transform:translateY(2px);border-bottom-width:3px}
+.keys .fn{font-family:var(--font-display);font-size:1.1rem}
 .keys button:disabled{opacity:.4;cursor:default}
-#kok{background:var(--board);color:var(--board-ink);border-color:var(--board);font-family:var(--font-display);font-size:1.1rem;white-space:nowrap;letter-spacing:-.02em}
+#kok{background:var(--board);color:var(--board-ink);border-color:var(--board);font-family:var(--font-display);font-size:1.15rem;white-space:nowrap;letter-spacing:-.02em}
 #kback{color:var(--red)}
 #k7{grid-area:1/1}#k8{grid-area:1/2}#k9{grid-area:1/3}#kback{grid-area:1/4}
 #k4{grid-area:2/1}#k5{grid-area:2/2}#k6{grid-area:2/3}#kprev{grid-area:2/4}
 #k1{grid-area:3/1}#k2{grid-area:3/2}#k3{grid-area:3/3}#kok{grid-area:3/4/5/5}
 #k0{grid-area:4/1/5/4}
+.pad-note{margin:8px 0 0;font-size:.78rem;color:var(--ink-soft);text-align:center}
 
 .result{display:flex;flex-direction:column;gap:10px;padding:14px 16px;background:var(--sheet);border:2px solid var(--ink);border-radius:14px}
 .res-top{display:flex;align-items:center;gap:12px}
-.hanamaru{width:88px;height:88px;flex:none;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.hanamaru{width:84px;height:84px;flex:none;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes pop{from{opacity:0;transform:scale(.3) rotate(-20deg)}to{opacity:1;transform:none}}
 .res-title{font-family:var(--font-display);font-weight:900;font-size:1.35rem;line-height:1.35;word-break:keep-all}
 .res-title.perfect{color:var(--red)}
@@ -148,181 +213,34 @@ body[data-state="playing"] .cell.cur .v::after{content:"";display:inline-block;w
 .res-stats dd{margin:0;font-family:var(--font-num);font-weight:700;font-size:1.35rem;font-variant-numeric:tabular-nums;line-height:1.25}
 .res-stats dd small{font-size:.8rem;color:var(--ink-soft);font-weight:400}
 .res-stats dd .new{font-family:var(--font-body);font-size:.75rem;color:var(--red);margin-left:4px}
-.res-stats .bestnote{font-family:var(--font-body);font-size:.72rem;font-weight:400;color:var(--ink-soft);line-height:1.3}
+.res-stats .bestnote{display:block;font-family:var(--font-body);font-size:.72rem;font-weight:400;color:var(--ink-soft);line-height:1.3}
 .res-actions{display:flex;flex-direction:column;gap:8px}
 .res-actions .btn{width:100%}
-
-.hint{margin:0;font-size:.85rem;color:var(--ink-soft);text-align:center}
-.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;padding:8px 14px;border-radius:10px;background:var(--board-soft);font-weight:700}
-.linkbtn{background:none;border:none;padding:0;text-decoration:underline;color:var(--ink-soft);font-weight:400;font-size:.9rem}
-
-/* せってい（こども）・先生用 */
-.panels{display:grid;grid-template-columns:1fr;gap:14px;align-items:start;margin-top:6px}
-@media (min-width:900px){.panels{grid-template-columns:1fr 1fr}}
-.panel{background:var(--sheet);border:1.5px solid var(--rule-strong);border-radius:14px;padding:16px 18px;min-width:0;display:flex;flex-direction:column;gap:14px}
-.panel h2{margin:0;font-family:var(--font-display);font-weight:900;font-size:1.25rem}
-.panel p{margin:0}
-.field{display:flex;flex-direction:column;gap:8px}
-.label{font-weight:700;font-size:1rem}
-.fixednums{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.fixednums span{font-family:var(--font-num);font-weight:700;width:1.9em;height:1.9em;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:var(--head);border:1px solid var(--rule)}
-.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
-.sizes button{border:2px solid var(--key-edge);background:var(--paper);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.3}
-.sizes button b{font-family:var(--font-display);font-size:1.1rem}
-.sizes button small{font-family:var(--font-num);font-size:.85rem;color:var(--ink-soft)}
-.sizes button[aria-pressed="true"]{background:var(--board);border-color:var(--board);color:var(--board-ink)}
-.sizes button[aria-pressed="true"] small{color:var(--board-ink)}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-select,input[type="url"],input[type="text"],textarea{font:inherit;color:var(--ink);background:var(--paper);border:1.5px solid var(--key-edge);border-radius:8px;padding:6px 10px}
-select{font-family:var(--font-num);font-size:1.05rem;min-height:40px}
-input[type="url"],input[type="text"],textarea{width:100%;min-width:0}
-textarea{font-family:var(--font-num);font-size:.85rem;resize:vertical;word-break:break-all}
-.note{font-size:.85rem;color:var(--ink-soft)}
-.err{color:var(--red);font-weight:700;font-size:.9rem}
-.err:empty{display:none}
-hr{border:none;border-top:1px dashed var(--rule-strong);margin:0;width:100%}
-
-details.panel{gap:0}
-details.panel>summary{cursor:pointer;font-family:var(--font-display);font-weight:900;font-size:1.1rem;list-style:none;display:flex;align-items:center;gap:8px}
-details.panel>summary::-webkit-details-marker{display:none}
-details.panel>summary::before{content:"▶";font-size:.75rem;color:var(--ink-soft);transition:transform .15s}
-details.panel[open]>summary::before{transform:rotate(90deg)}
-details.panel>summary small{font-family:var(--font-body);font-weight:400;font-size:.8rem;color:var(--ink-soft)}
-.tbody{display:flex;flex-direction:column;gap:14px;margin-top:14px}
-.step{display:flex;flex-direction:column;gap:10px}
-.step-h{margin:0;font-weight:700;display:flex;align-items:baseline;gap:8px}
-.step-h .num{font-family:var(--font-num);display:inline-flex;align-items:center;justify-content:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--board);color:var(--board-ink);font-size:.85rem;flex:none}
-.pvbox,.linkout{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:10px;background:var(--paper)}
-.pvscroll{max-width:100%;overflow-x:auto}
-.pv{border-collapse:collapse;font-family:var(--font-num);font-variant-numeric:tabular-nums;font-size:.9rem;background:var(--sheet)}
-.pv th,.pv td{border:1px solid var(--rule);min-width:2.3em;height:2.1em;padding:0 4px;text-align:center;line-height:1.1}
-.pv th{background:var(--head);font-weight:700}
-.pv thead th{border-bottom:2px solid var(--ink)}
-.pv tbody th{border-right:2px solid var(--ink)}
-.pv .pv-corner{background:var(--ink);color:var(--sheet)}
-.pv .pa{color:var(--red);font-weight:700}
-.check{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;cursor:pointer}
-.check input{width:1.1em;height:1.1em;accent-color:var(--board)}
-.warnnote{color:var(--red);font-weight:700;font-size:.88rem}
-.warnnote:empty{display:none}
-.qrbox{align-self:flex-start;background:#ffffff;padding:10px;border-radius:8px;line-height:0}
-.qrbox:empty{display:none}
-code{font-family:var(--font-num);font-size:.85rem;word-break:break-all;background:var(--muted);padding:1px 6px;border-radius:4px}
-.copied{font-size:.85rem;color:var(--board);font-weight:700}
-body[data-state="playing"] .afterstage{display:none}
-
-/* 九九カード */
-.kk{position:fixed;inset:0;z-index:20;background:rgba(10,20,16,.55);display:flex;align-items:center;justify-content:center;
-  padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
-.kk-panel{user-select:none;-webkit-user-select:none;background:var(--sheet);border:2px solid var(--ink);border-radius:16px;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
-.kk-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--rule)}
-.kk-head h2{margin:0 auto 0 0;font-family:var(--font-display);font-weight:900;font-size:1.25rem}
-.kk-dans{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;padding:14px 14px 10px}
-.kk-dans button{border:1.5px solid var(--key-edge);background:var(--paper);border-radius:8px;padding:4px 0;font-weight:700;line-height:1.2;display:flex;flex-direction:column;align-items:center}
-.kk-dans button b{font-family:var(--font-num);font-size:1.25rem}
-.kk-dans button small{font-size:.65rem}
-.kk-dans button[aria-pressed="true"]{background:var(--board);border-color:var(--board);color:var(--board-ink)}
-.kk-dans button{position:relative}
-.kk-dans .now{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--hl);color:var(--ink);border:1.5px solid var(--hl-line);border-radius:999px;padding:0 5px;font-size:.62rem;font-weight:700;line-height:1.4;white-space:nowrap}
-.kk-now{margin:0;padding:8px 14px 0;font-weight:700;font-size:.9rem}
-.kk-now:empty{display:none}
-.kk-now b{font-family:var(--font-num);font-size:1.1rem}
-.choice{display:grid;grid-template-columns:repeat(2,minmax(0,160px));gap:8px}
-.choice button{border:2px solid var(--key-edge);background:var(--paper);border-radius:12px;padding:8px 6px;font-family:var(--font-display);font-weight:700;font-size:1.05rem}
-.choice button[aria-pressed="true"]{background:var(--board);border-color:var(--board);color:var(--board-ink)}
-.kk-scroll{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 14px 14px}
-.kk-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.kc{display:flex;align-items:flex-end;justify-content:center;gap:6px;padding:8px 4px;border:1.5px solid var(--rule);border-radius:10px;background:var(--paper)}
-.kc .part{display:flex;flex-direction:column;align-items:center}
-.kc .yo{font-size:.72rem;color:var(--ink-soft);line-height:1.2;white-space:nowrap}
-.kc .f{font-family:var(--font-num);font-weight:700;font-size:1.45rem;line-height:1.2;white-space:nowrap}
-.kc .a .f,.kc .a .yo{color:var(--red)}
-@media (max-width:520px){
-  .kk-dans button small{display:none}
-  .kk-cards{grid-template-columns:repeat(2,1fr)}
-  .kc .f{font-size:1.25rem}
-}
 @media (prefers-reduced-motion: reduce){.cell.ok::after,.cell.ng .fix,.hanamaru{animation:none}.cell.cur .v::after{animation:none}}
 </style>
 </head>
-<body data-state="ready">
-<div class="wrap">
-  <header class="bar" id="bar">
-    <div class="brand">
+<body data-view="setup" data-state="ready">
+
+<!-- ========== せっていの 画面 ========== -->
+<div class="setup" id="setupView">
+  <div class="setup-head">
+    <img src="assets/white_flower_3d.png" alt="" width="64" height="64">
+    <div>
       <h1>九九 百マス</h1>
-      <span class="chip" id="sizeChip">10×10</span>
+      <p>せっていを えらんで「はじめる」を おそう</p>
     </div>
-    <div class="timer"><span class="tl">タイム</span><span id="time">0:00.0</span></div>
-    <div class="actions">
-      <button class="btn primary big" id="startBtn" type="button">スタート</button>
-      <button class="btn warn big" id="quitBtn" type="button" hidden>とちゅうで おわる</button>
-    </div>
-  </header>
-
-  <main class="stage" id="stage">
-    <div class="board" id="board">
-      <p class="rule-text" id="ruleText"><b>ひだりの かず × うえの かず</b></p>
-      <div id="grid" role="grid" aria-label="九九の マス"></div>
-    </div>
-    <div class="side" id="side">
-      <div class="padarea" id="padArea">
-        <button class="kkbtn" id="kkBtn" type="button">九九カードを 見る <span class="cnt" id="kkCnt" hidden></span></button>
-        <div class="keys">
-          <button id="k7" data-k="7" type="button">7</button>
-          <button id="k8" data-k="8" type="button">8</button>
-          <button id="k9" data-k="9" type="button">9</button>
-          <button id="kback" class="fn" data-k="back" type="button">けす</button>
-          <button id="k4" data-k="4" type="button">4</button>
-          <button id="k5" data-k="5" type="button">5</button>
-          <button id="k6" data-k="6" type="button">6</button>
-          <button id="kprev" class="fn" data-k="prev" type="button">◀ もどる</button>
-          <button id="k1" data-k="1" type="button">1</button>
-          <button id="k2" data-k="2" type="button">2</button>
-          <button id="k3" data-k="3" type="button">3</button>
-          <button id="kok" data-k="ok" type="button">けってい</button>
-          <button id="k0" data-k="0" type="button">0</button>
-        </div>
-      </div>
-      <section class="result" id="result" hidden aria-live="polite">
-        <div class="res-top">
-          <img class="hanamaru" id="hanamaru" src="assets/white_flower_3d.png" alt="大変よくできました。" width="256" height="256" hidden>
-          <div>
-            <div class="res-title" id="resTitle"></div>
-            <p class="res-sub" id="resSub"></p>
-          </div>
-        </div>
-        <p class="kkbadge" id="kkBadge"></p>
-        <dl class="res-stats">
-          <div><dt>せいかい</dt><dd id="resScore"></dd></div>
-          <div><dt>タイム</dt><dd id="resTime"></dd></div>
-          <div><dt>1もん あたり</dt><dd id="resPer"></dd></div>
-          <div><dt>じこベスト</dt><dd id="resBest"></dd></div>
-        </dl>
-        <div class="res-actions">
-          <button class="btn primary" id="againBtn" type="button">もういちど（おなじ もんだい）</button>
-          <button class="btn" id="newBtn" type="button">ほかの もんだいで やる</button>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <div class="afterstage">
-    <p class="hint" id="hint"></p>
   </div>
 
-  <div class="banner afterstage" id="fixedBanner" hidden>
-    <span>せんせいが つくった もんだいだよ。みんな おなじ もんだいに ちょうせん！</span>
+  <section class="card fixedcard" id="fixedCard" hidden>
+    <h2>せんせいが つくった もんだい</h2>
+    <p class="sum" id="fixedSum"></p>
+    <p class="note">みんな おなじ もんだいに ちょうせん するよ。せっていは かえられないよ。</p>
     <button class="linkbtn" id="leaveFixed" type="button">じぶんで もんだいを つくる</button>
-  </div>
+  </section>
 
-  <div class="panels afterstage" id="panels">
-    <section class="panel" id="settings">
-      <h2>せってい</h2>
-      <div class="field">
-        <span class="label">つかう かず（たても よこも おなじ）</span>
-        <div class="fixednums" aria-label="1から9"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div>
-        <p class="note">九九の かずだけ つかうよ。ここは かえられないよ。</p>
-      </div>
+  <section class="card" id="settings">
+    <h2>せってい</h2>
+    <div class="cols2">
       <div class="field">
         <span class="label">マスの かずを えらぼう</span>
         <div class="sizes" id="sizes">
@@ -343,73 +261,133 @@ body[data-state="playing"] .afterstage{display:none}
       <div class="field">
         <span class="label">九九カード</span>
         <div class="choice" id="kkChoice">
-          <button type="button" data-kk="1">つかう</button>
-          <button type="button" data-kk="0">つかわない</button>
+          <button type="button" data-kk="1"><b>つかう</b></button>
+          <button type="button" data-kk="0"><b>つかわない</b></button>
         </div>
         <p class="note" id="kkNote"></p>
+        <span class="label" style="margin-top:6px">つかう かず</span>
+        <div class="fixednums" aria-label="1から9"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></div>
+        <p class="note">たても よこも 1〜9 だよ（かえられないよ）。</p>
       </div>
-      <div class="row"><button class="btn" id="regenBtn" type="button">ほかの もんだいに かえる</button></div>
-      <hr>
-      <div class="field">
-        <label class="label" for="codeIn">せんせいに もらった コードで ひらく</label>
-        <div class="row" style="flex-wrap:nowrap">
-          <input type="text" id="codeIn" placeholder="h1-m-10x10-…" autocomplete="off" spellcheck="false" inputmode="url">
-          <button class="btn" id="openCode" type="button">ひらく</button>
-        </div>
-        <p class="err" id="codeErr"></p>
-      </div>
-    </section>
+    </div>
+  </section>
 
-    <details class="panel" id="teacher">
-      <summary>先生用：同じ問題を配る <small>リンク・QRコード</small></summary>
-      <div class="tbody">
-        <p class="note">いまの問題を、数字のならびまでそのままリンクにします。同じリンクを開いた子は全員同じ問題になり、リンクで開いた画面ではマスの数を変えられません。</p>
-        <div class="field" id="baseField">
-          <label class="label" for="baseUrl">配布するページのURL</label>
-          <input type="url" id="baseUrl" placeholder="https://…" autocomplete="off" spellcheck="false">
-          <p class="note" id="baseNote"></p>
-        </div>
-        <div class="step">
-          <p class="step-h"><span class="num">1</span>問題の数字をたしかめる</p>
-          <div class="row"><button class="btn" id="pvToggle" type="button" aria-expanded="false" aria-controls="pvBox">問題の数字を見る</button></div>
-          <div class="pvbox" id="pvBox" hidden>
-            <div class="pvscroll"><div id="pvTable"></div></div>
-            <div class="row">
-              <label class="check"><input type="checkbox" id="pvAns">答えも見る</label>
-              <button class="btn" id="pvRegen" type="button">数字を入れかえる</button>
-            </div>
-            <p class="note">この数字のならびがそのままリンクに入ります。子どもの画面ではスタートを押すまで数字は出ません。</p>
+  <div class="go"><button class="btn primary big" id="goBtn" type="button">はじめる</button></div>
+
+  <details class="card" id="teacher">
+    <summary>先生用：同じ問題を配る <small>リンク・QRコード</small></summary>
+    <div class="tbody">
+      <p class="note">上の「せってい」でマスの数と九九カードを決めてから使います。いまの問題を、数字のならびまでそのままリンクにします。同じリンクを開いた子は全員同じ問題になり、設定は変えられません。</p>
+      <div class="field" id="baseField">
+        <label class="label" for="baseUrl">配布するページのURL</label>
+        <input type="url" id="baseUrl" placeholder="https://…" autocomplete="off" spellcheck="false">
+        <p class="note" id="baseNote"></p>
+      </div>
+      <div class="step">
+        <p class="step-h"><span class="num">1</span>問題の数字をたしかめる</p>
+        <div class="row"><button class="btn" id="pvToggle" type="button" aria-expanded="false" aria-controls="pvBox">問題の数字を見る</button></div>
+        <div class="pvbox" id="pvBox" hidden>
+          <div class="pvscroll"><div id="pvTable"></div></div>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="pvAns">答えも見る</label>
+            <button class="btn" id="pvRegen" type="button">数字を入れかえる</button>
           </div>
-        </div>
-        <div class="step">
-          <p class="step-h"><span class="num">2</span>リンクをつくって配る</p>
-          <p class="note" id="kkTeacherNote"></p>
-          <div class="row"><button class="btn primary" id="makeLink" type="button">この問題でリンクをつくる</button></div>
-          <p class="warnnote" id="pvWarn"></p>
-        </div>
-        <div class="linkout" id="linkOut" hidden>
-          <label class="label" for="linkText">配布用リンク</label>
-          <textarea id="linkText" rows="3" readonly></textarea>
-          <div class="row"><button class="btn" id="copyLink" type="button">リンクをコピー</button><span class="copied" id="copiedLink"></span></div>
-          <div class="qrbox" id="qr"></div>
-          <div class="row"><span class="label">問題コード</span><code id="codeText"></code><button class="btn" id="copyCode" type="button">コピー</button><span class="copied" id="copiedCode"></span></div>
-          <p class="note">リンクが使えないときは、子どもの「せんせいに もらった コードで ひらく」にこのコードを入れると、同じ問題になります。</p>
+          <p class="note">この数字のならびがそのままリンクに入ります。子どもの画面ではスタートを押すまで数字は出ません。</p>
         </div>
       </div>
-    </details>
-  </div>
+      <div class="step">
+        <p class="step-h"><span class="num">2</span>リンクをつくって配る</p>
+        <p class="note" id="kkTeacherNote"></p>
+        <div class="row"><button class="btn primary" id="makeLink" type="button">この問題でリンクをつくる</button></div>
+        <p class="warnnote" id="pvWarn"></p>
+      </div>
+      <div class="linkout" id="linkOut" hidden>
+        <div class="linkrow">
+          <div class="field">
+            <label class="label" for="linkText">配布用リンク</label>
+            <textarea id="linkText" rows="3" readonly></textarea>
+            <div class="row"><button class="btn" id="copyLink" type="button">リンクをコピー</button><span class="copied" id="copiedLink"></span></div>
+          </div>
+          <div class="qrbox" id="qr"></div>
+        </div>
+      </div>
+    </div>
+  </details>
 </div>
 
-<div class="kk" id="kk" hidden role="dialog" aria-modal="true" aria-labelledby="kkTitle">
-  <div class="kk-panel">
-    <div class="kk-head">
-      <h2 id="kkTitle">九九カード</h2>
-      <button class="btn" id="kkClose" type="button">とじる</button>
+<!-- ========== 計算の 画面 ========== -->
+<div id="playView" hidden>
+  <header class="bar" id="bar">
+    <button class="btn ghost" id="backBtn" type="button">◀ せってい</button>
+    <h1>九九 百マス</h1>
+    <span class="chip" id="sizeChip"></span>
+    <span class="spacer"></span>
+    <div class="timer"><span class="tl">タイム</span><span id="time">0:00.0</span></div>
+    <div class="actions">
+      <button class="btn primary big" id="startBtn" type="button">スタート</button>
+      <button class="btn warn big" id="quitBtn" type="button" hidden>とちゅうで おわる</button>
     </div>
-    <p class="kk-now" id="kkNow"></p>
-    <div class="kk-dans" id="kkDans"></div>
-    <div class="kk-scroll"><div class="kk-cards" id="kkCards"></div></div>
-  </div>
+  </header>
+
+  <main class="stage" id="stage">
+    <aside class="kkcol" id="kkCol">
+      <button class="kkopen" id="kkOpen" type="button">九九カードを 見る<span class="cnt" id="kkCnt" hidden></span><small>マスの 左に 出るよ</small></button>
+      <div class="kkpanel" id="kkPanel" hidden>
+        <div class="kk-head"><h2>九九カード</h2><button class="btn" id="kkClose" type="button">とじる</button></div>
+        <p class="kk-now" id="kkNow"></p>
+        <div class="kk-dans" id="kkDans"></div>
+        <div class="kk-scroll"><div class="kk-cards" id="kkCards"></div></div>
+      </div>
+    </aside>
+
+    <div class="board" id="board">
+      <p class="rule-text"><b>ひだりの かず × うえの かず</b></p>
+      <div id="grid" role="grid" aria-label="九九の マス"></div>
+      <p class="hint" id="hint"></p>
+    </div>
+
+    <div class="side" id="side">
+      <div id="padArea">
+        <div class="keys">
+          <button id="k7" data-k="7" type="button">7</button>
+          <button id="k8" data-k="8" type="button">8</button>
+          <button id="k9" data-k="9" type="button">9</button>
+          <button id="kback" class="fn" data-k="back" type="button">けす</button>
+          <button id="k4" data-k="4" type="button">4</button>
+          <button id="k5" data-k="5" type="button">5</button>
+          <button id="k6" data-k="6" type="button">6</button>
+          <button id="kprev" class="fn" data-k="prev" type="button">◀ もどる</button>
+          <button id="k1" data-k="1" type="button">1</button>
+          <button id="k2" data-k="2" type="button">2</button>
+          <button id="k3" data-k="3" type="button">3</button>
+          <button id="kok" data-k="ok" type="button">けってい</button>
+          <button id="k0" data-k="0" type="button">0</button>
+        </div>
+        <p class="pad-note">キーボードでも いれられるよ（すうじ・Enter・BackSpace）</p>
+      </div>
+      <section class="result" id="result" hidden aria-live="polite">
+        <div class="res-top">
+          <img class="hanamaru" id="hanamaru" src="assets/white_flower_3d.png" alt="大変よくできました。" width="256" height="256" hidden>
+          <div>
+            <div class="res-title" id="resTitle"></div>
+            <p class="res-sub" id="resSub"></p>
+          </div>
+        </div>
+        <p class="kkbadge" id="kkBadge"></p>
+        <dl class="res-stats">
+          <div><dt>せいかい</dt><dd id="resScore"></dd></div>
+          <div><dt>タイム</dt><dd id="resTime"></dd></div>
+          <div><dt>1もん あたり</dt><dd id="resPer"></dd></div>
+          <div><dt>じこベスト</dt><dd id="resBest"></dd></div>
+        </dl>
+        <div class="res-actions">
+          <button class="btn primary" id="againBtn" type="button">もういちど（おなじ もんだい）</button>
+          <button class="btn" id="newBtn" type="button">ほかの もんだいで やる</button>
+          <button class="btn ghost" id="backBtn2" type="button">せっていに もどる</button>
+        </div>
+      </section>
+    </div>
+  </main>
 </div>
 
 <script src="lib/qrcode.js"></script>
@@ -435,9 +413,9 @@ const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})(
 let cfg={rows:10,cols:10,kk:true};
 try{const s=JSON.parse(store.get('hm-kuku-cfg')||'null');if(s&&s.rows>=1&&s.rows<=10&&s.cols>=1&&s.cols<=10)cfg={rows:s.rows,cols:s.cols,kk:s.kk!==false};}catch(e){}
 
-let prob=null,fixed=false,state='ready';
+let prob=null,fixed=false,state='ready',view='setup';
 let inputs=[],cur=0,t0=0,elapsed=0,rafId=0,quitTimer=0,cells=[],topH=[],leftH=[],suppressHash=false,wake=null;
-let kkCount=0,kkDan=1,pvSeen=false,lastW=0,padH=0;
+let kkCount=0,kkDan=1,pvSeen=false;
 
 /* ---------- もんだい ---------- */
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -467,6 +445,21 @@ function decode(code){
   return{rows,cols,top,left,kk:!m[5]};
 }
 
+/* ---------- 画面の きりかえ ---------- */
+function setView(v){
+  view=v;document.body.dataset.view=v;
+  $('setupView').hidden=v!=='setup';$('playView').hidden=v!=='play';
+  window.scrollTo(0,0);
+  if(v==='play'){resetReady();}
+  else{cancelAnimationFrame(rafId);document.documentElement.classList.remove('locked');state='ready';document.body.dataset.state='ready';updateSetup();}
+}
+function updateSetup(){
+  $('fixedCard').hidden=!fixed;$('settings').hidden=fixed;$('teacher').hidden=fixed;
+  if(!prob)return;
+  $('fixedSum').textContent=prob.rows+'×'+prob.cols+'（'+prob.rows*prob.cols+'マス）・九九カード '+(prob.kk?'つかう':'つかわない');
+  $('kkTeacherNote').textContent='九九カード：'+(prob.kk?'つかう（子どもが とちゅうで 見られます。見たかどうかは 結果に 出ます）':'つかわない（九九カードを 出しません）')+'。変えるときは上の「せってい」で選びます。';
+}
+
 /* ---------- マス目 ---------- */
 function el(tag,cls){const e=document.createElement(tag);if(cls)e.className=cls;return e;}
 function buildGrid(){
@@ -494,37 +487,29 @@ function showNumbers(show){
   leftH.forEach((h,r)=>h.textContent=show?prob.left[r]:'');
 }
 function renderCell(i){cells[i].querySelector('.v').textContent=inputs[i]||'';}
+function rowOf(i){return Math.floor(i/prob.cols);}
 function setCur(i){
+  const prevRow=cells[cur]?rowOf(cur):-1;
   if(cells[cur])cells[cur].classList.remove('cur');
   topH.forEach(h=>h.classList.remove('on'));leftH.forEach(h=>h.classList.remove('on'));
   cur=i;const cell=cells[i];if(!cell)return;
   cell.classList.add('cur');
-  topH[i%prob.cols].classList.add('on');leftH[Math.floor(i/prob.cols)].classList.add('on');
+  topH[i%prob.cols].classList.add('on');leftH[rowOf(i)].classList.add('on');
+  /* 九九カードを ひらいて いる ときは、行が かわったら その 行の だんに する */
+  if(!$('kkPanel').hidden&&rowOf(i)!==prevRow){kkDan=prob.left[rowOf(i)];renderKK();}
 }
-/* マス目の 大きさを 画面に あわせる。スタートの まえと あとで かわらない ように、
-   テンキーの 高さは テンキーが 見えて いる ときに はかった ものを つかう */
+/* マス目と テンキーの 大きさを 画面に あわせる（スタートの まえと あとで かわらない） */
 function fit(){
-  if(!prob)return;
-  lastW=window.innerWidth;
-  const g=$('grid'),stage=$('stage'),side=$('side'),root=document.documentElement;
-  const row=getComputedStyle(stage).flexDirection==='row';
+  if(!prob||view!=='play')return;
+  const stage=$('stage'),root=document.documentElement;
+  const top=stage.getBoundingClientRect().top+window.scrollY;
+  const colH=Math.max(300,window.innerHeight-top-10);
+  root.style.setProperty('--colh',colH+'px');
+  root.style.setProperty('--kh',Math.round(Math.max(52,Math.min(88,(colH-8*3-30)/4)))+'px');
   const n=prob.cols+1,m=prob.rows+1;
-  const w=stage.clientWidth-(row?side.offsetWidth+20:0)-4;
-  const top=$('bar').getBoundingClientRect().bottom+window.scrollY+10;
-  const h=window.innerHeight-top-$('ruleText').offsetHeight-4-10;
-  if(row){
-    root.style.setProperty('--kh',Math.round(Math.max(40,Math.min(64,(h-(prob.kk?52:0)-24)/4)))+'px');
-    padH=0;
-  }else{
-    /* たてながの 画面：マス目と テンキーで 高さを わける（テンキーは 40〜60px） */
-    const kkH=prob.kk?44:0,gaps=(prob.kk?8:0)+24+12;
-    const cellW=Math.min(80,Math.floor(w/n));
-    const kh=Math.max(40,Math.min(60,(h-cellW*m-kkH-gaps)/4));
-    root.style.setProperty('--kh',Math.round(kh)+'px');
-    padH=kkH+gaps+Math.round(kh)*4;
-  }
-  const cell=Math.max(20,Math.floor(Math.min(w/n,(h-padH)/m,80)));
-  g.style.setProperty('--cell',cell+'px');
+  const w=$('board').clientWidth-4;
+  const h=colH-26-26-8;
+  $('grid').style.setProperty('--cell',Math.max(24,Math.floor(Math.min(w/n,h/m,84)))+'px');
 }
 
 /* ---------- すすみかた ---------- */
@@ -532,6 +517,7 @@ function setState(s){
   state=s;document.body.dataset.state=s;
   const playing=s==='playing';
   $('startBtn').hidden=playing;$('quitBtn').hidden=!playing;
+  $('backBtn').disabled=playing;$('backBtn').style.visibility=playing?'hidden':'visible';
   document.querySelectorAll('.keys button').forEach(b=>b.disabled=!playing);
   $('padArea').hidden=s==='done';$('result').hidden=s!=='done';
   $('startBtn').textContent=s==='done'?'もういちど':'スタート';
@@ -546,15 +532,19 @@ function resetReady(){
   buildGrid();inputs=cells.map(()=>'');showNumbers(false);
   $('time').textContent='0:00.0';
   kkCount=0;updateKKCount();
-  setState('ready');updateLabels();fit();
+  $('sizeChip').textContent=prob.rows+'×'+prob.cols+'（'+prob.rows*prob.cols+'マス）';
+  $('kkCol').hidden=!prob.kk;$('stage').classList.toggle('nokk',!prob.kk);
+  $('newBtn').hidden=fixed;
+  setState('ready');fit();
 }
 function start(){
   if(!prob)return;
-  if(state!=='ready'){resetReady();}
+  if(state!=='ready')resetReady();
   window.scrollTo(0,0);
   inputs=cells.map(()=>'');cells.forEach((_,i)=>renderCell(i));
   showNumbers(true);setState('playing');
   t0=performance.now();tick();setCur(0);
+  if(!$('kkPanel').hidden){kkDan=prob.left[0];renderKK();}
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>wake=l).catch(()=>{});}catch(e){}
 }
@@ -604,61 +594,53 @@ function showResult(ok,ng,blank,quit){
   if(perfect&&!kkCount&&(!prev||elapsed<prev)){store.set(key,String(Math.round(elapsed)));isNew=true;}
   const best=isNew?elapsed:prev;
   let h=best?fmt(best)+(isNew?'<span class="new">こうしん！</span>':''):'—';
-  if(perfect&&kkCount)h+='<span class="bestnote" style="display:block">九九カードを 見た ときは きろく しないよ</span>';
+  if(perfect&&kkCount)h+='<span class="bestnote">九九カードを 見た ときは きろく しないよ</span>';
   $('resBest').innerHTML=h;
-  $('newBtn').hidden=fixed;
-}
-function updateLabels(){
-  $('sizeChip').textContent=prob.rows+'×'+prob.cols+'（'+prob.rows*prob.cols+'マス）';
-  $('fixedBanner').hidden=!fixed;
-  $('settings').hidden=fixed;$('teacher').hidden=fixed;
-  $('kkBtn').hidden=!prob.kk;
-  $('kkTeacherNote').textContent='九九カード：'+(prob.kk?'つかう（子どもが とちゅうで 見られます。見たかどうかは 結果に 出ます）':'つかわない（九九カードの ボタンを 出しません）')+'。変えるときは「せってい」の「九九カード」で 選びます。';
 }
 
-/* ---------- 九九カード ---------- */
+/* ---------- 九九カード（マス目の 左） ---------- */
 function updateKKCount(){const c=$('kkCnt');c.hidden=!kkCount;c.textContent=kkCount+'かい 見た';}
 function renderKK(){
-  const nowDan=state==='playing'&&prob?prob.left[Math.floor(cur/prob.cols)]:0;
+  const nowDan=state==='playing'&&prob?prob.left[rowOf(cur)]:0;
   document.querySelectorAll('#kkDans button').forEach(b=>{
     const d=+b.dataset.d;b.setAttribute('aria-pressed',d===kkDan);
     const t=b.querySelector('.now');if(t)t.remove();
     if(d===nowDan){const n=el('span','now');n.textContent='いま';b.append(n);}
   });
-  $('kkNow').innerHTML=nowDan?'いま こたえて いるのは <b>'+nowDan+'</b> の だん だよ':'';
+  $('kkNow').innerHTML=nowDan?'いま こたえて いるのは <b>'+nowDan+'</b> の だん':'';
   const box=$('kkCards');box.innerHTML='';
   for(let b=1;b<=9;b++){
     const[y1,y2]=YOMI[kkDan][b-1].split('|');
     const card=el('div','kc');
-    card.innerHTML='<span class="part"><span class="yo">'+y1+'</span><span class="f">'+kkDan+' × '+b+' =</span></span>'+
+    card.innerHTML='<span class="part"><span class="yo">'+y1+'</span><span class="f">'+kkDan+'×'+b+'=</span></span>'+
       '<span class="part a"><span class="yo">'+y2+'</span><span class="f">'+kkDan*b+'</span></span>';
     box.append(card);
   }
 }
 function openKK(){
-  if(!prob||!prob.kk)return;
-  if(state==='ready'||state==='playing'){kkCount++;updateKKCount();}
-  /* いま こたえて いる マスの ひだりの かずの だんを ひらく */
-  if(state==='playing'&&prob)kkDan=prob.left[Math.floor(cur/prob.cols)];
-  renderKK();$('kk').hidden=false;$('kkClose').focus();
+  if(!prob||!prob.kk||state==='done')return;
+  kkCount++;updateKKCount();
+  /* まず いま こたえて いる マスの ひだりの かずの だんを ひらく */
+  if(state==='playing')kkDan=prob.left[rowOf(cur)];
+  $('kkOpen').hidden=true;$('kkPanel').hidden=false;renderKK();
 }
-function closeKK(){if(!$('kk').hidden){$('kk').hidden=true;}}
+function closeKK(){$('kkPanel').hidden=true;$('kkOpen').hidden=false;}
 
 /* ---------- せってい ---------- */
 function syncUI(){
   $('rows').value=cfg.rows;$('cols').value=cfg.cols;
-  document.querySelectorAll('#kkChoice button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.kk==='1')===cfg.kk));
-  $('kkNote').textContent=cfg.kk?'とちゅうで 九九カードを 見られるよ。見た ことは けっかに でるよ。':'九九カードの ボタンは でないよ。';
   document.querySelectorAll('#sizes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===cfg.rows+'x'+cfg.cols));
   $('sizeNote').textContent=(cfg.rows===10||cfg.cols===10)?'10に した ときは、1〜9の どれか 1つが 2かい でるよ。':cfg.rows===9&&cfg.cols===9?'81マスは 九九が ぜんぶ 1かいずつ でるよ。':'';
+  document.querySelectorAll('#kkChoice button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.kk==='1')===cfg.kk));
+  $('kkNote').textContent=cfg.kk?'とちゅうで マスの 左に 九九カードを 出せるよ。見た ことは けっかに でるよ。':'九九カードは でないよ。';
 }
 function regen(){
   if(state==='playing')return;
   syncUI();store.set('hm-kuku-cfg',JSON.stringify(cfg));
   prob=generate(cfg);
   $('linkOut').hidden=true;
-  resetReady();
-  pvSeen=false;renderPreview();
+  pvSeen=false;renderPreview();updateSetup();
+  if(view==='play')resetReady();
 }
 
 /* ---------- 先生用：配布リンク ---------- */
@@ -698,31 +680,24 @@ function makeLink(){
   const base=$('baseUrl').value.trim().split('#')[0];
   if(base)store.set('hm-base',base);
   const url=base?base+'#'+code:'';
-  $('linkText').value=url||'（「配布するページのURL」を入れると、ここにリンクができます。下の問題コードでも配れます）';
+  $('linkText').value=url||'（「配布するページのURL」を入れると、ここにリンクができます）';
   $('copyLink').disabled=!url;
-  $('codeText').textContent=code;
   const qr=$('qr');qr.innerHTML='';
   if(url&&window.qrcode){try{const q=qrcode(0,'M');q.addData(url);q.make();const cs=Math.max(2,Math.floor(200/q.getModuleCount()));qr.innerHTML=q.createImgTag(cs,0,'配布用リンクの QRコード');}catch(e){qr.innerHTML='';}}
-  $('linkOut').hidden=false;$('copiedLink').textContent='';$('copiedCode').textContent='';
+  $('linkOut').hidden=false;$('copiedLink').textContent='';
   if(location.hash.slice(1)!==code){try{suppressHash=true;location.hash=code;}catch(e){suppressHash=false;}}
 }
 function copy(text,fallbackEl,msgEl){
   const done=()=>{msgEl.textContent='コピーしました';setTimeout(()=>msgEl.textContent='',2500);};
-  const fb=()=>{
-    if(fallbackEl.select){fallbackEl.focus();fallbackEl.select();}
-    else{const r=document.createRange();r.selectNodeContents(fallbackEl);const s=getSelection();s.removeAllRanges();s.addRange(r);}
-    msgEl.textContent='選ばれた文字をコピーしてください';
-  };
+  const fb=()=>{fallbackEl.focus();fallbackEl.select();msgEl.textContent='選ばれた文字をコピーしてください';};
   try{navigator.clipboard.writeText(text).then(done,fb);}catch(e){fb();}
-}
-function loadCode(code){
-  prob=decode(code);fixed=true;
-  cfg={rows:prob.rows,cols:prob.cols,kk:prob.kk};syncUI();resetReady();
 }
 function loadFromHash(){
   const h=decodeURIComponent(location.hash.slice(1));
   if(!/^h1-/i.test(h))return false;
-  try{loadCode(h);return true;}catch(e){return false;}
+  try{prob=decode(h);}catch(e){return false;}
+  fixed=true;cfg={rows:prob.rows,cols:prob.cols,kk:prob.kk};syncUI();
+  return true;
 }
 function leaveFixed(){
   fixed=false;
@@ -737,13 +712,14 @@ function init(){
   rs.onchange=()=>{cfg.rows=+rs.value;regen();};
   cs.onchange=()=>{cfg.cols=+cs.value;regen();};
   document.querySelectorAll('#sizes button').forEach(b=>b.onclick=()=>{const[r,c]=b.dataset.g.split('x').map(Number);cfg.rows=r;cfg.cols=c;regen();});
-  $('regenBtn').onclick=regen;
   /* 九九カードを つかう／つかわない：数字は そのまま */
   document.querySelectorAll('#kkChoice button').forEach(b=>b.onclick=()=>{
-    if(state==='playing')return;
     cfg.kk=b.dataset.kk==='1';store.set('hm-kuku-cfg',JSON.stringify(cfg));syncUI();
-    if(prob){prob.kk=cfg.kk;$('linkOut').hidden=true;resetReady();}
+    if(prob){prob.kk=cfg.kk;$('linkOut').hidden=true;updateSetup();}
   });
+  $('goBtn').onclick=()=>setView('play');
+  $('backBtn').onclick=()=>{if(state!=='playing')setView('setup');};
+  $('backBtn2').onclick=()=>setView('setup');
 
   $('startBtn').onclick=start;
   $('quitBtn').onclick=()=>{
@@ -752,20 +728,19 @@ function init(){
     b.classList.add('armed');b.textContent='ほんとうに おわる？';
     clearTimeout(quitTimer);quitTimer=setTimeout(disarmQuit,3000);
   };
-  $('againBtn').onclick=()=>{resetReady();window.scrollTo(0,0);};
-  $('newBtn').onclick=()=>{regen();window.scrollTo(0,0);};
+  $('againBtn').onclick=resetReady;
+  $('newBtn').onclick=()=>{prob=generate(cfg);pvSeen=false;$('linkOut').hidden=true;resetReady();};
   document.querySelectorAll('.keys button').forEach(b=>b.addEventListener('click',()=>press(b.dataset.k)));
   $('grid').addEventListener('click',e=>{const cell=e.target.closest('.cell');if(cell&&state==='playing')setCur(+cell.dataset.i);});
 
-  /* 九九カード */
   const dans=$('kkDans');
   for(let d=1;d<=9;d++){const b=el('button');b.type='button';b.dataset.d=d;b.innerHTML='<b>'+d+'</b><small>の だん</small>';b.setAttribute('aria-label',d+'の だん');b.onclick=()=>{kkDan=d;renderKK();};dans.append(b);}
-  $('kkBtn').onclick=openKK;
+  $('kkOpen').onclick=openKK;
   $('kkClose').onclick=closeKK;
-  $('kk').addEventListener('click',e=>{if(e.target===$('kk'))closeKK();});
 
   document.addEventListener('keydown',e=>{
-    if(!$('kk').hidden){if(e.key==='Escape'){e.preventDefault();closeKK();}return;}
+    if(view!=='play')return;
+    if(e.key==='Escape'&&!$('kkPanel').hidden){e.preventDefault();closeKK();return;}
     if(state!=='playing')return;
     const tg=e.target;if(tg&&/^(INPUT|SELECT|TEXTAREA)$/.test(tg.tagName))return;
     let k=null;
@@ -782,7 +757,6 @@ function init(){
   const inKK=t=>t&&t.closest&&t.closest('.kk-scroll');
   document.addEventListener('touchmove',e=>{if(state==='playing'&&(!inKK(e.target)||e.touches.length>1))e.preventDefault();},{passive:false});
   document.addEventListener('wheel',e=>{if(state==='playing'&&(!inKK(e.target)||e.ctrlKey))e.preventDefault();},{passive:false});
-  ['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>{if(state==='playing')e.preventDefault();}));
   window.addEventListener('scroll',()=>{if(state==='playing'&&(window.scrollX||window.scrollY))window.scrollTo(0,0);});
 
   $('baseUrl').value=baseDefault();
@@ -793,23 +767,16 @@ function init(){
   $('pvAns').onchange=renderPreview;
   $('pvRegen').onclick=regen;
   $('copyLink').onclick=()=>copy($('linkText').value,$('linkText'),$('copiedLink'));
-  $('copyCode').onclick=()=>copy($('codeText').textContent,$('codeText'),$('copiedCode'));
-  $('openCode').onclick=()=>{
-    if(state==='playing')return;
-    const v=$('codeIn').value.trim().replace(/^.*#/,'');
-    try{loadCode(v);$('codeErr').textContent='';window.scrollTo(0,0);}
-    catch(e){$('codeErr').textContent='コードが よめなかったよ。h1-m- から はじまる コードを さいごまで いれてね。';}
-  };
   $('leaveFixed').onclick=leaveFixed;
   window.addEventListener('hashchange',()=>{
     if(suppressHash){suppressHash=false;return;}
-    if(state!=='playing')loadFromHash();
+    if(state!=='playing'&&loadFromHash())setView('setup');
   });
-  /* 画面の はばが かわった とき（むきを かえた ときなど）だけ 大きさを はかりなおす */
-  let rz=0;window.addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(()=>{if(state!=='playing'||window.innerWidth!==lastW)fit();});});
+  let rz=0;window.addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(()=>{if(state!=='playing')fit();});});
 
   syncUI();
   if(!loadFromHash())regen();
+  setView('setup');
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(state!=='playing')fit();});
 }
 init();
