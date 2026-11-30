@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="百マス計算。たし算・ひき算・かけ算・わり算、数の大きさと マスの数を えらべる。テンキーで 入力・タイム・自動で 丸つけ。先生は おなじ 問題を リンクと QR で くばれる。">
 <title>百マス計算</title>
+<link rel="icon" href="assets/app-icon.png" type="image/png" sizes="64x64">
+<link rel="icon" href="assets/app-icon-180.png" type="image/png" sizes="180x180">
+<link rel="apple-touch-icon" href="assets/app-icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=BIZ+UDPGothic:wght@400;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
@@ -71,6 +74,9 @@ body[data-state="playing"] .timer{border-color:var(--board)}
 
 /* 結果 */
 .result{display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap;padding:14px 18px;background:var(--sheet);border:2px solid var(--ink);border-radius:14px}
+.hanamaru{width:112px;height:112px;flex:none;animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{from{opacity:0;transform:scale(.3) rotate(-20deg)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.hanamaru{animation:none}}
 .res-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .res-title{font-family:var(--font-display);font-weight:900;font-size:1.5rem;line-height:1.3}
 .res-title.perfect{color:var(--red)}
@@ -194,6 +200,7 @@ body[data-state="playing"] .panels{display:none}
   </div>
 
   <section class="result" id="result" hidden aria-live="polite">
+    <img class="hanamaru" id="hanamaru" src="assets/white_flower_3d.png" alt="大変よくできました。" width="256" height="256" hidden>
     <div class="res-main">
       <div class="res-title" id="resTitle"></div>
       <dl class="res-stats">
@@ -543,6 +550,7 @@ function showResult(ok,ng,blank,quit){
   $('resBestBox').hidden=!best;
   $('resBest').innerHTML=best?fmt(best)+(isNew?'<span class="new">こうしん！</span>':''):'';
   $('resTitle').classList.toggle('perfect',perfect);
+  $('hanamaru').hidden=!perfect;
   $('newBtn').hidden=fixed;
   $('result').hidden=false;
   try{$('result').scrollIntoView({block:'nearest',behavior:'smooth'});}catch(e){}
