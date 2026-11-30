@@ -349,8 +349,7 @@ body[data-state="done"] .side{overflow-y:auto}
       <p>つぎの ステージに すすむ じょうけん（3つ ぜんぶ）</p>
       <ol><li>3ぷんを きる</li><li>まちがい なし（ぜんぶ いれる）</li><li>九九カードを 見ない</li></ol>
     </div>
-    <p class="note">かずの ならびは たても よこも ばらばら で、まいかい かわるよ。九九カードは つかえるけど、見ると つぎには すすめないよ。</p>
-    <div class="row"><button class="btn ghost" id="chalReset" type="button">さいしょ（25マス）から やりなおす</button></div>
+    <p class="note">スタートしたら さいごの マスまで やりきろう（とちゅうで やめられないよ）。かずの ならびは たても よこも ばらばら で、まいかい かわるよ。九九カードは つかえるけど、見ると つぎには すすめないよ。</p>
   </section>
 
   <section class="card" id="settings">
@@ -730,7 +729,9 @@ function fit(){
 function setState(s){
   state=s;document.body.dataset.state=s;
   const playing=s==='playing';
-  $('startBtn').hidden=playing;$('quitBtn').hidden=!playing;
+  $('startBtn').hidden=playing;
+  /* チャレンジは とちゅうで やめられない（とちゅうで おわる ボタンを 出さない） */
+  $('quitBtn').hidden=!playing||(cfg.mode==='challenge'&&!fixed);
   $('backBtn').disabled=playing;$('backBtn').style.visibility=playing?'hidden':'visible';
   document.querySelectorAll('.keys button').forEach(b=>b.disabled=!playing);
   $('padArea').hidden=s==='done';$('result').hidden=s!=='done';
@@ -1013,12 +1014,6 @@ function init(){
     if(prob&&cfg.mode==='practice'){prob.kk=cfg.kk;$('linkOut').hidden=true;updateSetup();}
   });
   document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{cfg.mode=b.dataset.mode;regen();});
-  const rb=$('chalReset');
-  rb.onclick=()=>{
-    if(!rb.classList.contains('armed')){rb.classList.add('armed');rb.textContent='ほんとうに さいしょから？ もう いちど おす';setTimeout(()=>{rb.classList.remove('armed');rb.textContent='さいしょ（25マス）から やりなおす';},3000);return;}
-    rb.classList.remove('armed');rb.textContent='さいしょ（25マス）から やりなおす';
-    chal={stage:0,done:false};saveChal();regen();
-  };
   $('goBtn').onclick=()=>setView('play');
   $('backBtn').onclick=()=>{if(state!=='playing')setView('setup');};
   $('backBtn2').onclick=()=>setView('setup');
