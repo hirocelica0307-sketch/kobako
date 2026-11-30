@@ -261,7 +261,7 @@ body[data-state="done"] .side{overflow-y:auto}
 .histh{margin:0;font-size:.75rem;font-weight:700;color:var(--ink-soft)}
 
 /* とちゅうで とじた ときの けいこく */
-.warn{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,28,24,.55);padding:16px}
+.leave-warn{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(20,28,24,.55);padding:16px}
 .warn-box{background:var(--sheet);border:3px solid var(--amber);border-radius:20px;padding:24px 32px;max-width:640px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .warn-msg{margin:0;font-family:var(--font-display);font-weight:900;font-size:1.6rem;line-height:1.5;color:var(--ink)}
 .warn-sub{margin:0;font-weight:700;color:var(--amber)}
@@ -530,7 +530,7 @@ body[data-state="done"] .side{overflow-y:auto}
   </main>
 </div>
 
-<div class="warn" id="warn" hidden role="alertdialog" aria-modal="true" aria-labelledby="warnMsg">
+<div class="leave-warn" id="warn" hidden role="alertdialog" aria-modal="true" aria-labelledby="warnMsg">
   <div class="warn-box">
     <p class="warn-msg" id="warnMsg">まえのチャレンジがとちゅうでおわっていたよ。さいごまでがんばろう。</p>
     <p class="warn-sub" id="warnChal">チャレンジは ふごうかく に なったよ。</p>
