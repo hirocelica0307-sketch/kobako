@@ -217,11 +217,19 @@ body[data-state="playing"] .afterstage{display:none}
 .kk-panel{user-select:none;-webkit-user-select:none;background:var(--sheet);border:2px solid var(--ink);border-radius:16px;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
 .kk-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--rule)}
 .kk-head h2{margin:0 auto 0 0;font-family:var(--font-display);font-weight:900;font-size:1.25rem}
-.kk-dans{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;padding:10px 14px}
+.kk-dans{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;padding:14px 14px 10px}
 .kk-dans button{border:1.5px solid var(--key-edge);background:var(--paper);border-radius:8px;padding:4px 0;font-weight:700;line-height:1.2;display:flex;flex-direction:column;align-items:center}
 .kk-dans button b{font-family:var(--font-num);font-size:1.25rem}
 .kk-dans button small{font-size:.65rem}
 .kk-dans button[aria-pressed="true"]{background:var(--board);border-color:var(--board);color:var(--board-ink)}
+.kk-dans button{position:relative}
+.kk-dans .now{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--hl);color:var(--ink);border:1.5px solid var(--hl-line);border-radius:999px;padding:0 5px;font-size:.62rem;font-weight:700;line-height:1.4;white-space:nowrap}
+.kk-now{margin:0;padding:8px 14px 0;font-weight:700;font-size:.9rem}
+.kk-now:empty{display:none}
+.kk-now b{font-family:var(--font-num);font-size:1.1rem}
+.choice{display:grid;grid-template-columns:repeat(2,minmax(0,160px));gap:8px}
+.choice button{border:2px solid var(--key-edge);background:var(--paper);border-radius:12px;padding:8px 6px;font-family:var(--font-display);font-weight:700;font-size:1.05rem}
+.choice button[aria-pressed="true"]{background:var(--board);border-color:var(--board);color:var(--board-ink)}
 .kk-scroll{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 14px 14px}
 .kk-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .kc{display:flex;align-items:flex-end;justify-content:center;gap:6px;padding:8px 4px;border:1.5px solid var(--rule);border-radius:10px;background:var(--paper)}
@@ -332,6 +340,14 @@ body[data-state="playing"] .afterstage{display:none}
         </div>
         <p class="note" id="sizeNote"></p>
       </div>
+      <div class="field">
+        <span class="label">九九カード</span>
+        <div class="choice" id="kkChoice">
+          <button type="button" data-kk="1">つかう</button>
+          <button type="button" data-kk="0">つかわない</button>
+        </div>
+        <p class="note" id="kkNote"></p>
+      </div>
       <div class="row"><button class="btn" id="regenBtn" type="button">ほかの もんだいに かえる</button></div>
       <hr>
       <div class="field">
@@ -367,6 +383,7 @@ body[data-state="playing"] .afterstage{display:none}
         </div>
         <div class="step">
           <p class="step-h"><span class="num">2</span>リンクをつくって配る</p>
+          <p class="note" id="kkTeacherNote"></p>
           <div class="row"><button class="btn primary" id="makeLink" type="button">この問題でリンクをつくる</button></div>
           <p class="warnnote" id="pvWarn"></p>
         </div>
@@ -389,6 +406,7 @@ body[data-state="playing"] .afterstage{display:none}
       <h2 id="kkTitle">九九カード</h2>
       <button class="btn" id="kkClose" type="button">とじる</button>
     </div>
+    <p class="kk-now" id="kkNow"></p>
     <div class="kk-dans" id="kkDans"></div>
     <div class="kk-scroll"><div class="kk-cards" id="kkCards"></div></div>
   </div>
@@ -414,8 +432,8 @@ const YOMI={
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 
-let cfg={rows:10,cols:10};
-try{const s=JSON.parse(store.get('hm-kuku-cfg')||'null');if(s&&s.rows>=1&&s.rows<=10&&s.cols>=1&&s.cols<=10)cfg={rows:s.rows,cols:s.cols};}catch(e){}
+let cfg={rows:10,cols:10,kk:true};
+try{const s=JSON.parse(store.get('hm-kuku-cfg')||'null');if(s&&s.rows>=1&&s.rows<=10&&s.cols>=1&&s.cols<=10)cfg={rows:s.rows,cols:s.cols,kk:s.kk!==false};}catch(e){}
 
 let prob=null,fixed=false,state='ready';
 let inputs=[],cur=0,t0=0,elapsed=0,rafId=0,quitTimer=0,cells=[],topH=[],leftH=[],suppressHash=false,wake=null;
@@ -434,19 +452,19 @@ function sample(n){
   }
   return out;
 }
-function generate(c){return{rows:c.rows,cols:c.cols,top:sample(c.cols),left:sample(c.rows)};}
+function generate(c){return{rows:c.rows,cols:c.cols,top:sample(c.cols),left:sample(c.rows),kk:c.kk};}
 function ansOf(i){return prob.left[Math.floor(i/prob.cols)]*prob.top[i%prob.cols];}
 
-/* ---------- もんだいコード（URL用）：h1-m-たてxよこ-うえ-ひだり ---------- */
+/* ---------- もんだいコード（URL用）：h1-m-たてxよこ-うえ-ひだり（九九カードを つかわない ときは さいごに -k0） ---------- */
 function encList(list){return '1'+list.join('');}
 function decList(str){if(str[0]!=='1')throw 0;const b=str.slice(1);if(!/^[1-9]+$/.test(b))throw 0;return b.split('').map(Number);}
-function codeOf(p){return['h1','m',p.rows+'x'+p.cols,encList(p.top),encList(p.left)].join('-');}
+function codeOf(p){return['h1','m',p.rows+'x'+p.cols,encList(p.top),encList(p.left)].join('-')+(p.kk?'':'-k0');}
 function decode(code){
-  const m=/^h1-m-(\d{1,2})x(\d{1,2})-([0-9a-z]+)-([0-9a-z]+)$/.exec(code.trim().toLowerCase());if(!m)throw 0;
+  const m=/^h1-m-(\d{1,2})x(\d{1,2})-([0-9a-z]+)-([0-9a-z]+?)(-k0)?$/.exec(code.trim().toLowerCase());if(!m)throw 0;
   const rows=+m[1],cols=+m[2];if(rows<1||rows>10||cols<1||cols>10)throw 0;
   const top=decList(m[3]),left=decList(m[4]);
   if(top.length!==cols||left.length!==rows)throw 0;
-  return{rows,cols,top,left};
+  return{rows,cols,top,left,kk:!m[5]};
 }
 
 /* ---------- マス目 ---------- */
@@ -495,11 +513,11 @@ function fit(){
   const top=$('bar').getBoundingClientRect().bottom+window.scrollY+10;
   const h=window.innerHeight-top-$('ruleText').offsetHeight-4-10;
   if(row){
-    root.style.setProperty('--kh',Math.round(Math.max(40,Math.min(64,(h-44-8-24)/4)))+'px');
+    root.style.setProperty('--kh',Math.round(Math.max(40,Math.min(64,(h-(prob.kk?52:0)-24)/4)))+'px');
     padH=0;
   }else{
     /* たてながの 画面：マス目と テンキーで 高さを わける（テンキーは 40〜60px） */
-    const kkH=44,gaps=8+24+12;
+    const kkH=prob.kk?44:0,gaps=(prob.kk?8:0)+24+12;
     const cellW=Math.min(80,Math.floor(w/n));
     const kh=Math.max(40,Math.min(60,(h-cellW*m-kkH-gaps)/4));
     root.style.setProperty('--kh',Math.round(kh)+'px');
@@ -574,6 +592,7 @@ function showResult(ok,ng,blank,quit){
   $('resSub').textContent=parts.join('・');
   $('hanamaru').hidden=!perfect;
   const b=$('kkBadge');
+  b.hidden=!prob.kk;
   b.className='kkbadge '+(kkCount?'used':'none');
   b.textContent=kkCount?'九九カードを '+kkCount+'かい 見たよ':'九九カードを 見ないで やったよ';
   $('resScore').innerHTML=ok+'<small> / '+total+'</small>';
@@ -593,12 +612,20 @@ function updateLabels(){
   $('sizeChip').textContent=prob.rows+'×'+prob.cols+'（'+prob.rows*prob.cols+'マス）';
   $('fixedBanner').hidden=!fixed;
   $('settings').hidden=fixed;$('teacher').hidden=fixed;
+  $('kkBtn').hidden=!prob.kk;
+  $('kkTeacherNote').textContent='九九カード：'+(prob.kk?'つかう（子どもが とちゅうで 見られます。見たかどうかは 結果に 出ます）':'つかわない（九九カードの ボタンを 出しません）')+'。変えるときは「せってい」の「九九カード」で 選びます。';
 }
 
 /* ---------- 九九カード ---------- */
 function updateKKCount(){const c=$('kkCnt');c.hidden=!kkCount;c.textContent=kkCount+'かい 見た';}
 function renderKK(){
-  document.querySelectorAll('#kkDans button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===kkDan));
+  const nowDan=state==='playing'&&prob?prob.left[Math.floor(cur/prob.cols)]:0;
+  document.querySelectorAll('#kkDans button').forEach(b=>{
+    const d=+b.dataset.d;b.setAttribute('aria-pressed',d===kkDan);
+    const t=b.querySelector('.now');if(t)t.remove();
+    if(d===nowDan){const n=el('span','now');n.textContent='いま';b.append(n);}
+  });
+  $('kkNow').innerHTML=nowDan?'いま こたえて いるのは <b>'+nowDan+'</b> の だん だよ':'';
   const box=$('kkCards');box.innerHTML='';
   for(let b=1;b<=9;b++){
     const[y1,y2]=YOMI[kkDan][b-1].split('|');
@@ -609,6 +636,7 @@ function renderKK(){
   }
 }
 function openKK(){
+  if(!prob||!prob.kk)return;
   if(state==='ready'||state==='playing'){kkCount++;updateKKCount();}
   /* いま こたえて いる マスの ひだりの かずの だんを ひらく */
   if(state==='playing'&&prob)kkDan=prob.left[Math.floor(cur/prob.cols)];
@@ -619,6 +647,8 @@ function closeKK(){if(!$('kk').hidden){$('kk').hidden=true;}}
 /* ---------- せってい ---------- */
 function syncUI(){
   $('rows').value=cfg.rows;$('cols').value=cfg.cols;
+  document.querySelectorAll('#kkChoice button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.kk==='1')===cfg.kk));
+  $('kkNote').textContent=cfg.kk?'とちゅうで 九九カードを 見られるよ。見た ことは けっかに でるよ。':'九九カードの ボタンは でないよ。';
   document.querySelectorAll('#sizes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===cfg.rows+'x'+cfg.cols));
   $('sizeNote').textContent=(cfg.rows===10||cfg.cols===10)?'10に した ときは、1〜9の どれか 1つが 2かい でるよ。':cfg.rows===9&&cfg.cols===9?'81マスは 九九が ぜんぶ 1かいずつ でるよ。':'';
 }
@@ -687,7 +717,7 @@ function copy(text,fallbackEl,msgEl){
 }
 function loadCode(code){
   prob=decode(code);fixed=true;
-  cfg={rows:prob.rows,cols:prob.cols};syncUI();resetReady();
+  cfg={rows:prob.rows,cols:prob.cols,kk:prob.kk};syncUI();resetReady();
 }
 function loadFromHash(){
   const h=decodeURIComponent(location.hash.slice(1));
@@ -708,6 +738,12 @@ function init(){
   cs.onchange=()=>{cfg.cols=+cs.value;regen();};
   document.querySelectorAll('#sizes button').forEach(b=>b.onclick=()=>{const[r,c]=b.dataset.g.split('x').map(Number);cfg.rows=r;cfg.cols=c;regen();});
   $('regenBtn').onclick=regen;
+  /* 九九カードを つかう／つかわない：数字は そのまま */
+  document.querySelectorAll('#kkChoice button').forEach(b=>b.onclick=()=>{
+    if(state==='playing')return;
+    cfg.kk=b.dataset.kk==='1';store.set('hm-kuku-cfg',JSON.stringify(cfg));syncUI();
+    if(prob){prob.kk=cfg.kk;$('linkOut').hidden=true;resetReady();}
+  });
 
   $('startBtn').onclick=start;
   $('quitBtn').onclick=()=>{
