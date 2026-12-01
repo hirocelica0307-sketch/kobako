@@ -362,7 +362,7 @@ body[data-state="done"] .side{overflow-y:auto}
     <ol class="stages" id="stages"></ol>
     <div class="rules">
       <p>つぎの ステージに すすむ じょうけん（3つ ぜんぶ）</p>
-      <ol><li>3ぷんを きる</li><li>まちがい なし（ぜんぶ いれる）</li><li>九九カードを 見ない</li></ol>
+      <ol><li>2ふんを きる</li><li>まちがい なし（ぜんぶ いれる）</li><li>九九カードを 見ない</li></ol>
     </div>
     <p class="note">スタートしたら さいごの マスまで やりきろう（とちゅうで やめられないよ）。かずの ならびは たても よこも ばらばら で、まいかい かわるよ。九九カードは つかえるけど、見ると つぎには すすめないよ。</p>
   </section>
@@ -457,7 +457,7 @@ body[data-state="done"] .side{overflow-y:auto}
     <button class="btn ghost" id="backBtn" type="button">◀ せってい</button>
     <h1>九九 百マス</h1>
     <span class="chip" id="sizeChip"></span>
-    <span class="chip goal" id="goalChip" hidden>めざせ 3ぷん いない</span>
+    <span class="chip goal" id="goalChip" hidden>めざせ 2ふん いない</span>
     <span class="spacer"></span>
     <div class="timer" id="timer"><span class="tl">タイム</span><span id="time">0:00.0</span></div>
     <div class="actions">
@@ -585,9 +585,9 @@ const YOMI={
   8:['はちいち が|はち','はちに|じゅうろく','はちさん|にじゅうし','はちし|さんじゅうに','はちご|しじゅう','はちろく|しじゅうはち','はちしち|ごじゅうろく','はっぱ|ろくじゅうし','はっく|しちじゅうに'],
   9:['くいち が|く','くに|じゅうはち','くさん|にじゅうしち','くし|さんじゅうろく','くご|しじゅうご','くろく|ごじゅうし','くしち|ろくじゅうさん','くは|しちじゅうに','くく|はちじゅういち']
 };
-/* チャレンジ：25マス（5×5）から 100マス（10×10）まで。3ぷんを きる・まちがい なし・九九カードを 見ない で つぎへ */
+/* チャレンジ：25マス（5×5）から 100マス（10×10）まで。2ふんを きる・まちがい なし・九九カードを 見ない で つぎへ */
 const STAGES=[5,6,7,8,9,10];
-const LIMIT=3*60*1000;
+const LIMIT=2*60*1000;
 const ORDERS=['asc','desc','rand'];
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
@@ -940,7 +940,7 @@ function showResult(ok,ng,blank,quit,c){
   /* チャレンジ：3つの じょうけん */
   const cl=$('condList');cl.hidden=!c.ch;cl.innerHTML='';
   if(c.ch){
-    [[c.condTime&&!quit,'3ぷんを きる',fmt(elapsed)],[c.condOk,'まちがい なし',ok+'/'+total],[c.condKK,'九九カードを 見ない',c.condKK?'':kkCount+'かい']].forEach(([y,t,v])=>{
+    [[c.condTime&&!quit,'2ふんを きる',fmt(elapsed)],[c.condOk,'まちがい なし',ok+'/'+total],[c.condKK,'九九カードを 見ない',c.condKK?'':kkCount+'かい']].forEach(([y,t,v])=>{
       const li=el('li',y?'ok':'ng');li.innerHTML='<span class="mk">'+(y?'○':'×')+'</span>'+t+(v?'<b>'+v+'</b>':'');cl.append(li);
     });
   }
