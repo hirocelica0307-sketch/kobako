@@ -16,6 +16,10 @@ window.MB_IMAGES = {
   "src": "assets/emoji/basket.webp",
   "t": "e"
  },
+ "bathtub": {
+  "src": "assets/emoji/bathtub.webp",
+  "t": "e"
+ },
  "beans": {
   "src": "assets/emoji/beans.webp",
   "t": "e"
@@ -32,6 +36,10 @@ window.MB_IMAGES = {
   "src": "assets/emoji/bird.webp",
   "t": "e"
  },
+ "bow-and-arrow": {
+  "src": "assets/emoji/bow-and-arrow.webp",
+  "t": "e"
+ },
  "bowl-with-spoon": {
   "src": "assets/emoji/bowl-with-spoon.webp",
   "t": "e"
@@ -44,6 +52,18 @@ window.MB_IMAGES = {
   "src": "assets/emoji/brick.webp",
   "t": "e"
  },
+ "broom": {
+  "src": "assets/emoji/broom.webp",
+  "t": "e"
+ },
+ "bubbles": {
+  "src": "assets/emoji/bubbles.webp",
+  "t": "e"
+ },
+ "bug": {
+  "src": "assets/emoji/bug.webp",
+  "t": "e"
+ },
  "canoe": {
   "src": "assets/emoji/canoe.webp",
   "t": "e"
@@ -52,8 +72,20 @@ window.MB_IMAGES = {
   "src": "assets/emoji/carpentry-saw.webp",
   "t": "e"
  },
+ "carrot": {
+  "src": "assets/emoji/carrot.webp",
+  "t": "e"
+ },
  "cat-face": {
   "src": "assets/emoji/cat-face.webp",
+  "t": "e"
+ },
+ "cat": {
+  "src": "assets/emoji/cat.webp",
+  "t": "e"
+ },
+ "chains": {
+  "src": "assets/emoji/chains.webp",
   "t": "e"
  },
  "cherry-blossom": {
@@ -76,6 +108,10 @@ window.MB_IMAGES = {
   "src": "assets/emoji/cloud-with-lightning.webp",
   "t": "e"
  },
+ "cloud-with-rain": {
+  "src": "assets/emoji/cloud-with-rain.webp",
+  "t": "e"
+ },
  "cloud": {
   "src": "assets/emoji/cloud.webp",
   "t": "e"
@@ -86,6 +122,10 @@ window.MB_IMAGES = {
  },
  "crescent-moon": {
   "src": "assets/emoji/crescent-moon.webp",
+  "t": "e"
+ },
+ "crocodile": {
+  "src": "assets/emoji/crocodile.webp",
   "t": "e"
  },
  "cucumber": {
@@ -118,6 +158,10 @@ window.MB_IMAGES = {
  },
  "duck": {
   "src": "assets/emoji/duck.webp",
+  "t": "e"
+ },
+ "egg": {
+  "src": "assets/emoji/egg.webp",
   "t": "e"
  },
  "evergreen-tree": {
@@ -156,6 +200,10 @@ window.MB_IMAGES = {
   "src": "assets/emoji/fox.webp",
   "t": "e"
  },
+ "frog": {
+  "src": "assets/emoji/frog.webp",
+  "t": "e"
+ },
  "full-moon": {
   "src": "assets/emoji/full-moon.webp",
   "t": "e"
@@ -172,8 +220,16 @@ window.MB_IMAGES = {
   "src": "assets/emoji/goblin.webp",
   "t": "e"
  },
+ "goose": {
+  "src": "assets/emoji/goose.webp",
+  "t": "e"
+ },
  "hammer": {
   "src": "assets/emoji/hammer.webp",
+  "t": "e"
+ },
+ "herb": {
+  "src": "assets/emoji/herb.webp",
   "t": "e"
  },
  "hole": {
@@ -196,6 +252,10 @@ window.MB_IMAGES = {
   "src": "assets/emoji/house.webp",
   "t": "e"
  },
+ "hut": {
+  "src": "assets/emoji/hut.webp",
+  "t": "e"
+ },
  "japanese-castle": {
   "src": "assets/emoji/japanese-castle.webp",
   "t": "e"
@@ -212,6 +272,10 @@ window.MB_IMAGES = {
   "src": "assets/emoji/kimono.webp",
   "t": "e"
  },
+ "leaf-fluttering-in-wind": {
+  "src": "assets/emoji/leaf-fluttering-in-wind.webp",
+  "t": "e"
+ },
  "long-drum": {
   "src": "assets/emoji/long-drum.webp",
   "t": "e"
@@ -220,8 +284,16 @@ window.MB_IMAGES = {
   "src": "assets/emoji/man.webp",
   "t": "e"
  },
+ "maple-leaf": {
+  "src": "assets/emoji/maple-leaf.webp",
+  "t": "e"
+ },
  "melon": {
   "src": "assets/emoji/melon.webp",
+  "t": "e"
+ },
+ "mirror": {
+  "src": "assets/emoji/mirror.webp",
   "t": "e"
  },
  "monkey": {
@@ -260,6 +332,10 @@ window.MB_IMAGES = {
   "src": "assets/emoji/open-book.webp",
   "t": "e"
  },
+ "otter": {
+  "src": "assets/emoji/otter.webp",
+  "t": "e"
+ },
  "owl": {
   "src": "assets/emoji/owl.webp",
   "t": "e"
@@ -284,12 +360,24 @@ window.MB_IMAGES = {
   "src": "assets/emoji/pear.webp",
   "t": "e"
  },
+ "potato": {
+  "src": "assets/emoji/potato.webp",
+  "t": "e"
+ },
+ "prayer-beads": {
+  "src": "assets/emoji/prayer-beads.webp",
+  "t": "e"
+ },
  "rabbit": {
   "src": "assets/emoji/rabbit.webp",
   "t": "e"
  },
  "raccoon": {
   "src": "assets/emoji/raccoon.webp",
+  "t": "e"
+ },
+ "rainbow": {
+  "src": "assets/emoji/rainbow.webp",
   "t": "e"
  },
  "rat": {
@@ -304,12 +392,20 @@ window.MB_IMAGES = {
   "src": "assets/emoji/rice-ball.webp",
   "t": "e"
  },
+ "roasted-sweet-potato": {
+  "src": "assets/emoji/roasted-sweet-potato.webp",
+  "t": "e"
+ },
  "rock": {
   "src": "assets/emoji/rock.webp",
   "t": "e"
  },
  "sailboat": {
   "src": "assets/emoji/sailboat.webp",
+  "t": "e"
+ },
+ "sake": {
+  "src": "assets/emoji/sake.webp",
   "t": "e"
  },
  "salt": {
@@ -344,6 +440,10 @@ window.MB_IMAGES = {
   "src": "assets/emoji/snowflake.webp",
   "t": "e"
  },
+ "snowman": {
+  "src": "assets/emoji/snowman.webp",
+  "t": "e"
+ },
  "sparkles": {
   "src": "assets/emoji/sparkles.webp",
   "t": "e"
@@ -352,8 +452,16 @@ window.MB_IMAGES = {
   "src": "assets/emoji/spiral-shell.webp",
   "t": "e"
  },
+ "spoon": {
+  "src": "assets/emoji/spoon.webp",
+  "t": "e"
+ },
  "sun-behind-cloud": {
   "src": "assets/emoji/sun-behind-cloud.webp",
+  "t": "e"
+ },
+ "sun-behind-rain-cloud": {
+  "src": "assets/emoji/sun-behind-rain-cloud.webp",
   "t": "e"
  },
  "sun": {
@@ -378,6 +486,10 @@ window.MB_IMAGES = {
  },
  "teapot": {
   "src": "assets/emoji/teapot.webp",
+  "t": "e"
+ },
+ "thong-sandal": {
+  "src": "assets/emoji/thong-sandal.webp",
   "t": "e"
  },
  "tiger": {
@@ -414,6 +526,10 @@ window.MB_IMAGES = {
  },
  "wood": {
   "src": "assets/emoji/wood.webp",
+  "t": "e"
+ },
+ "worm": {
+  "src": "assets/emoji/worm.webp",
   "t": "e"
  },
  "yarn": {

@@ -174,24 +174,34 @@ artist-palette.webp	Artist palette	https://github.com/microsoft/fluentui-emoji/b
 axe.webp	Axe	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Axe/3D/axe_3d.png
 baby.webp	Baby（Default）	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Baby/Default/3D/baby_3d_default.png
 basket.webp	Basket	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Basket/3D/basket_3d.png
+bathtub.webp	Bathtub	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bathtub/3D/bathtub_3d.png
 beans.webp	Beans	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Beans/3D/beans_3d.png
 bear.webp	Bear	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bear/3D/bear_3d.png
 bed.webp	Bed	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bed/3D/bed_3d.png
 bird.webp	Bird	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bird/3D/bird_3d.png
+bow-and-arrow.webp	Bow and arrow	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bow%20and%20arrow/3D/bow_and_arrow_3d.png
 bowl-with-spoon.webp	Bowl with spoon	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bowl%20with%20spoon/3D/bowl_with_spoon_3d.png
 boy.webp	Boy（Default）	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Boy/Default/3D/boy_3d_default.png
 brick.webp	Brick	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Brick/3D/brick_3d.png
+broom.webp	Broom	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Broom/3D/broom_3d.png
+bubbles.webp	Bubbles	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bubbles/3D/bubbles_3d.png
+bug.webp	Bug	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Bug/3D/bug_3d.png
 canoe.webp	Canoe	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Canoe/3D/canoe_3d.png
 carpentry-saw.webp	Carpentry saw	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Carpentry%20saw/3D/carpentry_saw_3d.png
+carrot.webp	Carrot	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Carrot/3D/carrot_3d.png
+cat.webp	Cat	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Cat/3D/cat_3d.png
 cat-face.webp	Cat face	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Cat%20face/3D/cat_face_3d.png
+chains.webp	Chains	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Chains/3D/chains_3d.png
 cherry-blossom.webp	Cherry blossom	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Cherry%20blossom/3D/cherry_blossom_3d.png
 chestnut.webp	Chestnut	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Chestnut/3D/chestnut_3d.png
 chopsticks.webp	Chopsticks	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Chopsticks/3D/chopsticks_3d.png
 circus-tent.webp	Circus tent	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Circus%20tent/3D/circus_tent_3d.png
 cloud.webp	Cloud	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Cloud/3D/cloud_3d.png
 cloud-with-lightning.webp	Cloud with lightning	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Cloud%20with%20lightning/3D/cloud_with_lightning_3d.png
+cloud-with-rain.webp	Cloud with rain	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Cloud%20with%20rain/3D/cloud_with_rain_3d.png
 crab.webp	Crab	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Crab/3D/crab_3d.png
 crescent-moon.webp	Crescent moon	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Crescent%20moon/3D/crescent_moon_3d.png
+crocodile.webp	Crocodile	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Crocodile/3D/crocodile_3d.png
 cucumber.webp	Cucumber	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Cucumber/3D/cucumber_3d.png
 dango.webp	Dango	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Dango/3D/dango_3d.png
 dashing-away.webp	Dashing away	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Dashing%20away/3D/dashing_away_3d.png
@@ -200,6 +210,7 @@ dog.webp	Dog	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Dog/3D
 dragon.webp	Dragon	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Dragon/3D/dragon_3d.png
 droplet.webp	Droplet	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Droplet/3D/droplet_3d.png
 duck.webp	Duck	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Duck/3D/duck_3d.png
+egg.webp	Egg	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Egg/3D/egg_3d.png
 evergreen-tree.webp	Evergreen tree	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Evergreen%20tree/3D/evergreen_tree_3d.png
 eye.webp	Eye	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Eye/3D/eye_3d.png
 feather.webp	Feather	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Feather/3D/feather_3d.png
@@ -209,23 +220,30 @@ fishing-pole.webp	Fishing pole	https://github.com/microsoft/fluentui-emoji/blob/
 flexed-biceps.webp	Flexed biceps（Default）	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Flexed%20biceps/Default/3D/flexed_biceps_3d_default.png
 fly.webp	Fly	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Fly/3D/fly_3d.png
 fox.webp	Fox	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Fox/3D/fox_3d.png
+frog.webp	Frog	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Frog/3D/frog_3d.png
 full-moon.webp	Full moon	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Full%20moon/3D/full_moon_3d.png
 gem-stone.webp	Gem stone	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Gem%20stone/3D/gem_stone_3d.png
 ghost.webp	Ghost	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Ghost/3D/ghost_3d.png
 goblin.webp	Goblin	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Goblin/3D/goblin_3d.png
+goose.webp	Goose	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Goose/3D/goose_3d.png
 hammer.webp	Hammer	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Hammer/3D/hammer_3d.png
+herb.webp	Herb	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Herb/3D/herb_3d.png
 hole.webp	Hole	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Hole/3D/hole_3d.png
 honey-pot.webp	Honey pot	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Honey%20pot/3D/honey_pot_3d.png
 honeybee.webp	Honeybee	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Honeybee/3D/honeybee_3d.png
 horse.webp	Horse	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Horse/3D/horse_3d.png
 house.webp	House	https://github.com/microsoft/fluentui-emoji/blob/main/assets/House/3D/house_3d.png
+hut.webp	Hut	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Hut/3D/hut_3d.png
 japanese-castle.webp	Japanese castle	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Japanese%20castle/3D/japanese_castle_3d.png
 japanese-dolls.webp	Japanese dolls	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Japanese%20dolls/3D/japanese_dolls_3d.png
 jellyfish.webp	Jellyfish	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Jellyfish/3D/jellyfish_3d.png
 kimono.webp	Kimono	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Kimono/3D/kimono_3d.png
+leaf-fluttering-in-wind.webp	Leaf fluttering in wind	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Leaf%20fluttering%20in%20wind/3D/leaf_fluttering_in_wind_3d.png
 long-drum.webp	Long drum	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Long%20drum/3D/long_drum_3d.png
 man.webp	Man（Default）	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Man/Default/3D/man_3d_default.png
+maple-leaf.webp	Maple leaf	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Maple%20leaf/3D/maple_leaf_3d.png
 melon.webp	Melon	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Melon/3D/melon_3d.png
+mirror.webp	Mirror	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Mirror/3D/mirror_3d.png
 monkey.webp	Monkey	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Monkey/3D/monkey_3d.png
 mountain.webp	Mountain	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Mountain/3D/mountain_3d.png
 mouse.webp	Mouse	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Mouse/3D/mouse_3d.png
@@ -235,19 +253,25 @@ ogre.webp	Ogre	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Ogre
 old-man.webp	Old man（Default）	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Old%20man/Default/3D/old_man_3d_default.png
 old-woman.webp	Old woman（Default）	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Old%20woman/Default/3D/old_woman_3d_default.png
 open-book.webp	Open book	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Open%20book/3D/open_book_3d.png
+otter.webp	Otter	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Otter/3D/otter_3d.png
 owl.webp	Owl	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Owl/3D/owl_3d.png
 ox.webp	Ox	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Ox/3D/ox_3d.png
 package.webp	Package	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Package/3D/package_3d.png
 parrot.webp	Parrot	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Parrot/3D/parrot_3d.png
 peach.webp	Peach	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Peach/3D/peach_3d.png
 pear.webp	Pear	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Pear/3D/pear_3d.png
+potato.webp	Potato	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Potato/3D/potato_3d.png
+prayer-beads.webp	Prayer beads	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Prayer%20beads/3D/prayer_beads_3d.png
 rabbit.webp	Rabbit	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Rabbit/3D/rabbit_3d.png
 raccoon.webp	Raccoon	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Raccoon/3D/raccoon_3d.png
+rainbow.webp	Rainbow	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Rainbow/3D/rainbow_3d.png
 rat.webp	Rat	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Rat/3D/rat_3d.png
 red-paper-lantern.webp	Red paper lantern	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Red%20paper%20lantern/3D/red_paper_lantern_3d.png
 rice-ball.webp	Rice ball	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Rice%20ball/3D/rice_ball_3d.png
+roasted-sweet-potato.webp	Roasted sweet potato	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Roasted%20sweet%20potato/3D/roasted_sweet_potato_3d.png
 rock.webp	Rock	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Rock/3D/rock_3d.png
 sailboat.webp	Sailboat	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Sailboat/3D/sailboat_3d.png
+sake.webp	Sake	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Sake/3D/sake_3d.png
 salt.webp	Salt	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Salt/3D/salt_3d.png
 scroll.webp	Scroll	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Scroll/3D/scroll_3d.png
 seedling.webp	Seedling	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Seedling/3D/seedling_3d.png
@@ -256,15 +280,19 @@ sheaf-of-rice.webp	Sheaf of rice	https://github.com/microsoft/fluentui-emoji/blo
 shinto-shrine.webp	Shinto shrine	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Shinto%20shrine/3D/shinto_shrine_3d.png
 snake.webp	Snake	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Snake/3D/snake_3d.png
 snowflake.webp	Snowflake	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Snowflake/3D/snowflake_3d.png
+snowman.webp	Snowman	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Snowman/3D/snowman_3d.png
 sparkles.webp	Sparkles	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Sparkles/3D/sparkles_3d.png
 spiral-shell.webp	Spiral shell	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Spiral%20shell/3D/spiral_shell_3d.png
+spoon.webp	Spoon	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Spoon/3D/spoon_3d.png
 sun.webp	Sun	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Sun/3D/sun_3d.png
 sun-behind-cloud.webp	Sun behind cloud	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Sun%20behind%20cloud/3D/sun_behind_cloud_3d.png
+sun-behind-rain-cloud.webp	Sun behind rain cloud	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Sun%20behind%20rain%20cloud/3D/sun_behind_rain_cloud_3d.png
 swan.webp	Swan	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Swan/3D/swan_3d.png
 tanabata-tree.webp	Tanabata tree	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Tanabata%20tree/3D/tanabata_tree_3d.png
 tangerine.webp	Tangerine	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Tangerine/3D/tangerine_3d.png
 teacup-without-handle.webp	Teacup without handle	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Teacup%20without%20handle/3D/teacup_without_handle_3d.png
 teapot.webp	Teapot	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Teapot/3D/teapot_3d.png
+thong-sandal.webp	Thong sandal	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Thong%20sandal/3D/thong_sandal_3d.png
 tiger.webp	Tiger	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Tiger/3D/tiger_3d.png
 troll.webp	Troll	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Troll/3D/troll_3d.png
 turtle.webp	Turtle	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Turtle/3D/turtle_3d.png
@@ -274,5 +302,6 @@ wind-face.webp	Wind face	https://github.com/microsoft/fluentui-emoji/blob/main/a
 wolf.webp	Wolf	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Wolf/3D/wolf_3d.png
 woman.webp	Woman（Default）	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Woman/Default/3D/woman_3d_default.png
 wood.webp	Wood	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Wood/3D/wood_3d.png
+worm.webp	Worm	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Worm/3D/worm_3d.png
 yarn.webp	Yarn	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Yarn/3D/yarn_3d.png
 zzz.webp	Zzz	https://github.com/microsoft/fluentui-emoji/blob/main/assets/Zzz/3D/zzz_3d.png
