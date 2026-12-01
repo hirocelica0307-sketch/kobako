@@ -92,7 +92,8 @@
     /* ---------- うごかす ---------- */
     function run() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
     function step(t) {
-        const dt = Math.min(0.05, (t - last) / 1000); last = t;
+        /* rAF の 時こくが 少し 前に なる ことが あるので、マイナスに しない */
+        const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t;
         cx.setTransform(dpr, 0, 0, dpr, 0, 0);
         cx.clearRect(0, 0, W, H);
         /* はじけた 花火の 粒は list に 足されるので、いまの 分を べつに して まわす */
