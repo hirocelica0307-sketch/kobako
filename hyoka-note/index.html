@@ -3251,8 +3251,8 @@ function vPerson(){
     ${built.cards || '<div class="panel" style="margin-top:14px"><p class="sub">まだ記録がありません</p></div>'}
     ${teacher && built.withData.length ? `<div class="panel no-print" style="margin-top:14px">
       <div class="row"><h3>${ic('notebook')} 成果と課題(懇談会の下書き)</h3><span class="grow"></span>
-        <button class="btn pri sm" onclick="openAi('${q(stuId)}')">AIでまとめる</button></div>
-      <p class="sub" style="margin-top:4px">${PV.term==='年間'?'1年間':esc(PV.term)}の点数と評価から、AIが「成果」「課題」「おうちでできる声かけ」の下書きを作ります。名前・番号・クラス名は送りません。</p>
+        <button class="btn pri sm" onclick="openAi('${q(stuId)}')">AIへの依頼文を作る</button></div>
+      <p class="sub" style="margin-top:4px">${PV.term==='年間'?'1年間':esc(PV.term)}の点数と評価から、「成果」「課題」「おうちでできる声かけ」をAIに書いてもらうための依頼文を作ります。名前・番号・クラス名は入れません。アプリからAIには送りません。</p>
     </div>` : ''}
     ${teacher ? `<div class="panel no-print" style="margin-top:14px">
       <h3 style="margin-bottom:4px">${ic('note-pencil')} 先生からのメモ(${PV.term})</h3>
@@ -3345,20 +3345,18 @@ function aiRecordText(stuId, term, withMemo){
 }
 let AI = null;
 function openAi(stuId){
-  AI = { stuId, memo:false, out:'' };
-  modal(`<h3 style="margin-bottom:4px">${ic('notebook')} AIで成果と課題をまとめる</h3>
-    <p class="sub" style="margin-bottom:8px">いま入っている${PV.term==='年間'?'1年間':esc(PV.term)}の点数・評価から、懇談会で伝える「成果」と「課題」の下書きを作ります。
-      <b>名前・出席番号・クラス名は送りません。</b>送る中身は下の欄で確かめられます。下書きは、必ず先生が読んで直してから使ってください。</p>
+  AI = { stuId, memo:false };
+  modal(`<h3 style="margin-bottom:4px">${ic('notebook')} AIへの依頼文を作る</h3>
+    <p class="sub" style="margin-bottom:8px">いま入っている${PV.term==='年間'?'1年間':esc(PV.term)}の点数・評価から、懇談会で伝える「成果」と「課題」の下書きをAIに頼むための<b>依頼文</b>を作ります。
+      このアプリからAIには送りません。コピーして、学校で使ってよいAIに貼り付けてください。<b>名前・出席番号・クラス名は入れていません。</b></p>
     <label class="lbl-inline" style="margin:4px 0 0"><input type="checkbox" id="aiMemo" onchange="AI.memo=this.checked;drawAi()">メモ(自由に書いた文)も入れる</label>
     <p class="sub" style="font-size:12px;margin:2px 0 8px">名簿の名前は自動で「〇〇」に伏せますが、あだ名などは伏せられません。入れるときは、下で中身を確かめてください。</p>
-    <details><summary class="sub" style="cursor:pointer">AIに送る中身を見る</summary><textarea id="aiSend" rows="9" readonly style="width:100%;margin-top:6px;font-size:12px"></textarea></details>
+    <textarea id="aiSend" rows="12" readonly aria-label="AIへの依頼文" style="width:100%;font-size:12px"></textarea>
     <div class="row" style="margin-top:12px;gap:8px">
-      ${S.b.ai ? `<button class="btn pri" id="aiGo" onclick="runAi()">AIに書いてもらう</button>` : ''}
-      <button class="btn sec" onclick="copyAiAsk()">依頼文をコピー(ほかのAIに貼る)</button>
+      <button class="btn pri" onclick="copyAiAsk()">依頼文をコピー</button>
       <span class="grow"></span><button class="btn sec" onclick="shutModal()">閉じる</button>
     </div>
-    ${S.b.ai ? '' : `<p class="sub" style="margin-top:8px;font-size:12px">このアプリから直接AIに頼むには、持ち主がAIの鍵を設定します(使い方の「AIで成果と課題をまとめる」)。鍵がなくても、「依頼文をコピー」で学校で使えるAIに貼り付けて使えます。</p>`}
-    <div id="aiOut" style="margin-top:12px"></div>`, false);
+    <p class="sub" style="margin-top:8px;font-size:12px">AIの答えは、必ず先生が読んで直してから使ってください。下の「先生からのメモ」に貼って保存しておけます(印刷・懇談会用には出ません)。</p>`, false);
   drawAi();
 }
 function aiPrompt(){
@@ -3368,41 +3366,11 @@ function aiPrompt(){
 function drawAi(){
   const ta = $('aiSend'); if (!ta || !AI) return;
   ta.value = aiPrompt() || '(まだ記録がありません)';
-  const out = $('aiOut');
-  if (out) out.innerHTML = AI.out ? `<div class="plabel">AIの下書き(直してから使ってください)</div>
-    <textarea id="aiText" rows="12" style="width:100%">${esc(AI.out)}</textarea>
-    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:8px">
-      <button class="btn sec sm" onclick="copyText($('aiText').value)">コピー</button>
-      <button class="btn pri sm" onclick="aiToMemo()">先生メモに書き足す</button>
-    </div>` : '';
 }
 function copyAiAsk(){
   const t = aiPrompt();
   if (!t){ toast('まだ記録がありません'); return; }
   copyText(t);
-}
-function runAi(){
-  const t = aiPrompt();
-  if (!t){ toast('まだ記録がありません'); return; }
-  const b = $('aiGo'); if (b) b.disabled = true;
-  ovl('AIが書いています…(30秒ほどかかります)');
-  call('aiSummary', {text:t}).then(r=>{
-    unovl(); if (b) b.disabled = false;
-    AI.out = r.text + (r.cut ? '\n(途中で切れています。もう一度押すと書き直します)' : '');
-    drawAi();
-  }).catch(e=>{ if (b) b.disabled = false; fail('AIに頼めませんでした')(e); });
-}
-function aiToMemo(){
-  const t = ($('aiText')||{}).value || '';
-  if (!t.trim() || !AI) return;
-  const cur = getMemoText(AI.stuId, PV.term);
-  const text = (cur ? cur + '\n\n' : '') + t.trim();
-  if (text.length > 4000){ toast('先生メモに入りきりません。短くしてから書き足してください'); return; }
-  ovl('保存中…');
-  call('saveShoken', {stuId:AI.stuId, term:PV.term, text}).then(()=>{
-    S.sho[AI.stuId+'|'+PV.term] = text;
-    unovl(); shutModal(); render(); toast('先生メモに書き足しました');
-  }).catch(fail('保存できませんでした'));
 }
 function exportPerson(stuId){
   const st = S.b.students.find(x=>x['児童ID']===stuId);
@@ -3676,20 +3644,15 @@ const GUIDE = [
       <li>全員分をまとめて印刷したいときは、観点別の画面から「全員印刷」。</li>
     </ul>` },
 
-  { t:'AIで成果と課題をまとめる(懇談会の下書き)', b:`
-    <p>個人シート(先生用)の「AIでまとめる」を押すと、その学期までに入れた点数・評価から、<b>「成果」「課題」「おうちでできる声かけ」</b>の下書きを作ります。</p>
+  { t:'AIへの依頼文を作る(懇談会の成果と課題)', b:`
+    <p>個人シート(先生用)の「AIへの依頼文を作る」を押すと、その学期までに入れた点数・評価から、<b>「成果」「課題」「おうちでできる声かけ」</b>をAIに書いてもらうための依頼文を作ります。</p>
     <ul style="padding-left:20px;line-height:1.9">
-      <li><b>名前・出席番号・クラス名は送りません。</b>「小学生1人」として、教科・単元名・点数・A・B・C・判断基準だけを送ります。念のため、送る直前にもサーバーで名簿の名前とクラス名を探して「〇〇」に置きかえます。</li>
-      <li>メモ(自由に書いた文)は、はじめは送りません。「メモも入れる」を選んだときだけ、名前を伏せて送ります。あだ名などは伏せられないので、中身を確かめてから使ってください。</li>
-      <li>送る中身は「AIに送る中身を見る」でいつでも確かめられます。</li>
-      <li>下書きは必ず先生が読んで直してから使ってください。「先生メモに書き足す」で、先生メモ(印刷には出ない)に残せます。</li>
+      <li><b>このアプリからAIには送りません。</b>「依頼文をコピー」を押して、学校で使ってよいAIに先生が貼り付けます。</li>
+      <li><b>名前・出席番号・クラス名は入れません。</b>「小学生1人」として、教科・単元名・点数・A・B・C・判断基準・観点別評価だけを書きます。</li>
+      <li>メモ(自由に書いた文)は、はじめは入れません。「メモも入れる」を選んだときだけ、名簿の名前を「〇〇」に伏せて入れます。あだ名などは伏せられないので、貼る前に中身を確かめてください。</li>
+      <li>AIの答えは必ず先生が読んで直してから使ってください。「先生からのメモ」に貼って保存しておけます(印刷・懇談会用には出ません)。</li>
     </ul>
-    <p style="margin-top:8px"><b>使い方は2とおり</b></p>
-    <ul style="padding-left:20px;line-height:1.9">
-      <li><b>依頼文をコピー</b>:設定なしで使えます。学校で使ってよいAI(校内で認められているもの)に貼り付けて使います。</li>
-      <li><b>AIに書いてもらう</b>:このアプリから直接 AI(Claude)に頼みます。持ち主が1回だけ設定します:Anthropic の APIキーを用意し、Apps Script の「プロジェクトの設定 → スクリプト プロパティ」に、名前 <code>ANTHROPIC_API_KEY</code>、値 にキーを入れて保存 → エディタで関数 <code>testAi</code> を選んで「実行」し、外部への接続を許可します(「接続できました」が出れば完了)。キーは画面にもシートにも出ません。利用料はキーの持ち主にかかります。</li>
-    </ul>
-    <p class="sub">児童の情報を外部のサービスに送ってよいかは、学校・自治体の決まりに従ってください。</p>` },
+    <p class="sub">児童の情報をAIに入れてよいかは、学校・自治体の決まりに従ってください。</p>` },
 
   { t:'書き出す・貼り付ける', b:`
     <ul style="padding-left:20px;line-height:1.9">

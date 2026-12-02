@@ -654,7 +654,6 @@ function dispatch_(action, p) {
     case 'exportSeiseki':   return exportTable_('出力_観点別一覧', p);
     case 'exportTests':     return exportTable_('出力_テスト別一覧', p);
     case 'exportKojin':     return exportKojin_(p);
-    case 'aiSummary':       return aiSummary_(p);
     default: throw new Error('不明なアクション: ' + action);
   }
 }
@@ -682,9 +681,7 @@ function getBundle_() {
     settings:  rows_('設定'),
     overrides: rows_('確定評価'),
     shoken:    rows_('所見'),
-    exempt:    rows_('履修除外'),
-    // AI の鍵があるかどうかだけを返す(鍵そのものは画面に出さない)
-    ai:        !!PropertiesService.getScriptProperties().getProperty(AI_KEY_PROP)
+    exempt:    rows_('履修除外')
   };
 }
 
@@ -1075,97 +1072,6 @@ function saveShoken_(p) {
   if (r) updateRow_('所見', r._row, vals);
   else append_('所見', vals);
   return {};
-}
-
-/* ================= AI で成果と課題をまとめる =================
- * 画面で作った「記録の文章」を AI(Claude)に送り、懇談会で伝える下書きを返す。
- * ・送る文章には、名前・出席番号・クラス名を入れない(画面で作るときに入れていない)。
- *   念のため、ここでも名簿の名前とクラス名を見つけたら「〇〇」に置きかえてから送る。
- * ・AI の鍵(APIキー)は、Apps Script の「プロジェクトの設定 → スクリプト プロパティ」に
- *   ANTHROPIC_API_KEY という名前で入れる。画面からは見えず、どこにも書き出さない。
- * ・鍵が入っていなければ、この機能は動かない(画面の「依頼文をコピー」は使える)。 */
-const AI_KEY_PROP = 'ANTHROPIC_API_KEY';
-const AI_MODEL = 'claude-opus-5-5';
-const AI_SYSTEM = 'あなたは日本の小学校の担任の先生を手伝うアシスタントです。' +
-  '先生が保護者との懇談会で伝えるための下書きを、やさしく正確な日本語で書きます。' +
-  '記録にないことは書かず、児童の名前や個人を特定できることは書きません。';
-
-// 名簿の名前(姓・名それぞれも)とクラス名を「〇〇」にする。長いものから置きかえる
-function maskNames_(text) {
-  const words = {};
-  rows_('名簿').forEach(function(r) {
-    const n = String(r['名前'] || '').trim();
-    if (!n) return;
-    words[n] = 1;
-    words[n.replace(/[\s　]+/g, '')] = 1;
-    n.split(/[\s　]+/).forEach(function(part) { if (part.length >= 2) words[part] = 1; });
-  });
-  const c = theClass_();
-  if (c && String(c['クラス名'] || '').trim()) words[String(c['クラス名']).trim()] = 1;
-  let out = String(text);
-  Object.keys(words).filter(function(w) { return w; })
-    .sort(function(a, b) { return b.length - a.length; })
-    .forEach(function(w) { out = out.split(w).join('〇〇'); });
-  return out;
-}
-
-function aiSummary_(p) {
-  needClass_();
-  const props = PropertiesService.getScriptProperties();
-  const key = props.getProperty(AI_KEY_PROP);
-  if (!key) throw new Error('AI の鍵(APIキー)がまだ設定されていません。使い方の「AIで成果と課題をまとめる」を見てください');
-  const text = maskNames_(String(p.text || '')).trim();
-  if (!text) throw new Error('送る記録がありません');
-  if (text.length > 30000) throw new Error('記録が長すぎます。学期をしぼってください');
-  const res = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
-    method: 'post',
-    contentType: 'application/json',
-    muteHttpExceptions: true,
-    headers: {
-      'x-api-key': key,
-      'anthropic-version': '2026-10-21',
-      // 安全の判定で断られたときに、別のモデルでやり直してもらう
-      'anthropic-beta': 'server-side-fallback-2026-07-01'
-    },
-    payload: JSON.stringify({
-      model: props.getProperty('AI_MODEL') || AI_MODEL,
-      max_tokens: 8000,
-      output_config: { effort: 'medium' },
-      fallbacks: 'default',
-      system: AI_SYSTEM,
-      messages: [{ role: 'user', content: text }]
-    })
-  });
-  const code = res.getResponseCode();
-  let j = null;
-  try { j = JSON.parse(res.getContentText()); } catch (e) { j = null; }
-  if (code !== 200) {
-    const why = code === 401 ? '鍵(APIキー)がちがうようです'
-      : code === 429 ? '混み合っています。少し待ってからもう一度押してください'
-      : code >= 500 ? 'AI のサービスが混み合っているか、止まっています。少し待ってからもう一度押してください'
-      : (j && j.error && j.error.message) || '';
-    throw new Error('AI から返事をもらえませんでした(' + code + ')' + (why ? ':' + why : ''));
-  }
-  if (!j) throw new Error('AI の返事を読めませんでした');
-  if (j.stop_reason === 'refusal') throw new Error('AI が書くのを断りました。記録の中身を見直してください');
-  const out = (j.content || []).filter(function(b) { return b.type === 'text'; })
-    .map(function(b) { return b.text; }).join('').trim();
-  if (!out) throw new Error('AI の返事が空でした。もう一度押してください');
-  // 返事にも、万一名前が入っていたら伏せる
-  return { text: maskNames_(out), cut: j.stop_reason === 'max_tokens' };
-}
-
-// 新しい版を貼り付けたら、エディタで1回実行する: 外部への接続の許可をとる(許可しないとアプリが開かない)。
-// 鍵が入っていれば、AI につながるかも確かめる
-function testAi() {
-  if (!PropertiesService.getScriptProperties().getProperty(AI_KEY_PROP)) {
-    const msg = '許可できました。AI の鍵(ANTHROPIC_API_KEY)はまだ入っていません(AI を使わないなら、このままで大丈夫です)';
-    Logger.log(msg);
-    return msg;
-  }
-  const r = aiSummary_({ text: '「接続できました」とだけ返してください。' });
-  Logger.log(r.text);
-  return r.text;
 }
 
 /* ================= 記入例 ================= */

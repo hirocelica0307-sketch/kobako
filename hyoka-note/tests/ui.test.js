@@ -737,53 +737,38 @@ test('転入生:来る前のテストを対象外にでき、入力は1人ずつ
 });
 
 /* ------------------------------------------------------------------ */
-test('AIで成果と課題:名前・番号・クラス名は送らず、返事の下書きを先生メモに残せる', async () => {
+test('AIへの依頼文:名前・番号・クラス名を入れずに作ってコピーでき、AIには送らない', async () => {
   const world = createWorld();
   loadFixture(world, OLD);
-  world.props['ANTHROPIC_API_KEY'] = 'sk-test';
   const names = world.active.getSheetByName('名簿').dump().slice(1).map(r => r[3]).filter(x => x);
   const clsName = world.active.getSheetByName('クラス').dump()[1][1];
-  world.net.handler = (url, params) => {
-    const body = JSON.parse(params.payload);
-    return { code: 200, body: JSON.stringify({ stop_reason: 'end_turn', content: [
-      { type: 'thinking', thinking: '' },
-      { type: 'text', text: '成果\n' + names[0] + 'さんは、たし算をよく理解しています。\n課題\n文章題に取り組みましょう。' }] }) };
-  };
   const { page, errors, ctx } = await openApp(world);
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL });
   await page.getByText('合言葉を入力してください').waitFor();
   await typePin(page, '1234');
   await idle(page);
   const stuId = await page.evaluate(() => allStudents()[0]['児童ID']);
+  // メモに名前を書いておく(「メモも入れる」を選んだときだけ、伏せて入る)
+  await page.evaluate(([id, n]) => { S.sho[id + '|年間'] = n + 'さんと協力して発表した'; }, [stuId, names[1]]);
   await page.evaluate(id => go('person', id), stuId);
-  await btn(page, 'AIでまとめる').click();
-  await page.getByText('名前・出席番号・クラス名は送りません。').first().waitFor();
-  const sent = await page.inputValue('#aiSend');
+  await btn(page, 'AIへの依頼文を作る').click();
+  await page.getByText('このアプリからAIには送りません。', { exact: false }).first().waitFor();
+  let sent = await page.inputValue('#aiSend');
   assert.match(sent, /【記録】小学生1人/);
   assert.match(sent, /■ 算数/);
-  for (const n of names.concat([clsName])) assert.ok(!sent.includes(n), '送る中身に ' + n + ' が入っている');
+  assert.match(sent, /成果\(よくできていること\)/);
+  assert.ok(!sent.includes('先生のメモ'));
+  for (const n of names.concat([clsName])) assert.ok(!sent.includes(n), '依頼文に ' + n + ' が入っている');
+  await page.check('#aiMemo');
+  sent = await page.inputValue('#aiSend');
+  assert.match(sent, /〇〇さんと協力して発表した/);
+  for (const n of names.concat([clsName])) assert.ok(!sent.includes(n), '依頼文に ' + n + ' が入っている');
   await shot(page, '61-ai', true);
-  await btn(page, 'AIに書いてもらう').click();
-  await page.locator('#aiText').waitFor();
-  const out = await page.inputValue('#aiText');
-  assert.match(out, /〇〇さんは、たし算/);
-  assert.ok(!out.includes(names[0]));
-  // サーバーが送った中身
-  assert.equal(world.fetches.length, 1);
-  const f = world.fetches[0];
-  assert.equal(f.url, 'https://api.anthropic.com/v1/messages');
-  assert.equal(f.params.headers['x-api-key'], 'sk-test');
-  const body = JSON.parse(f.params.payload);
-  assert.equal(body.model, 'claude-opus-5-5');
-  for (const n of names.concat([clsName])) assert.ok(!f.params.payload.includes(n));
-  await btn(page, '先生メモに書き足す').click();
-  await page.getByText('先生メモに書き足しました').waitFor();
-  assert.match(await page.inputValue('#memoBox'), /〇〇さんは、たし算/);
-  // 鍵がなくても「依頼文をコピー」は使える
-  world.props['ANTHROPIC_API_KEY'] = undefined; delete world.props['ANTHROPIC_API_KEY'];
-  await page.evaluate(() => reloadBundle().then(() => render()));
-  await btn(page, 'AIでまとめる').click();
+  await btn(page, '依頼文をコピー').click();
+  await page.getByText('コピーしました', { exact: false }).first().waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), sent);
   assert.equal(await btn(page, 'AIに書いてもらう').count(), 0);
-  await btn(page, '依頼文をコピー(ほかのAIに貼る)').waitFor();
+  assert.equal(world.fetches.length, 0);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
