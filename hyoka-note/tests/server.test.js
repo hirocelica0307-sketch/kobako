@@ -439,3 +439,61 @@ test('知らないアクションはエラーで返す(落ちない)', () => {
   assert.match(r.error, /不明なアクション/);
   assert.equal(JSON.parse(srv.api('{こわれたJSON')).ok, false);
 });
+
+/* ---------------- AI で成果と課題 ---------------- */
+test('AI:鍵がないと動かない。鍵があるかどうかだけ bundle に出る(鍵そのものは出ない)', () => {
+  const { world, srv, tk, C } = ready();
+  assert.equal(C('bundle').ai, false);
+  const r = srv.call('aiSummary', { text: 'テスト' }, tk);
+  assert.equal(r.ok, false); assert.match(r.error, /鍵/);
+  assert.equal(world.fetches.length, 0);
+  world.props['ANTHROPIC_API_KEY'] = 'sk-secret';
+  const b = srv.call('bundle', {}, tk);
+  assert.equal(b.data.ai, true);
+  assert.ok(!JSON.stringify(b).includes('sk-secret'));
+  // 合言葉なしでは呼べない
+  const n = srv.call('aiSummary', { text: 'テスト' });
+  assert.equal(n.auth, true); assert.equal(world.fetches.length, 0);
+});
+
+test('AI:送る前と返事の両方で、名簿の名前(姓・名も)とクラス名を〇〇に伏せる', () => {
+  const { world, srv, tk, C } = ready();
+  C('addStudentsBulk', { list: [{ no: '5', name: '山田 はなこ' }] });
+  world.props['ANTHROPIC_API_KEY'] = 'sk-secret';
+  world.net.handler = () => ({ code: 200, body: JSON.stringify({ stop_reason: 'end_turn',
+    content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'はなこさんは3年1組で、児童1さんと…' }] }) });
+  const out = ok(srv.call('aiSummary', { text: '山田 はなこ さんは 3年1組。はなこは児童2と仲良し。山田はなこ' }, tk));
+  assert.equal(out.text, '〇〇さんは〇〇で、〇〇さんと…');
+  const f = world.fetches[0];
+  const body = JSON.parse(f.params.payload);
+  assert.equal(body.messages[0].content, '〇〇 さんは 〇〇。〇〇は〇〇と仲良し。〇〇');
+  assert.equal(body.model, 'claude-opus-5-5');
+  assert.equal(f.params.headers['anthropic-version'], '2026-10-21');
+  assert.equal(body.fallbacks, 'default');
+  assert.equal(f.params.muteHttpExceptions, true);
+});
+
+test('AI:鍵ちがい・断られた・空の返事は、わかる言葉で知らせる', () => {
+  const { world, srv, tk } = ready();
+  world.props['ANTHROPIC_API_KEY'] = 'sk-bad';
+  world.net.handler = () => ({ code: 401, body: '{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}' });
+  assert.match(srv.call('aiSummary', { text: 'a' }, tk).error, /鍵\(APIキー\)がちがう/);
+  world.net.handler = () => ({ code: 200, body: JSON.stringify({ stop_reason: 'refusal', content: [] }) });
+  assert.match(srv.call('aiSummary', { text: 'a' }, tk).error, /断りました/);
+  world.net.handler = () => ({ code: 200, body: JSON.stringify({ stop_reason: 'end_turn', content: [] }) });
+  assert.match(srv.call('aiSummary', { text: 'a' }, tk).error, /空/);
+  world.net.handler = () => ({ code: 529, body: 'overloaded' });
+  assert.match(srv.call('aiSummary', { text: 'a' }, tk).error, /混み合って/);
+  assert.equal(srv.call('aiSummary', { text: '   ' }, tk).ok, false);
+});
+
+test('AI:testAi は鍵がなくても失敗しない(外部への接続の許可をとるために、エディタで実行する)', () => {
+  const { world, srv } = ready();
+  assert.match(srv.testAi(), /許可できました/);
+  assert.equal(world.fetches.length, 0);
+  world.props['ANTHROPIC_API_KEY'] = 'sk';
+  world.net.handler = () => ({ code: 200, body: JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'text', text: '接続できました' }] }) });
+  assert.equal(srv.testAi(), '接続できました');
+  assert.equal(world.logs.length, 2);
+  assert.match(world.logs[0], /許可できました/); assert.equal(world.logs[1], '接続できました');
+});

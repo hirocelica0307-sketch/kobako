@@ -120,6 +120,9 @@ test('はじめて使う:合言葉 → クラス → 名簿 → 単元とテス�
   await page.locator('.oppline').filter({ hasText: '単元テスト' }).click();
   await page.locator('#padCol .padname').waitFor();
   await shot(page, '04-entry');
+  // はじめは「横に進む(1人ずつ)」。ここでは縦に切りかえて、全員の思判表を先に入れる
+  assert.match(await btn(page, '横に進む(1人ずつ)').getAttribute('class'), /on/);
+  await btn(page, '縦に進む').click();
   // パッドの 50 を押す → 1番の思判表に入り、次の子へ
   await page.locator('#padCol .numgrid .nbtn', { hasText: /^50$/ }).click();
   await page.waitForFunction(() => document.querySelector('.cell.on').dataset.cell === '1_0');
@@ -150,7 +153,7 @@ test('はじめて使う:合言葉 → クラス → 名簿 → 単元とテス�
   assert.equal(rows.length, 3);
 
   // 横に進む・1人ずつ入力
-  await btn(page, '横に進む').click();
+  await btn(page, '横に進む(1人ずつ)').click();
   await btn(page, '答案の順に1人ずつ').click();
   await page.locator('.numtile').first().click();
   await page.locator('#padCol .numgrid .nbtn', { hasText: /^40$/ }).click();
@@ -649,7 +652,7 @@ test('教材のテストから入れる:3学期の国語・算数のテストと
   await page.locator('th', { hasText: '粘り強さ' }).waitFor();
   await page.locator('.critbox', { hasText: '自分の考えを持ち' }).waitFor();
   await shot(page, '51-shutai-entry');
-  await btn(page, '横に進む').click();
+  await btn(page, '横に進む(1人ずつ)').click();
   await page.locator('#padCol .abcpad .stepbtn.A').click();   // 学習意欲 A
   await page.locator('#padCol .abcpad .stepbtn.B').click();   // 粘り強さ B
   await saved(page);
@@ -666,6 +669,121 @@ test('教材のテストから入れる:3学期の国語・算数のテストと
   await page.selectOption('select[aria-label="1枚目に補助簿の文言を入れる"]', '算数|1');
   assert.equal(await page.inputValue('input[aria-label="1枚目の判断基準"]'), '課題に対し、粘り強く取り組んでいたか。');
   await btn(page, 'キャンセル').click();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* ------------------------------------------------------------------ */
+test('転入生:来る前のテストを対象外にでき、入力は1人ずつ横に進み、除外のマスは飛ばす', async () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  const { page, errors, ctx } = await openApp(world);
+  await page.getByText('合言葉を入力してください').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  await page.evaluate(() => go('settings', 'roster'));
+  await page.fill('#bulkRoster', '新井ひなた');
+  await btn(page, 'まとめて追加').click();
+  await page.getByText('途中から来た子ですか?').waitFor();
+  await btn(page, '対象外を選ぶ').click();
+  await page.getByText('途中から来た子:新井ひなたさん').waitFor();
+  await shot(page, '60-transfer', true);
+  const info = await page.evaluate(() => {
+    const st = S.b.students.find(s => s['名前'] === '新井ひなた');
+    const done = S.b.opps.filter(o => takes(st['児童ID'], o['教科ID']) && shownSubjects().some(s => s['教科ID'] === o['教科ID']) && faces(o).length && oppDone(o, st['児童ID']));
+    return { id: st['児童ID'], done: done.map(o => o['機会ID']) };
+  });
+  assert.ok(info.done.length >= 2);
+  assert.equal(await page.locator('#trList input:checked').count(), info.done.length);
+  await btn(page, 'これで決める').click();
+  await page.getByText(info.done.length + '件を対象外にしました').waitFor();
+  await saved(page);
+  const exc = recRows(world).filter(r => r[3] === info.id);
+  assert.ok(exc.length >= info.done.length);
+  assert.ok(exc.every(r => r[8] === '除' && r[5] === ''));
+  // 名簿のボタンに件数が出る
+  await page.locator('button', { hasText: '(' + info.done.length + '件 対象外)' }).waitFor();
+  // 入力画面:新井さんのマスは「除外」。進み具合の分母にも入らない
+  const opp = await page.evaluate(id => {
+    const o = S.b.opps.find(x => x['機会ID'] === id && x['種別'] === 'テスト' && faces(x).length >= 2) || S.b.opps.find(x => x['機会ID'] === id);
+    return o['機会ID'];
+  }, info.done.find(id => true));
+  await page.evaluate(id => go('entry', id), opp);
+  await page.locator('#padCol .padname').waitFor();
+  const st = await page.evaluate(() => { const o = curOpp(); const sts = rosterOf(o['教科ID']); return { n: sts.length, f: faces(o).length, last: sts.length - 1, prog: oppProgress(o) }; });
+  assert.ok(st.prog.exc >= st.f);
+  const lastCells = await page.$$eval(`.entrytbl tr:last-child td.cell`, tds => tds.map(t => t.textContent.trim()));
+  assert.ok(lastCells.every(t => t === '除外'));
+  // 横に進む:1人の全部の面 → 次の子。最後の子(除外)は飛ばす
+  await page.locator(`[data-cell="${st.last - 1}_${st.f - 1}"]`).click();
+  await page.evaluate(() => putVal(curOpp()['種別'] === 'テスト' ? 0 : 'B'));
+  await page.getByText('最後のマスです').waitFor();
+  assert.equal(await page.evaluate(() => document.querySelector('.cell.on').dataset.cell), `${st.last - 1}_${st.f - 1}`);
+  await page.locator('[data-cell="0_0"]').click();
+  if (st.f > 1) {
+    await page.evaluate(() => putVal(curOpp()['種別'] === 'テスト' ? 1 : 'A'));
+    assert.equal(await page.evaluate(() => document.querySelector('.cell.on').dataset.cell), '0_1');
+  }
+  // チェックを外すと対象にもどる
+  await page.evaluate(id => go('settings', 'roster'), null);
+  await page.locator('button', { hasText: '途中から' }).last().click();
+  await btn(page, 'すべて外す').click();
+  await btn(page, 'これで決める').click();
+  await page.getByText(info.done.length + '件を対象にもどしました').waitFor();
+  await saved(page);
+  assert.equal(recRows(world).filter(r => r[3] === info.id).length, 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* ------------------------------------------------------------------ */
+test('AIで成果と課題:名前・番号・クラス名は送らず、返事の下書きを先生メモに残せる', async () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  world.props['ANTHROPIC_API_KEY'] = 'sk-test';
+  const names = world.active.getSheetByName('名簿').dump().slice(1).map(r => r[3]).filter(x => x);
+  const clsName = world.active.getSheetByName('クラス').dump()[1][1];
+  world.net.handler = (url, params) => {
+    const body = JSON.parse(params.payload);
+    return { code: 200, body: JSON.stringify({ stop_reason: 'end_turn', content: [
+      { type: 'thinking', thinking: '' },
+      { type: 'text', text: '成果\n' + names[0] + 'さんは、たし算をよく理解しています。\n課題\n文章題に取り組みましょう。' }] }) };
+  };
+  const { page, errors, ctx } = await openApp(world);
+  await page.getByText('合言葉を入力してください').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  const stuId = await page.evaluate(() => allStudents()[0]['児童ID']);
+  await page.evaluate(id => go('person', id), stuId);
+  await btn(page, 'AIでまとめる').click();
+  await page.getByText('名前・出席番号・クラス名は送りません。').first().waitFor();
+  const sent = await page.inputValue('#aiSend');
+  assert.match(sent, /【記録】小学生1人/);
+  assert.match(sent, /■ 算数/);
+  for (const n of names.concat([clsName])) assert.ok(!sent.includes(n), '送る中身に ' + n + ' が入っている');
+  await shot(page, '61-ai', true);
+  await btn(page, 'AIに書いてもらう').click();
+  await page.locator('#aiText').waitFor();
+  const out = await page.inputValue('#aiText');
+  assert.match(out, /〇〇さんは、たし算/);
+  assert.ok(!out.includes(names[0]));
+  // サーバーが送った中身
+  assert.equal(world.fetches.length, 1);
+  const f = world.fetches[0];
+  assert.equal(f.url, 'https://api.anthropic.com/v1/messages');
+  assert.equal(f.params.headers['x-api-key'], 'sk-test');
+  const body = JSON.parse(f.params.payload);
+  assert.equal(body.model, 'claude-opus-5-5');
+  for (const n of names.concat([clsName])) assert.ok(!f.params.payload.includes(n));
+  await btn(page, '先生メモに書き足す').click();
+  await page.getByText('先生メモに書き足しました').waitFor();
+  assert.match(await page.inputValue('#memoBox'), /〇〇さんは、たし算/);
+  // 鍵がなくても「依頼文をコピー」は使える
+  world.props['ANTHROPIC_API_KEY'] = undefined; delete world.props['ANTHROPIC_API_KEY'];
+  await page.evaluate(() => reloadBundle().then(() => render()));
+  await btn(page, 'AIでまとめる').click();
+  assert.equal(await btn(page, 'AIに書いてもらう').count(), 0);
+  await btn(page, '依頼文をコピー(ほかのAIに貼る)').waitFor();
   assert.deepEqual(errors, []);
   await ctx.close();
 });

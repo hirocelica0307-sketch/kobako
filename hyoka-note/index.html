@@ -2000,7 +2000,10 @@ function openOppForm(oppId, unitId){
 }
 
 /* ================= 入力画面 ================= */
-let EV = { oppId:null, mode:'list', dir:'col', si:0, fi:0, step:null, pick:null };
+// 入力の進み方。はじめは「横に進む」(1人の全部の面 → 次の子)。変えたらこの端末で覚えておく
+function prefDir(){ try { return localStorage.getItem('hn_dir')==='col' ? 'col' : 'row'; } catch(e){ return 'row'; } }
+function setDir(d){ EV.dir = d; try { localStorage.setItem('hn_dir', d); } catch(e){} render(); }
+let EV = { oppId:null, mode:'list', dir:prefDir(), si:0, fi:0, step:null, pick:null };
 let jumpTo = null;
 function goEntryAt(oppId, stuId){ jumpTo = {oppId, stuId}; go('entry', oppId); }
 function curOpp(){ return S.b.opps.find(o=>o['機会ID']===S.arg); }
@@ -2018,7 +2021,7 @@ function cellShow(r, opp, f){
 function vEntry(){
   const opp = curOpp();
   if (!opp) return `<div class="panel">テストが見つかりません。<span class="jump" onclick="go('home')">ホームへ戻る</span></div>`;
-  if (EV.oppId !== opp['機会ID']) EV = { oppId:opp['機会ID'], mode:EV.mode||'list', dir:EV.dir||'col', si:0, fi:0, step:null, pick:null };
+  if (EV.oppId !== opp['機会ID']) EV = { oppId:opp['機会ID'], mode:EV.mode||'list', dir:EV.dir||prefDir(), si:0, fi:0, step:null, pick:null };
   const fs = faces(opp), sts = rosterOf(opp['教科ID']);
   if (!fs.length) return `<div class="panel">このテストには観点(面)がありません。<span class="jump" onclick="openOppForm('${q(opp['機会ID'])}')">編集する</span></div>`;
   if (!sts.length) return `<div class="panel">この教科を受ける児童が登録されていません。<span class="jump" onclick="openSubjRoster('${q(opp['教科ID'])}')">対象児童を設定する</span></div>`;
@@ -2086,8 +2089,8 @@ function vEntry(){
         <button class="${EV.mode==='one'?'on':''}" onclick="EV.mode='one';render()">答案の順に1人ずつ</button>
       </div>
       ${EV.mode==='list'&&fs.length>1?`<div class="seg">
-        <button class="${EV.dir==='col'?'on':''}" onclick="EV.dir='col';render()" title="同じ面を全員分→次の面">縦に進む</button>
-        <button class="${EV.dir==='row'?'on':''}" onclick="EV.dir='row';render()" title="1人の全部の面→次の子">横に進む</button>
+        <button class="${EV.dir==='row'?'on':''}" onclick="setDir('row')" title="1人の全部の面→次の子">横に進む(1人ずつ)</button>
+        <button class="${EV.dir==='col'?'on':''}" onclick="setDir('col')" title="同じ面を全員分→次の面">縦に進む</button>
       </div>`:''}
       <span class="grow"></span>
       <span class="sub wide-only" style="font-size:12px">${isTest(opp)?'数字キー → Enter でも入力できます':'キーボードの A・B・C(または 3・2・1)でも入力できます'}</span>
@@ -2306,15 +2309,22 @@ function moveNext(c){
     else { EV.pick = null; EV.fi = 0; toast('全員入力済みです'); }
     return;
   }
-  if (EV.dir==='col'){
-    if (EV.si < c.sts.length-1) EV.si++;
-    else if (EV.fi < c.fs.length-1){ EV.fi++; EV.si = 0; }
-    else toast('最後のマスです');
-  } else {
-    if (EV.fi < c.fs.length-1) EV.fi++;
-    else if (EV.si < c.sts.length-1){ EV.si++; EV.fi = 0; }
-    else toast('最後のマスです');
+  // 除外のマス(転入前のテストなど)は飛ばす
+  let si = EV.si, fi = EV.fi;
+  for (;;){
+    if (EV.dir==='col'){
+      if (si < c.sts.length-1) si++;
+      else if (fi < c.fs.length-1){ fi++; si = 0; }
+      else { toast('最後のマスです'); return; }
+    } else {
+      if (fi < c.fs.length-1) fi++;
+      else if (si < c.sts.length-1){ si++; fi = 0; }
+      else { toast('最後のマスです'); return; }
+    }
+    const r = recOf(c.opp, c.sts[si]['児童ID'], c.fs[fi]);
+    if (!(r && r.state===ST_EXC)) break;
   }
+  EV.si = si; EV.fi = fi;
 }
 function isBlank(opp, stuId, f){
   const r = recOf(opp, stuId, f);
@@ -2331,8 +2341,12 @@ function nextBlank(){
   const c = curCell(); if (!c) return;
   const total = c.sts.length * c.fs.length;
   let si = EV.mode==='one' ? (EV.pick||0) : EV.si, fi = EV.fi;
+  const byRow = EV.mode==='one' || EV.dir==='row';
   for (let s=0; s<total; s++){
-    if (si < c.sts.length-1) si++;
+    if (byRow){
+      if (fi < c.fs.length-1) fi++;
+      else { fi = 0; si = (si+1) % c.sts.length; }
+    } else if (si < c.sts.length-1) si++;
     else { si = 0; fi = (fi+1) % c.fs.length; }
     if (isBlank(c.opp, c.sts[si]['児童ID'], c.fs[fi])){
       if (EV.mode==='one') EV.pick = si; else EV.si = si;
@@ -3235,6 +3249,11 @@ function vPerson(){
       <button class="btn sec sm" onclick="openAllCards(false)">すべて閉じる</button>
     </div>` : ''}
     ${built.cards || '<div class="panel" style="margin-top:14px"><p class="sub">まだ記録がありません</p></div>'}
+    ${teacher && built.withData.length ? `<div class="panel no-print" style="margin-top:14px">
+      <div class="row"><h3>${ic('notebook')} 成果と課題(懇談会の下書き)</h3><span class="grow"></span>
+        <button class="btn pri sm" onclick="openAi('${q(stuId)}')">AIでまとめる</button></div>
+      <p class="sub" style="margin-top:4px">${PV.term==='年間'?'1年間':esc(PV.term)}の点数と評価から、AIが「成果」「課題」「おうちでできる声かけ」の下書きを作ります。名前・番号・クラス名は送りません。</p>
+    </div>` : ''}
     ${teacher ? `<div class="panel no-print" style="margin-top:14px">
       <h3 style="margin-bottom:4px">${ic('note-pencil')} 先生からのメモ(${PV.term})</h3>
       <p class="sub" style="margin-bottom:8px">所見の下書きなどに。この欄は<b>先生用だけ</b>に表示され、印刷・懇談会用には出ません。</p>
@@ -3244,11 +3263,145 @@ function vPerson(){
 }
 function savePersonMemo(stuId){
   const el = $('memoBox'); if (!el) return;
-  const text = el.value.slice(0,1000);
+  const text = el.value.slice(0,4000);
   ovl('保存中…');
   call('saveShoken', {stuId, term:PV.term, text}).then(()=>{
     S.sho[stuId+'|'+PV.term] = text;
     unovl(); toast('メモを保存しました');
+  }).catch(fail('保存できませんでした'));
+}
+/* ---------- AI で成果と課題をまとめる ----------
+ * 名前・出席番号・クラス名は文章に入れない。メモ(自由記述)は、選んだときだけ名前を伏せて入れる。 */
+const AI_ASK = `あなたは小学校の担任の先生を手伝うアシスタントです。下の「記録」は、ある児童1人の学習の記録です(名前などは伏せてあります)。
+保護者との懇談会で先生が伝えるための下書きを、日本語で書いてください。
+
+書き方:
+- 「成果(よくできていること)」「課題(これから伸ばしたいこと)」「おうちでできる声かけ」の3つの見出しで、それぞれ2〜4文。
+- 記録にあることだけを根拠にし、記録にないことは書かない。単元名や観点を具体的にあげる。
+- 点数や A・B・C をそのまま並べず、保護者にわかる言葉で、前向きに書く。
+- 課題は責める言い方をせず、次にどうするとよいかを添える。
+- 名前を入れるところは「〇〇さん」と書く。`;
+function maskNames(text){
+  const words = {};
+  S.b.students.forEach(st=>{
+    const n = String(st['名前']||'').trim(); if (!n) return;
+    words[n] = 1; words[n.replace(/[\s　]+/g,'')] = 1;
+    n.split(/[\s　]+/).forEach(p=>{ if (p.length>=2) words[p] = 1; });
+  });
+  const cn = String(cls()['クラス名']||'').trim(); if (cn) words[cn] = 1;
+  let out = String(text);
+  Object.keys(words).filter(w=>w).sort((a,b)=>b.length-a.length).forEach(w=>{ out = out.split(w).join('〇〇'); });
+  return out;
+}
+function aiRecordText(stuId, term, withMemo){
+  const R = rulesNow();
+  const L = [];
+  const m = t=>withMemo ? maskNames(t) : '';
+  L.push(`【記録】小学生1人 ・ ${term==='年間'?'1年間':term}`);
+  L.push(`(日々の記録は A=3・B=2・C=1。テストは観点ごとの得点率を ${R.convA}%以上=3・${R.convB}%以上=2・それ未満=1 に換算。平均が ${R.gradeA}以上=A、${R.gradeB}以上=B、それ未満=C)`);
+  let any = false;
+  subjectsWithOpps().filter(s=>takes(stuId, s['教科ID'])).forEach(s=>{
+    const g = calcStu(stuId, s['教科ID'], term);
+    if (!KAN_ORDER.some(k=>g[k].has)) return;
+    const part = [];
+    const tests = oppsOfSubject(s['教科ID'], term, 'テスト').map(x=>{
+      const fs = faces(x.o);
+      const kans = KAN_ORDER.map(k=>{
+        const kf = fs.filter(f=>f.k===k); if (!kf.length) return '';
+        const t = totalOf(x.o, stuId, kf);
+        if (!t) return '';
+        if (t.exc) return '';
+        if (t.abs) return `${KAN_FULL[k]} 欠席`;
+        return t.pct==null ? '' : `${KAN_FULL[k]} ${t.raw}/${t.max}点(${Math.round(t.pct)}%)`;
+      }).filter(v=>v);
+      if (!kans.length) return '';
+      return `  ・${x.o['機会名']}${x.u && x.u['単元名']!==x.o['機会名'] ? '(単元:'+x.u['単元名']+')' : ''}:${kans.join('、')}`;
+    }).filter(v=>v);
+    if (tests.length) part.push(' テスト', ...tests);
+    const days = [];
+    oppsOfSubject(s['教科ID'], term, '見取り').forEach(x=>faces(x.o).forEach(f=>{
+      const r = recOf(x.o, stuId, f);
+      const v = dailyValue(x.o, f, r);
+      if (v==null) return;
+      const crit = f.crit ? ` [判断基準:${maskNames(f.crit).slice(0,120)}]` : '';
+      const memo = withMemo && r && r.memo ? ` メモ:${m(r.memo).slice(0,200)}` : '';
+      days.push(`  ・${faceName(x.o,f)}${x.o['記録の種類'] && x.o['記録の種類']!==x.o['機会名'] ? '('+x.o['記録の種類']+')' : ''} ${KAN_FULL[f.k]}:${HyokaCalc.letterOf(v)}${crit}${memo}`);
+    }));
+    if (days.length) part.push(' 日々の記録', ...days);
+    const ev = KAN_ORDER.filter(k=>g[k].has && g[k].avg!=null).map(k=>{
+      const x = g[k], ov = getOv(stuId, s['教科ID'], k, term), fin = finalOf(x, ov).g;
+      return `  ・${KAN_FULL[k]}:平均 ${fmtAvg(x.avg)}(${x.n}件)→ ${fin||x.grade||'ー'}${x.testPct!=null?` ・ テスト得点率 ${Math.round(x.testPct)}%`:''}`;
+    });
+    if (ev.length) part.push(' 観点別評価(現時点)', ...ev);
+    if (!part.length) return;
+    any = true;
+    L.push('', `■ ${s['教科名']}`, ...part);
+  });
+  if (withMemo){
+    const tm = getMemoText(stuId, term);
+    if (tm) L.push('', `■ 先生のメモ`, '  ' + m(tm).slice(0,600));
+  }
+  return any ? L.join('\n') : '';
+}
+let AI = null;
+function openAi(stuId){
+  AI = { stuId, memo:false, out:'' };
+  modal(`<h3 style="margin-bottom:4px">${ic('notebook')} AIで成果と課題をまとめる</h3>
+    <p class="sub" style="margin-bottom:8px">いま入っている${PV.term==='年間'?'1年間':esc(PV.term)}の点数・評価から、懇談会で伝える「成果」と「課題」の下書きを作ります。
+      <b>名前・出席番号・クラス名は送りません。</b>送る中身は下の欄で確かめられます。下書きは、必ず先生が読んで直してから使ってください。</p>
+    <label class="lbl-inline" style="margin:4px 0 0"><input type="checkbox" id="aiMemo" onchange="AI.memo=this.checked;drawAi()">メモ(自由に書いた文)も入れる</label>
+    <p class="sub" style="font-size:12px;margin:2px 0 8px">名簿の名前は自動で「〇〇」に伏せますが、あだ名などは伏せられません。入れるときは、下で中身を確かめてください。</p>
+    <details><summary class="sub" style="cursor:pointer">AIに送る中身を見る</summary><textarea id="aiSend" rows="9" readonly style="width:100%;margin-top:6px;font-size:12px"></textarea></details>
+    <div class="row" style="margin-top:12px;gap:8px">
+      ${S.b.ai ? `<button class="btn pri" id="aiGo" onclick="runAi()">AIに書いてもらう</button>` : ''}
+      <button class="btn sec" onclick="copyAiAsk()">依頼文をコピー(ほかのAIに貼る)</button>
+      <span class="grow"></span><button class="btn sec" onclick="shutModal()">閉じる</button>
+    </div>
+    ${S.b.ai ? '' : `<p class="sub" style="margin-top:8px;font-size:12px">このアプリから直接AIに頼むには、持ち主がAIの鍵を設定します(使い方の「AIで成果と課題をまとめる」)。鍵がなくても、「依頼文をコピー」で学校で使えるAIに貼り付けて使えます。</p>`}
+    <div id="aiOut" style="margin-top:12px"></div>`, false);
+  drawAi();
+}
+function aiPrompt(){
+  const rec = aiRecordText(AI.stuId, PV.term, AI.memo);
+  return rec ? AI_ASK + '\n\n' + rec : '';
+}
+function drawAi(){
+  const ta = $('aiSend'); if (!ta || !AI) return;
+  ta.value = aiPrompt() || '(まだ記録がありません)';
+  const out = $('aiOut');
+  if (out) out.innerHTML = AI.out ? `<div class="plabel">AIの下書き(直してから使ってください)</div>
+    <textarea id="aiText" rows="12" style="width:100%">${esc(AI.out)}</textarea>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:8px">
+      <button class="btn sec sm" onclick="copyText($('aiText').value)">コピー</button>
+      <button class="btn pri sm" onclick="aiToMemo()">先生メモに書き足す</button>
+    </div>` : '';
+}
+function copyAiAsk(){
+  const t = aiPrompt();
+  if (!t){ toast('まだ記録がありません'); return; }
+  copyText(t);
+}
+function runAi(){
+  const t = aiPrompt();
+  if (!t){ toast('まだ記録がありません'); return; }
+  const b = $('aiGo'); if (b) b.disabled = true;
+  ovl('AIが書いています…(30秒ほどかかります)');
+  call('aiSummary', {text:t}).then(r=>{
+    unovl(); if (b) b.disabled = false;
+    AI.out = r.text + (r.cut ? '\n(途中で切れています。もう一度押すと書き直します)' : '');
+    drawAi();
+  }).catch(e=>{ if (b) b.disabled = false; fail('AIに頼めませんでした')(e); });
+}
+function aiToMemo(){
+  const t = ($('aiText')||{}).value || '';
+  if (!t.trim() || !AI) return;
+  const cur = getMemoText(AI.stuId, PV.term);
+  const text = (cur ? cur + '\n\n' : '') + t.trim();
+  if (text.length > 4000){ toast('先生メモに入りきりません。短くしてから書き足してください'); return; }
+  ovl('保存中…');
+  call('saveShoken', {stuId:AI.stuId, term:PV.term, text}).then(()=>{
+    S.sho[AI.stuId+'|'+PV.term] = text;
+    unovl(); shutModal(); render(); toast('先生メモに書き足しました');
   }).catch(fail('保存できませんでした'));
 }
 function exportPerson(stuId){
@@ -3432,7 +3585,9 @@ const GUIDE = [
   { t:'点を入力する', b:`
     <p>単元の中のテスト名を押すと入力画面が開きます。やり方は2つあり、どちらでも同じデータになります。</p>
     <ul style="padding-left:20px;line-height:1.9">
-      <li><b>一覧で入力</b>:左に名簿、右(スマホでは下)に数字パッド。数字を押すと入り、自動で次の子へ進みます。パソコンでは<b>数字キー → Enter</b>でも入力できます。</li>
+      <li><b>一覧で入力</b>:左に名簿、右(スマホでは下)に数字パッド。数字を押すと入り、自動で次のマスへ進みます。パソコンでは<b>数字キー → Enter</b>でも入力できます。</li>
+      <li><b>横に進む(1人ずつ)</b>:はじめはこちら。表・裏など面が2つ以上あるテストは、<b>1人の表 → 裏 → 次の子</b>の順に進みます。答案を1枚ずつめくりながら入れるときに。<b>縦に進む</b>にすると、全員の表 → 全員の裏の順です。選んだ進み方は、その端末で覚えておきます。</li>
+      <li>転入前などで<b>除外</b>にしたマスは、自動で飛ばします。</li>
       <li><b>答案の順に1人ずつ</b>:番号タイルを押してから点数。<b>答案の束の順のまま</b>入れられます。</li>
       <li><b>全員に同じ点</b>:先に全員へ同じ点を入れて、例外の子だけ直すと速いです。「取消」1回でまとめて戻せます。</li>
       <li><b>＋1 / −1</b>:入れたあとの微調整に。<b>取消</b>:入れ間違えたら1つ前に戻せます。</li>
@@ -3462,6 +3617,18 @@ const GUIDE = [
     <ul style="padding-left:20px;line-height:1.9">
       <li>どちらも同じボタンをもう一度押すと解除できます。</li>
       <li><b>0点と欠席はまったく別もの</b>です。0点は母数に入り、平均を下げます。</li>
+    </ul>` },
+
+  { t:'転入生がいるとき(途中から来た子)', b:`
+    <ol style="padding-left:20px;line-height:1.9">
+      <li>設定 →「名簿」で、名前を入れて「まとめて追加」。</li>
+      <li>すでに記録があるクラスに1人追加すると、「途中から来た子ですか?」と聞かれます。「対象外を選ぶ」を押します(あとからでも、名簿の<b>「途中から」</b>ボタンで開けます)。</li>
+      <li>はじめから、<b>もう実施ずみで、その子の記録がないテスト・記録</b>にチェックが入っています。確かめて「これで決める」。</li>
+    </ol>
+    <ul style="padding-left:20px;line-height:1.9">
+      <li>チェックしたものは、その子だけ<b>除外</b>になります。未入力として数えず、平均にも入りません。入力画面でも、そのマスは飛ばします。</li>
+      <li>転入後に追試をしたテストは、チェックを外すか、入力画面でそのまま点を入れれば対象にもどります。</li>
+      <li>すでに点が入っているテストは、まちがって消さないように選べなくしてあります。</li>
     </ul>` },
 
   { t:'成績一覧の見かた', b:`
@@ -3508,6 +3675,21 @@ const GUIDE = [
       <li><b>印刷</b>は、どちらのモードでもA4縦・懇談会用の内容で出ます。<b>載せる項目</b>で、印刷する項目を選べます。</li>
       <li>全員分をまとめて印刷したいときは、観点別の画面から「全員印刷」。</li>
     </ul>` },
+
+  { t:'AIで成果と課題をまとめる(懇談会の下書き)', b:`
+    <p>個人シート(先生用)の「AIでまとめる」を押すと、その学期までに入れた点数・評価から、<b>「成果」「課題」「おうちでできる声かけ」</b>の下書きを作ります。</p>
+    <ul style="padding-left:20px;line-height:1.9">
+      <li><b>名前・出席番号・クラス名は送りません。</b>「小学生1人」として、教科・単元名・点数・A・B・C・判断基準だけを送ります。念のため、送る直前にもサーバーで名簿の名前とクラス名を探して「〇〇」に置きかえます。</li>
+      <li>メモ(自由に書いた文)は、はじめは送りません。「メモも入れる」を選んだときだけ、名前を伏せて送ります。あだ名などは伏せられないので、中身を確かめてから使ってください。</li>
+      <li>送る中身は「AIに送る中身を見る」でいつでも確かめられます。</li>
+      <li>下書きは必ず先生が読んで直してから使ってください。「先生メモに書き足す」で、先生メモ(印刷には出ない)に残せます。</li>
+    </ul>
+    <p style="margin-top:8px"><b>使い方は2とおり</b></p>
+    <ul style="padding-left:20px;line-height:1.9">
+      <li><b>依頼文をコピー</b>:設定なしで使えます。学校で使ってよいAI(校内で認められているもの)に貼り付けて使います。</li>
+      <li><b>AIに書いてもらう</b>:このアプリから直接 AI(Claude)に頼みます。持ち主が1回だけ設定します:Anthropic の APIキーを用意し、Apps Script の「プロジェクトの設定 → スクリプト プロパティ」に、名前 <code>ANTHROPIC_API_KEY</code>、値 にキーを入れて保存 → エディタで関数 <code>testAi</code> を選んで「実行」し、外部への接続を許可します(「接続できました」が出れば完了)。キーは画面にもシートにも出ません。利用料はキーの持ち主にかかります。</li>
+    </ul>
+    <p class="sub">児童の情報を外部のサービスに送ってよいかは、学校・自治体の決まりに従ってください。</p>` },
 
   { t:'書き出す・貼り付ける', b:`
     <ul style="padding-left:20px;line-height:1.9">
@@ -3588,7 +3770,7 @@ function vSettings(){
     const sts = allStudents();
     body = `${sts.length && !S.b.opps.length ? `<div class="notice">名簿ができました。次は <b>ホーム</b> で「単元とテストをまとめて作る」を押しましょう。<span class="grow"></span><button class="btn pri sm" onclick="go('home')">ホームへ</button></div>` : ''}
     <div class="panel"><h3 style="margin-bottom:4px">名簿(${sts.length}人)</h3>
-      <p class="sub" style="margin-bottom:6px">1行に1人ずつ名前を入れて「まとめて追加」。名簿ファイルからそのまま貼り付けられます。</p>
+      <p class="sub" style="margin-bottom:6px">1行に1人ずつ名前を入れて「まとめて追加」。名簿ファイルからそのまま貼り付けられます。<b>転入生</b>は、追加したあと「途中から」で、来る前のテストを対象外にできます。</p>
       <p class="sub" style="margin-bottom:12px;color:var(--ai);font-weight:700">出席番号は入れなくてかまいません。名前だけを並べれば、上から順に番号が自動で振られます。<br>
         <span style="font-weight:400;color:var(--sub)">番号を自分で決めたいときだけ「1 青山はると」のように、番号と名前のあいだにスペースを入れてください。</span></p>
       <textarea id="bulkRoster" rows="4" style="width:100%" aria-label="名前を1行に1人ずつ" placeholder="青山はると&#10;井上さくら&#10;上田そうた&#10;(番号は入れなくてOK)"></textarea>
@@ -3597,13 +3779,14 @@ function vSettings(){
         ${sts.length ? `<button class="btn sec sm" onclick="renumber()">番号を1から振り直す</button>` : ''}
       </div>
       ${sts.length ? `<div class="tblwrap" style="max-height:420px;margin-top:16px"><table>
-        <tr><th>番号</th><th>名前</th><th></th><th></th></tr>
-        ${sts.map(st=>`<tr>
+        <tr><th>番号</th><th>名前</th><th></th><th></th><th></th></tr>
+        ${sts.map(st=>{ const nx = transferCount(st['児童ID']); return `<tr>
           <td><input value="${esc(st['出席番号'])}" id="rn_${esc(st['児童ID'])}" aria-label="番号" style="width:60px" inputmode="numeric"></td>
           <td><input value="${esc(st['名前'])}" id="rm_${esc(st['児童ID'])}" aria-label="名前" style="width:170px"></td>
           <td><button class="btn ghost sm" onclick="saveStuRow('${q(st['児童ID'])}')">保存</button></td>
+          <td><button class="btn sec sm" title="転入した子の、来る前のテストや記録を対象外にします" onclick="openTransfer('${q(st['児童ID'])}')">途中から${nx?`<small style="margin-left:4px">(${nx}件 対象外)</small>`:''}</button></td>
           <td><button class="btn sm" style="color:var(--shu)" onclick="removeStu('${q(st['児童ID'])}')">削除</button></td>
-        </tr>`).join('')}
+        </tr>`; }).join('')}
       </table></div>` : ''}</div>`;
   }
   if (SET==='subj'){
@@ -3821,6 +4004,89 @@ function removeStu(id){
     call('deleteStudent', {id}).then(afterOk('削除しました')).catch(fail('削除できませんでした'));
   });
 }
+/* ---------- 転入生(途中から来た子) ----------
+ * 来る前に終わったテスト・記録を、その子だけ「除外」(対象外)にする。
+ * 除外は、未入力として数えず、平均にも入力の分母にも入らない(今までの「除外する」と同じ)。 */
+function transferCount(stuId){
+  let n = 0;
+  S.b.opps.forEach(o=>{ if (faces(o).length && faces(o).every(f=>{ const r = recOf(o, stuId, f); return r && r.state===ST_EXC; })) n++; });
+  return n;
+}
+// ほかの子に1つでも記録があれば「もう実施した」とみなす
+function oppDone(opp, stuId){
+  return rosterOf(opp['教科ID']).some(st=>st['児童ID']!==stuId && faces(opp).some(f=>{
+    const r = recOf(opp, st['児童ID'], f); return r && (r.raw!=='' || r.state===ST_ABS);
+  }));
+}
+let TR = null;
+function openTransfer(stuId){
+  const st = S.b.students.find(x=>x['児童ID']===stuId); if (!st) return;
+  const groups = shownSubjects().filter(s=>takes(stuId, s['教科ID'])).map(s=>({
+    s, items: oppsOfSubject(s['教科ID'], '年間', null).filter(x=>faces(x.o).length).map(x=>{
+      const fs = faces(x.o);
+      const recs = fs.map(f=>recOf(x.o, stuId, f));
+      const exc = recs.every(r=>r && r.state===ST_EXC);
+      const has = recs.some(r=>r && (r.raw!=='' || r.state===ST_ABS));
+      const done = oppDone(x.o, stuId);
+      // はじめのチェック: もう除外しているもの。どれも除外していなければ、実施ずみで、この子の記録がないもの
+      return { o:x.o, u:x.u, exc, has, done, on: exc };
+    })
+  })).filter(g=>g.items.length);
+  const none = groups.every(g=>g.items.every(it=>!it.exc));
+  if (none) groups.forEach(g=>g.items.forEach(it=>{ it.on = it.done && !it.has; }));
+  TR = { stuId, groups };
+  modal(`<h3 style="margin-bottom:4px">途中から来た子:${esc(st['名前'])}さん</h3>
+    <p class="sub" style="margin-bottom:10px">チェックしたテスト・記録は、この子だけ<b>対象外</b>(除外)になります。未入力として数えず、平均にも入りません。
+      はじめは「もう実施ずみで、この子の記録がないもの」にチェックが入っています。</p>
+    <div class="row" style="gap:6px;margin-bottom:8px">
+      <button class="btn sec sm" onclick="trAll('done')">実施ずみをすべて選ぶ</button>
+      <button class="btn sec sm" onclick="trAll('none')">すべて外す</button>
+    </div>
+    <div id="trList" style="max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 10px"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn sec" onclick="shutModal()">キャンセル</button>
+      <button class="btn pri" onclick="saveTransfer()">これで決める</button>
+    </div>`, false);
+  drawTransfer();
+}
+function drawTransfer(){
+  const host = $('trList'); if (!host || !TR) return;
+  host.innerHTML = TR.groups.map((g,gi)=>`<div class="catgrp"><b>${esc(g.s['教科名'])}</b>
+    ${g.items.map((it,ii)=>`<label class="catrow"><input type="checkbox" ${it.on?'checked':''} ${it.has&&!it.exc?'disabled':''} onchange="TR.groups[${gi}].items[${ii}].on=this.checked">
+      <span><span class="tag ${isTest(it.o)?'test':'mit'}">${kindLabel(it.o['種別'])}</span>
+        ${esc(it.o['機会名'])} <span class="sub">${esc([it.u?it.u['単元名']:'', it.o['学期']].filter(x=>x).join(' ・ '))}</span>
+        <span class="catwhen">${it.has&&!it.exc ? 'この子の記録あり' : it.done ? '実施ずみ' : 'まだ'}</span></span></label>`).join('')}</div>`).join('')
+    || '<p class="sub" style="padding:8px 0">まだテストや記録がありません</p>';
+}
+function trAll(mode){
+  if (!TR) return;
+  TR.groups.forEach(g=>g.items.forEach(it=>{ if (it.has && !it.exc) return; it.on = mode==='done' ? it.done : false; }));
+  drawTransfer();
+}
+function saveTransfer(){
+  if (!TR) return;
+  const stuId = TR.stuId, group = [];
+  let on = 0, off = 0;
+  TR.groups.forEach(g=>g.items.forEach(it=>{
+    if (it.on === it.exc) return;
+    faces(it.o).forEach(f=>{
+      const r = recOf(it.o, stuId, f);
+      const max = isTest(it.o) ? f.max : 3;
+      if (it.on){
+        if (r && (r.raw!=='' || r.state===ST_ABS)) return;   // 入っている点は消さない
+        queueRec(it.o['機会ID'], stuId, fid(f), '', r?r.memo:'', ST_EXC, max, group);
+      } else if (r && r.state===ST_EXC){
+        queueRec(it.o['機会ID'], stuId, fid(f), '', r.memo, '', max, group);
+      }
+    });
+    if (it.on) on++; else off++;
+  }));
+  shutModal();
+  if (!group.length){ toast('変更はありません'); return; }
+  S.undo.push(group); if (S.undo.length > 60) S.undo.shift();
+  render();
+  toast([on?`${on}件を対象外にしました`:'', off?`${off}件を対象にもどしました`:''].filter(x=>x).join('、'));
+}
 function renumber(){
   askYes('出席番号の振り直し', '今の並び順のまま、出席番号を1から振り直します。よろしいですか?').then(yes=>{
     if (!yes) return;
@@ -3840,8 +4106,19 @@ function bulkAddRoster(){
     maxNo++; return {no:String(maxNo), name:line.slice(0,20)};
   });
   ovl(`${list.length}人を登録中…`);
-  call('addStudentsBulk', {list}).then(afterOk(`${list.length}人を登録しました`))
-    .catch(fail('登録できませんでした'));
+  const before = {}; S.b.students.forEach(s=>before[s['児童ID']] = 1);
+  const hadRecs = Object.keys(S.rec).length > 0;
+  call('addStudentsBulk', {list}).then(()=>reloadBundle()).then(()=>{
+    unovl(); render(); toast(`${list.length}人を登録しました`);
+    // もう記録があるクラスに入った子は、転入生のことが多い
+    const added = S.b.students.filter(s=>!before[s['児童ID']]);
+    if (hadRecs && added.length===1) {
+      askYes('途中から来た子ですか?', `「${added[0]['名前']}」さんが転入生なら、来る前に終わったテストや記録を「対象外」にできます。対象外にすると、未入力として数えず、平均にも入りません。`, '対象外を選ぶ')
+        .then(yes=>{ if (yes) openTransfer(added[0]['児童ID']); });
+    } else if (hadRecs && added.length>1) {
+      toast('転入生がいるときは、名簿の「途中から」で来る前のテストを対象外にできます', 5000);
+    }
+  }).catch(fail('登録できませんでした'));
 }
 function saveClsInfo(){
   const name = $('ecName').value.trim(), nendo = $('ecNendo').value.trim();
