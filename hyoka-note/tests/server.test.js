@@ -451,3 +451,33 @@ test('AI:サーバーは外部に何も送らない(依頼文は画面で作っ�
   assert.equal(world.fetches.length, 0);
   assert.equal(ok(srv.call('bundle', {}, tk)).ai, undefined);
 });
+
+test('元の版の20点満点の見取りも、教科の A閾値・B閾値の割合で A・B・C(3・2・1)に直り、元の点は残る', () => {
+  const fx = JSON.parse(JSON.stringify(OLD));
+  const S = fx.sheets;
+  const cid = S['クラス'][1][0];
+  const koku = S['教科'].find(r => r[2] === '国語');           // 国語は A85% / B55%
+  const unit = S['単元'].find(r => r[2] === koku[0]);
+  const stu = S['名簿'].slice(1).map(r => r[0]);
+  S['評価機会'].push(['o20pt', cid, koku[0], unit[0], '音読カード', '見取り', '1学期', '',
+    JSON.stringify([{ k: '主', max: 20 }, { k: '思', max: 20 }]), '9']);
+  // 20点満点で付けた点。満点の列が空のものもある(面の満点 20 を使う)
+  const put = (s, k, raw, max) => S['記録'].push([`o20pt|${s}|${k}`, cid, 'o20pt', s, k, raw, '', '2026-10-16 18:07:46', '', max, 'owner@example.com']);
+  put(stu[0], '主', '20', '20'); put(stu[1], '主', '17', '20'); put(stu[2], '主', '16', '20');
+  put(stu[3], '主', '11', ''); put(stu[4], '主', '10', '20'); put(stu[0], '思', '0', '20');
+  const world = createWorld(); loadFixture(world, fx);
+  const srv = loadServer(world, CODE);
+  const tk = ok(srv.call('login', { pin: '1234' })).token;
+  const b = ok(srv.call('bundle', {}, tk));
+  const rec = (s, k) => b.recs.find(r => r[0] === `o20pt|${s}|${k}`);
+  // 85%以上=3(A)、55%以上=2(B)、それ未満=1(C)
+  assert.deepEqual([rec(stu[0], '主'), rec(stu[1], '主'), rec(stu[2], '主'), rec(stu[3], '主'), rec(stu[4], '主'), rec(stu[0], '思')]
+    .map(r => [r[1], r[4], r[6]]),
+    [['3', '3', '20/20'], ['3', '3', '17/20'], ['2', '3', '16/20'], ['2', '3', '11/20'], ['1', '3', '10/20'], ['1', '3', '0/20']]);
+  assert.ok(JSON.parse(b.opps.find(o => o['機会ID'] === 'o20pt')['観点構成']).every(f => f.max === 3));
+  // もう一度開いても、二重に直さない
+  const srv2 = loadServer(world, CODE);
+  world.props['hyokanote_setup_v4'] = '';
+  const b2 = ok(srv2.call('bundle', {}, ok(srv2.call('login', { pin: '1234' })).token));
+  assert.deepEqual(b2.recs.filter(r => r[0].startsWith('o20pt')), b.recs.filter(r => r[0].startsWith('o20pt')));
+});
