@@ -595,3 +595,77 @@ test('評価のルール:方式2に切りかえて保存すると、すべての
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+/* ------------------------------------------------------------------ */
+test('教材のテストから入れる:3学期の国語・算数のテストと主体の補助簿の列が、配点どおりに入る', async () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  const { page, errors, ctx } = await openApp(world);
+  await page.getByText('合言葉を入力してください').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  await page.getByText('3学期のテスト').waitFor();
+  await btn(page, '入れる内容を見る').click();
+  await page.getByText('教材のテストから入れる').first().waitFor();
+  // はじめは3学期のものだけにチェック(国語6・算数6)
+  assert.equal(await page.locator('.catrow input:checked').count(), 12);
+  await shot(page, '50-catalog', true);
+  await btn(page, '入れる').click();
+  await idle(page);
+  await page.getByText('12単元を入れました').waitFor();
+  assert.equal(await page.getByText('3学期のテスト').count(), 0);   // 案内は消える
+  const opps = world.active.getSheetByName('評価機会').dump().slice(1);
+  const units = world.active.getSheetByName('単元').dump().slice(1);
+  const subj = n => world.active.getSheetByName('教科').dump().find(r => r[2] === n)[0];
+  const unitId = (s, n) => units.find(u => u[2] === subj(s) && u[3] === n)[0];
+  const test = (s, n) => JSON.parse(opps.find(o => o[3] === unitId(s, n) && o[5] === 'テスト')[8]);
+  const sum = (s, k, kimatsu) => ['国語', '算数'].indexOf(s) < 0 ? 0 :
+    units.filter(u => u[2] === subj(s) && u[4] === '3学期').reduce((a, u) => {
+      const o = opps.find(x => x[3] === u[0] && x[5] === 'テスト'); if (!o) return a;
+      if (!kimatsu && /まとめテスト/.test(o[4])) return a;
+      return a + JSON.parse(o[8]).filter(f => f.k === k).reduce((b, f) => b + f.max, 0);
+    }, 0);
+  // 国語:3学期制 期末あり 知技500・思判表500 / 期末なし 400・400(テストの構成表と同じ)
+  assert.deepEqual([sum('国語', '知', true), sum('国語', '思', true), sum('国語', '知', false), sum('国語', '思', false)], [500, 500, 400, 400]);
+  assert.deepEqual(test('国語', 'あなのやくわり'), [{ k: '思', max: 100, label: '表' }, { k: '知', max: 100, label: '裏' }]);
+  assert.deepEqual(test('算数', 'はこの形').map(f => f.k + f.max), ['知50', '思50']);
+  assert.deepEqual(test('算数', '分数').map(f => f.k + f.max), ['知50']);
+  // 主体の補助簿の列
+  const shutai = (s, n) => opps.find(o => o[3] === unitId(s, n) && o[5] === '見取り');
+  const s1 = JSON.parse(shutai('算数', 'かけ算のきまり')[8]);
+  assert.deepEqual(s1.map(f => f.label), ['学習意欲', '粘り強さ', '協働', '自己調整', '活用', 'テストコラム']);
+  assert.deepEqual(s1.map(f => f.id || f.k), ['主', '主2', '主3', '主4', '主5', '主6']);
+  assert.match(JSON.parse(shutai('国語', 'お手紙')[8])[0].crit, /場面の様子に着目して、登場人物の行動や思いを想像しようとしている/);
+  assert.equal(shutai('国語', '二年の漢字のまとめ'), undefined);
+  // もう一度開くと「入れてあります」で、重ねて入らない
+  await page.locator('.unitbox').first().waitFor();
+  await btn(page, '教材のテストから入れる').click();
+  assert.equal(await page.locator('.catrow input:checked').count(), 0);
+  assert.ok(await page.getByText('入れてあります').count() >= 12);
+  await btn(page, 'キャンセル').click();
+  // 算数の主体(補助簿)に入力:6列のうち付けたものだけで平均
+  await page.locator('.chip', { hasText: '算数' }).click();
+  await page.locator('.unitbox').filter({ hasText: 'かけ算のきまり' }).locator('.oppline', { hasText: '主体(補助簿)' }).click();
+  await page.locator('th', { hasText: '粘り強さ' }).waitFor();
+  await page.locator('.critbox', { hasText: '自分の考えを持ち' }).waitFor();
+  await shot(page, '51-shutai-entry');
+  await btn(page, '横に進む').click();
+  await page.locator('#padCol .abcpad .stepbtn.A').click();   // 学習意欲 A
+  await page.locator('#padCol .abcpad .stepbtn.B').click();   // 粘り強さ B
+  await saved(page);
+  const x = await page.evaluate(() => {
+    const st = allStudents()[0], sj = S.b.subjects.find(s => s['教科名'] === '算数');
+    return calcStu(st['児童ID'], sj['教科ID'], '3学期')['主'];
+  });
+  assert.equal(x.nDaily, 2); assert.ok(Math.abs(x.avg - 2.5) < 1e-9);
+  // 補助簿の文言を、判断基準に選んで入れられる
+  await page.evaluate(() => go('home'));
+  await page.locator('.unitbox').filter({ hasText: 'かけ算のきまり' }).getByRole('button', { name: /日々の記録を追加/ }).click();
+  await page.locator('#ofType button', { hasText: '日々の記録' }).click();
+  await page.fill('#ofName', 'ノート');
+  await page.selectOption('select[aria-label="1枚目に補助簿の文言を入れる"]', '算数|1');
+  assert.equal(await page.inputValue('input[aria-label="1枚目の判断基準"]'), '課題に対し、粘り強く取り組んでいたか。');
+  await btn(page, 'キャンセル').click();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

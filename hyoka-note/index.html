@@ -127,6 +127,11 @@ h3{font-size:15.5px;font-weight:800}
 .ruleopt.on{border-color:var(--ai);background:var(--ai-s)}
 .ruleopt input{width:18px;height:18px;margin-top:2px}
 .ruleind{padding:6px 0 0 30px}
+.catgrp{border-top:1px solid var(--line2);padding:10px 0}
+.catrow{display:flex;gap:10px;align-items:flex-start;padding:8px 4px;border-bottom:1px solid var(--line2);cursor:pointer}
+.catrow input{width:18px;height:18px;margin-top:3px;flex-shrink:0}
+.catrow.done{opacity:.55;cursor:default}
+.catwhen{width:62px;flex-shrink:0;font-size:11.5px;line-height:1.35}
 .thin{color:var(--shu);font-size:11px;font-weight:800;margin-left:2px}
 .src{font-size:9.5px;font-weight:800;border-radius:3px;padding:1px 4px;border:1px solid}
 .src.ts{background:var(--ai-s);color:var(--ai);border-color:#BCD6E2}
@@ -1264,7 +1269,8 @@ function vHome(){
   if (!sts.length) return steps;
   if (!subs.length) return steps + `<div class="panel sub">表示する教科がありません。<span class="jump" onclick="go('settings','subj')">設定の「教科」</span>で教科を表示してください。</div>`;
 
-  const half = S.b.opps.map(o=>({o, p:oppProgress(o)})).filter(x=>x.p.total>0 && x.p.filled>0 && x.p.filled<x.p.total);
+  // 入力が途中のテスト(日々の記録は目立った子だけ付けることもあるので数えない)
+  const half = S.b.opps.filter(isTest).map(o=>({o, p:oppProgress(o)})).filter(x=>x.p.total>0 && x.p.filled>0 && x.p.filled<x.p.total);
   const units = unitsOf(homeSubj).filter(u=>{
     if (homeTerm==='年間' || u['学期']===homeTerm || !u['学期']) return true;
     return oppsOfSubj(homeSubj).some(o=>(o['単元ID']||'')===u['単元ID'] && o['学期']===homeTerm);
@@ -1285,6 +1291,7 @@ function vHome(){
       <span class="grow"></span>
       <button class="btn sec sm" onclick="go('entry','${q(half[0].o['機会ID'])}')">続きを入力</button></div>` : ''}
     ${steps ? '' : backupNotice()}
+    ${catalogNotice()}
     <div class="navgrid">
       <button class="navbtn" onclick="go('list')">${ic('table')}<span>成績一覧<small>単元ごと・観点別・ボーダー</small></span></button>
       <button class="navbtn" onclick="openPersonPicker()">${ic('user-circle')}<span>個人シート<small>懇談会・所見の材料に</small></span></button>
@@ -1305,6 +1312,7 @@ function vHome(){
       <div class="bar">
         <button class="btn pri sm" onclick="openBatchBuilder()">単元とテストをまとめて作る</button>
         <button class="btn sec sm" onclick="openUnitForm()">＋ 単元を1つ追加</button>
+        <button class="btn sec sm" onclick="openCatalog()">${ic('list-checks')}教材のテストから入れる</button>
         <button class="btn sec sm" onclick="openSubjRoster('${q(homeSubj)}')">この教科を受ける児童(${sts.length-off}/${sts.length}人)</button>
       </div>
       <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))">
@@ -1489,6 +1497,154 @@ function openUnitCopy(uid){
   };
 }
 
+/* ================= 教材のテスト一覧から入れる =================
+ * 先生が使っているテストの一覧(写真)から、単元名・観点・配点を写したもの。点数は入っていない。
+ *  国語:文溪堂「国語テスト」2年(東京書籍準拠・A東 基礎基本)の「国語テストの構成」 表=思考・判断・表現、裏=知識・技能
+ *  算数:新学社「算数テスト」2年(啓林館準拠 A)の「単元別得点集計表 2年 後期②」
+ *  主体の文言:文溪堂「主体的に学習に取り組む態度の評価用補助簿」(国語2年 読むこと・物語文)、
+ *             新学社「主体的に学習に取り組む態度 評価用・補助簿」(算数) の評価項目 */
+const SHUTAI_PHRASES = {
+  '国語(物語文)': [
+    ['見通しをもつ', '学習目的にそって、見通しをもって学習計画を立てようとしている。'],
+    ['粘り強く追究する', '場面の様子や登場人物の行動などに気をつけて読み、内容の大体をとらえようとしている。'],
+    ['粘り強く追究する', '場面の様子に着目して、登場人物の行動や思いを想像しようとしている。'],
+    ['粘り強く追究する', '文章を読んで感じたことを、友達と話し合って共有しようとしている。'],
+    ['ふり返る', '学習した内容や身につけた力をふり返り、他の学習や生活の中で生かそうとしている。'],
+    ['主体の趣旨', '言葉を通じて積極的に人と関わったり、思いや考えを広げたりしながら、言葉がもつよさを認識しようとしているとともに、進んで読書をし、言葉をよりよく使おうとしている。'],
+    ['②シート', '目標・ふりかえりシートに、めあてやふりかえりを書けている。'],
+    ['③テスト', 'テスト裏面「学習をふりかえって」に、学習をふりかえって書けている。']
+  ],
+  '算数': [
+    ['学習意欲', '自分の考えを持ち、授業や課題に意欲的に取り組んでいたか。'],
+    ['粘り強さ', '課題に対し、粘り強く取り組んでいたか。'],
+    ['協働', '話し合いを通して、自分の意見を見直すことができていたか。'],
+    ['自己調整', '自分の学習をふりかえり、学習方法を改善できていたか。'],
+    ['活用', '学習内容を、別の場面に当てはめて考えようとしていたか。'],
+    ['テストコラム', 'テスト裏ページの「コラム」に取り組めている。']
+  ]
+};
+const F_OMOTE_SHI = {k:'思', max:100, label:'表'}, F_URA_CHI = {k:'知', max:100, label:'裏'};
+const TEST_CATALOG = [
+  { subj:'国語', term:'3学期', when:'1月', unit:'あなのやくわり', test:'単元テスト', shutai:'kokugo',
+    note:'文章の内容をもとに、知っていることを結び付けて考える。漢字/言葉', faces:[F_OMOTE_SHI, F_URA_CHI] },
+  { subj:'国語', term:'3学期', when:'2月', unit:'くらべてつたえよう', test:'単元テスト', shutai:'kokugo',
+    note:'ものの特徴に気を付けて、説明する文章を書く。漢字/言葉', faces:[F_OMOTE_SHI, F_URA_CHI] },
+  { subj:'国語', term:'3学期', when:'3月', unit:'お手紙', test:'単元テスト', shutai:'kokugoStory',
+    note:'お話を読んで自分の感想を持ち、友達と伝え合う。漢字/言葉', faces:[{k:'思', max:100, label:'(1)'}, {k:'知', max:100, label:'(2)'}] },
+  { subj:'国語', term:'3学期', when:'指導計画に合わせて', unit:'たからものを しょうかいしよう', test:'話す・聞くテスト', shutai:'kokugo',
+    note:'【関連単元】伝えたいことを選んで紹介する。音声を聞いて答えるテスト', faces:[{k:'思', max:100}] },
+  { subj:'国語', term:'3学期', when:'指導計画に合わせて', unit:'二年の漢字のまとめ', test:'漢字テスト',
+    note:'一年間に習った漢字', faces:[{k:'知', max:100}] },
+  { subj:'国語', term:'3学期', when:'学年末', unit:'学年のまとめ', test:'学年のまとめテスト', kimatsu:true,
+    note:'出題範囲:はなしたい、ききたい、すきな こと 〜 ことばあそびを 楽しもう', faces:[F_OMOTE_SHI, F_URA_CHI] },
+
+  { subj:'算数', term:'2学期', when:'11', unit:'かけ算(1)', test:'単元テスト', shutai:'sansu', faces:[{k:'知', max:100}, {k:'思', max:50}] },
+  { subj:'算数', term:'2学期', when:'12', unit:'かけ算(2)', test:'単元テスト', shutai:'sansu', faces:[{k:'知', max:100}, {k:'思', max:50}] },
+  { subj:'算数', term:'2学期', when:'13', unit:'三角形と四角形', test:'単元テスト', shutai:'sansu', faces:[{k:'知', max:100}, {k:'思', max:50}] },
+  { subj:'算数', term:'2学期', when:'14', unit:'見方・考え方をふかめよう(3)', test:'単元テスト', faces:[{k:'思', max:100}] },
+  { subj:'算数', term:'2学期', when:'Ⅱ', unit:'まとめ②', test:'まとめテスト', kimatsu:true, faces:[{k:'知', max:100}, {k:'思', max:50}] },
+  { subj:'算数', term:'3学期', when:'15', unit:'かけ算のきまり', test:'単元テスト', shutai:'sansu', faces:[{k:'知', max:100}, {k:'思', max:50}] },
+  { subj:'算数', term:'3学期', when:'16', unit:'100cmをこえる長さ', test:'単元テスト', shutai:'sansu', faces:[{k:'知', max:100}, {k:'思', max:50}] },
+  { subj:'算数', term:'3学期', when:'17', unit:'1000をこえる数', test:'単元テスト', shutai:'sansu', faces:[{k:'知', max:100}, {k:'思', max:50}] },
+  { subj:'算数', term:'3学期', when:'18A', unit:'はこの形', test:'単元テスト', shutai:'sansu', faces:[{k:'知', max:50}, {k:'思', max:50}] },
+  { subj:'算数', term:'3学期', when:'18B', unit:'分数', test:'単元テスト', shutai:'sansu', faces:[{k:'知', max:50}] },
+  { subj:'算数', term:'3学期', when:'Ⅲ', unit:'学年のまとめ', test:'学年のまとめテスト', kimatsu:true, faces:[{k:'知', max:100}, {k:'思', max:50}] }
+];
+const CAT_SOURCE = { '国語':'文溪堂 国語テスト 2年(東京書籍準拠)', '算数':'新学社 算数テスト 2年(啓林館準拠)' };
+// 主体の補助簿と同じ列の日々の記録(同じ観点「主」の面をいくつも持つ)
+function shutaiFaces(kind){
+  let list;
+  if (kind==='sansu') list = SHUTAI_PHRASES['算数'].map(p=>({label:p[0], crit:p[1]}));
+  else {
+    const story = SHUTAI_PHRASES['国語(物語文)'].slice(0,5).map(p=>p[1]).join('/');
+    list = [
+      {label:'①チェックリスト', crit: kind==='kokugoStory' ? story : '補助簿①の評価規準(見通しをもつ・粘り強く追究する・ふり返る)を見て付ける'},
+      {label:'②目標・ふりかえりシート', crit: SHUTAI_PHRASES['国語(物語文)'][6][1]},
+      {label:'③テスト裏面「学習をふりかえって」', crit: SHUTAI_PHRASES['国語(物語文)'][7][1]}
+    ];
+  }
+  return list.map((x,i)=>Object.assign({k:'主', max:3}, i ? {id:'主'+(i+1)} : {}, x));
+}
+function catSubject(name){ return S.b.subjects.find(s=>s['教科名']===name) || null; }
+function catExists(c){
+  const s = catSubject(c.subj); if (!s) return false;
+  return unitsOf(s['教科ID']).some(u=>u['単元名']===c.unit && (!u['学期'] || u['学期']===c.term));
+}
+function catFaceText(c){
+  return c.faces.map(f=>(f.label?f.label+' ':'')+KAN_SHORT[f.k]+f.max).join('・');
+}
+// ホームの案内:3学期のテストで、まだ入れていないものがあるとき
+function catalogNotice(){
+  if (setting('教材の案内','')==='off') return '';
+  const left = TEST_CATALOG.filter(c=>c.term==='3学期' && catSubject(c.subj) && !catExists(c));
+  if (!left.length) return '';
+  const subs = [...new Set(left.map(c=>c.subj))];
+  return `<div class="notice">${ic('list-checks')}
+    <span><b>3学期のテスト</b>(${subs.map(x=>esc(CAT_SOURCE[x])).join('・')})の単元名・観点・配点を、まとめて入れられます。<span class="sub">点数は入りません。主体の補助簿と同じ列の記録も作れます。</span></span>
+    <span class="grow"></span>
+    <button class="btn pri sm" onclick="openCatalog()">入れる内容を見る</button>
+    <button class="btn sec sm" onclick="hideCatalogNotice()">今は入れない</button></div>`;
+}
+function hideCatalogNotice(){
+  call('saveSettings', {kv:{'教材の案内':'off'}}).then(()=>{ setSettingLocal('教材の案内','off'); render(); toast('ホームの「教材のテストから入れる」からいつでも入れられます'); }).catch(fail('保存できませんでした'));
+}
+let CAT_PICK = {}, CAT_SHUTAI = true;
+function openCatalog(){
+  CAT_PICK = {};
+  TEST_CATALOG.forEach((c,i)=>{ CAT_PICK[i] = c.term==='3学期' && !!catSubject(c.subj) && !catExists(c); });
+  CAT_SHUTAI = true;
+  drawCatalog();
+}
+function drawCatalog(){
+  const groups = [...new Set(TEST_CATALOG.map(c=>c.subj))];
+  modal(`<h3 style="margin-bottom:4px">教材のテストから入れる</h3>
+    <p class="sub" style="margin-bottom:10px">お使いのテストの一覧から、<b>単元名・観点・配点</b>を入れてあります。入れるものにチェックして「入れる」を押してください。点数は入りません。すでに入れてある単元は出てきません(重ねて入りません)。</p>
+    <div style="max-height:52vh;overflow:auto;margin:0 -6px;padding:0 6px">
+    ${groups.map(g=>{
+      const subj = catSubject(g);
+      return `<div class="catgrp"><b>${esc(g)}</b> <span class="sub">${esc(CAT_SOURCE[g]||'')}</span>
+        ${subj ? '' : `<p class="sub" style="color:var(--shu)">「${esc(g)}」という教科がないので入れられません(設定 →「教科」で追加できます)</p>`}
+        ${TEST_CATALOG.map((c,i)=>c.subj!==g ? '' : (()=>{
+          const done = catExists(c);
+          return `<label class="catrow ${done?'done':''}">
+            <input type="checkbox" ${CAT_PICK[i]&&!done?'checked':''} ${done||!subj?'disabled':''} onchange="CAT_PICK[${i}]=this.checked">
+            <span class="sub catwhen">${esc(c.term)}<br>${esc(c.when)}</span>
+            <span style="min-width:0;flex:1"><b>${esc(c.unit)}</b>${c.kimatsu?' <span class="tag gray">期末テスト</span>':''}${done?' <span class="done">入れてあります</span>':''}
+              <br><span class="sub" style="font-size:12px">${esc(c.test)}:${esc(catFaceText(c))}${c.note?' ・ '+esc(c.note):''}</span></span></label>`;
+        })()).join('')}</div>`;
+    }).join('')}
+    </div>
+    <label class="lbl-inline" style="margin-top:10px"><input type="checkbox" ${CAT_SHUTAI?'checked':''} onchange="CAT_SHUTAI=this.checked">主体の補助簿と同じ列の「日々の記録」も作る</label>
+    <p class="sub" style="font-size:12px;margin:2px 0 0 25px">国語は ①チェックリスト・②目標・ふりかえりシート・③テスト裏面「学習をふりかえって」、算数は 学習意欲・粘り強さ・協働・自己調整・活用・テストコラム の列(A・B・C)。目立った子だけ付ければ、空欄は平均に入りません。</p>
+    <p class="sub" style="font-size:12px;margin-top:6px">期末テストを使わない学校(B 期末なし)は、「期末テスト」のチェックを外してください。</p>
+    <div class="row" style="justify-content:flex-end;margin-top:12px">
+      <button class="btn sec" onclick="shutModal()">キャンセル</button>
+      <button class="btn pri" onclick="saveCatalog()">入れる</button>
+    </div>`, false);
+}
+function saveCatalog(){
+  const picked = TEST_CATALOG.filter((c,i)=>CAT_PICK[i] && catSubject(c.subj) && !catExists(c));
+  if (!picked.length){ toast('入れるものにチェックしてください'); return; }
+  const bySubj = {};
+  picked.forEach(c=>{ (bySubj[c.subj] = bySubj[c.subj] || []).push(c); });
+  const jobs = Object.keys(bySubj).map(name=>{
+    const subj = catSubject(name);
+    const base = unitsOf(subj['教科ID']).length;
+    const units = bySubj[name].map((c,i)=>{
+      const opps = [{ name:c.test, type:'テスト', term:c.term, kanten:JSON.stringify(c.faces) }];
+      if (CAT_SHUTAI && c.shutai) opps.push({ name:'主体(補助簿)', type:'見取り', kind:'ふりかえり', term:c.term, kanten:JSON.stringify(shutaiFaces(c.shutai)) });
+      return { name:c.unit, term:c.term, order:String(base+i+1), opps };
+    });
+    return {subjectId: subj['教科ID'], units};
+  });
+  shutModal(); ovl('入れています…');
+  jobs.reduce((p, j)=>p.then(()=>call('createUnitsBulk', j)), Promise.resolve())
+    .then(()=>reloadBundle()).then(()=>{
+      unovl(); go('home');
+      toast(`${picked.length}単元を入れました`);
+    }).catch(fail('入れられませんでした'));
+}
+
 /* ================= まとめて作成 ================= */
 let BB = null;
 function defaultFaceOrder(){ return ['思','知','主']; }
@@ -1661,6 +1817,15 @@ function ffAdd(){
   FF.push({k, max: FF_TYPE==='テスト' ? 100 : 3, label:'', unit:'', crit:'', oid:null});
   drawFaces();
 }
+// 補助簿の文言を、判断基準(と、空なら面の名前)に入れる
+function ffPhrase(i, v){
+  if (!v) return;
+  const p = v.split('|'), ph = (SHUTAI_PHRASES[p[0]]||[])[+p[1]];
+  if (!ph) return;
+  FF[i].crit = ph[1];
+  if (!FF[i].label && FF.length>1) FF[i].label = ph[0];
+  drawFaces();
+}
 function ffDel(i){
   if (FF.length<=1){ toast('面は1つ以上必要です'); return; }
   FF.splice(i,1); drawFaces();
@@ -1686,6 +1851,10 @@ function drawFaces(){
       </div>
       <div class="row facemore">
         <input value="${esc(f.crit||'')}" aria-label="${i+1}枚目の判断基準" placeholder="判断基準のメモ(例:Bは、理由を1つ書けていればよい)" oninput="FF[${i}].crit=this.value" style="flex:1;min-width:180px">
+        ${f.k==='主' ? `<select aria-label="${i+1}枚目に補助簿の文言を入れる" onchange="ffPhrase(${i}, this.value)" style="max-width:190px">
+          <option value="">補助簿の文言から…</option>
+          ${Object.keys(SHUTAI_PHRASES).map(g=>`<optgroup label="${esc(g)}">${SHUTAI_PHRASES[g].map((p,j)=>`<option value="${esc(g)}|${j}">${esc(p[0])}:${esc(p[1].slice(0,18))}…</option>`).join('')}</optgroup>`).join('')}
+        </select>` : ''}
       </div>
       ${FF_MORE?`<div class="row facemore">
         <input value="${esc(f.label||'')}" aria-label="${i+1}枚目の名前" placeholder="この面の名前(空なら全体の名前)" oninput="FF[${i}].label=this.value" style="flex:1;min-width:150px">
@@ -1725,7 +1894,7 @@ function assignFaceIds(list){
     if (id !== f.k) e.id = id;
     if (f.label && f.label.trim()) e.label = f.label.trim().slice(0,40);
     if (f.unit) e.unit = f.unit;
-    if (f.crit && f.crit.trim()) e.crit = f.crit.trim().slice(0,200);
+    if (f.crit && f.crit.trim()) e.crit = f.crit.trim().slice(0,400);
     return e;
   });
 }
@@ -1875,9 +2044,9 @@ function vEntry(){
     body = `<div class="tblwrap entrywrap"><table class="entrytbl">
       <tr><th style="width:46px">番号</th><th>名前</th>
         ${fs.map((f,i)=>`<th style="text-align:center;cursor:pointer" title="この列に切りかえる" onclick="EV.fi=${i};EV.step=null;render()">
-          ${fs.length>1?(i+1)+'枚目 ':''}${KAN_SHORT[f.k]} <span style="font-weight:400">${isTest(opp)?'/'+f.max:'A・B・C'}</span>${EV.fi===i&&fs.length>1?' ◀':''}
+          ${!isTest(opp) && f.label ? `<span style="color:var(--ink)">${esc(f.label)}</span> <span style="font-weight:400">${KAN_SHORT[f.k]}</span>${EV.fi===i&&fs.length>1?' ◀':''}` : `${fs.length>1?(i+1)+'枚目 ':''}${KAN_SHORT[f.k]} <span style="font-weight:400">${isTest(opp)?'/'+f.max:'A・B・C'}</span>${EV.fi===i&&fs.length>1?' ◀':''}
           ${(()=>{ const t = [f.label||'', faceUnitId(opp,f)!==(opp['単元ID']||'') ? unitName(faceUnitId(opp,f)) : ''].filter(x=>x).join(' ・ ');
-             return t ? `<div style="font-weight:500;font-size:10.5px;color:var(--sub)">${esc(t)}</div>` : ''; })()}</th>`).join('')}
+             return t ? `<div style="font-weight:500;font-size:10.5px;color:var(--sub)">${esc(t)}</div>` : ''; })()}`}</th>`).join('')}
         <th style="width:36px"></th></tr>
       ${sts.map((st,si)=>{
         const here = si===EV.si;
@@ -2005,7 +2174,7 @@ function drawPad(opp, st, f){
   const host = $('padCol'); if (!host) return;
   const p = oppProgress(opp);
   const meter = `<div class="row" style="margin:4px 0 12px"><div class="meter"><i style="width:${p.total?p.filled/p.total*100:0}%"></i></div>
-    <span class="sub" style="font-size:12px;white-space:nowrap">${p.filled}/${p.total}人分${p.exc?' (除外'+p.exc+')':''}</span></div>`;
+    <span class="sub" style="font-size:12px;white-space:nowrap">${p.filled}/${p.total}${faces(opp).length>1?'件':'人分'}${p.exc?' (除外'+p.exc+')':''}</span></div>`;
   if (!st || !f){
     host.innerHTML = `<div class="padname">入力パッド</div>
       <p class="sub" style="margin:6px 0 10px">番号タイルをタップすると入力が始まります</p>${meter}`;
@@ -3230,6 +3399,17 @@ const GUIDE = [
       <li>チェックを入れなかった観点は、そのテストでは使われません。成績一覧にも出てきません。</li>
       <li>単元・テストの横の <b>えんぴつのボタン</b>で、名前の変更・複製・削除ができます。</li>
       <li>パソコンでは、左の <b>点々のつまみ</b>をドラッグして並び順を入れ替えられます。</li>
+    </ul>` },
+
+  { t:'教材のテストから入れる(文溪堂 国語・新学社 算数)', b:`
+    <p>お使いのテストの一覧から、<b>単元名・観点・配点</b>を入れてあります。ホームの<b>「教材のテストから入れる」</b>を押し、入れるものにチェックするだけです(点数は入りません)。</p>
+    <ul style="padding-left:20px;line-height:1.9">
+      <li>国語:文溪堂 国語テスト 2年(東京書籍準拠)。表=思考・判断・表現、裏=知識・技能。3学期の6単元(学年のまとめは期末テスト)。</li>
+      <li>算数:新学社 算数テスト 2年(啓林館準拠)。15 かけ算のきまり 〜 Ⅲ 学年のまとめ(3学期)と、11〜Ⅱ(2学期)。</li>
+      <li>期末テストを使わない学校(B 期末なし)は、「期末テスト」のチェックを外してください。</li>
+      <li>「主体の補助簿と同じ列の日々の記録も作る」にチェックすると、国語は ①チェックリスト・②目標・ふりかえりシート・③テスト裏面「学習をふりかえって」、算数は 学習意欲・粘り強さ・協働・自己調整・活用・テストコラム の列ができます。目立った子だけ A・B・C を付ければ、空欄は平均に入りません。</li>
+      <li>日々の記録の「編集」では、判断基準のメモに<b>補助簿の文言を選んで入れられます</b>(「補助簿の文言から…」)。</li>
+      <li>同じ単元は重ねて入りません。入れたあとは、ほかのテストと同じように編集・削除できます。</li>
     </ul>` },
 
   { t:'答案の表・裏に合わせる(観点の並び・同じ観点の面)', b:`
