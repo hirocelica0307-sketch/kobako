@@ -169,8 +169,10 @@ test('これまでのデータ(元の版)で、すべての画面がエラーな
   await page.getByText(/合言葉がちがいます/).waitFor();
   await typePin(page, '1234');
   await idle(page);
-  await page.getByText('はじめにやること').waitFor();   // バックアップだけ残っている
-  await page.getByRole('button', { name: 'バックアップを作成' }).waitFor();
+  // 新しい版に切りかえる前に、自動でバックアップを取ってある(はじめにやることはぜんぶ終わり)
+  await page.locator('.navgrid').waitFor();
+  assert.equal(await page.getByText('はじめにやること').count(), 0);
+  assert.equal(Object.values(world.books).filter(b => /_移行前$/.test(b.name)).length, 1);
   await shot(page, '10-old-home');
 
   // 算数を選ぶ
@@ -187,31 +189,37 @@ test('これまでのデータ(元の版)で、すべての画面がエラーな
     .map(tr => [parseFloat(tr.querySelector('th:not(.stickL)').style.top || '0'), tr.getBoundingClientRect().height]));
   assert.equal(tops[0][0], 0);
   assert.ok(Math.abs(tops[1][0] - tops[0][1]) < 1 && Math.abs(tops[2][0] - (tops[0][1] + tops[1][1])) < 1, JSON.stringify(tops));
-  await btn(page, '見取り').click();
+  // テストは点数・得点率・換算がそれぞれ出る(点数はそのまま)
+  assert.ok(await page.locator('.kaicell .pt', { hasText: '48/50' }).count() >= 1);
+  await btn(page, '日々の記録').click();
+  await page.locator('.kaicell').first().waitFor();
   await btn(page, 'テスト').click();
-  await btn(page, '観点別').click();
-  for (const m of ['テストと見取り', 'テスト', '見取り', '最終評価']) await btn(page, m).click();
+  await btn(page, '観点別評価').click();
+  for (const m of ['内訳(日々・テスト)', '最終評価だけ', '平均と評価']) await btn(page, m).click();
   await shot(page, '12-list-kanten');
   // 算数を受けない子(大野りく)は「—」
   const row = page.locator('tr', { hasText: '大野りく' });
   assert.ok((await row.locator('td.nores[title="この教科の対象外です"]').count()) >= 1);
-  await btn(page, 'ボーダー').click();
+  await btn(page, '要見直し').click();
+  await page.getByText(/要見直し\(\d+件\)/).waitFor();
   await btn(page, '未実施').click();
   await btn(page, '児童から見る').click();
   await btn(page, 'テストから見る').click();
   for (const t of ['1学期', '2学期', '3学期', '年間']) await page.locator('.seg button', { hasText: t }).first().click();
 
-  // 最終評価を手で決める
-  await btn(page, '観点別').click();
-  await page.locator('tr', { hasText: '青山はると' }).locator('td.fincell').first().click();
-  await page.getByText('の最終評価を決めます').waitFor();
-  await btn(page, '閉じる').click();
-  await btn(page, 'テストと見取り').click();
-  await page.locator('tr', { hasText: '青山はると' }).locator('td.kancell').first().click();
-  await page.getByText('の最終評価を決めます').waitFor();
-  await page.locator('.stepbtn.B').click();
+  // 最終評価を手で決める(仮の評価と変えるときは根拠のメモがいる)
+  await btn(page, '観点別評価').click();
+  await page.locator('tr', { hasText: '青山はると' }).locator('td.kcell').first().click();
+  await page.getByText('の評価の内訳です').waitFor();
+  const prov = await page.evaluate(() => { const st = S.b.students.find(x => x['名前'] === '青山はると'); const sj = subjectsWithOpps()[0]; return calcStu(st['児童ID'], sj['教科ID'], '年間')['知'].grade; });
+  const other = prov === 'C' ? 'B' : 'C';
+  await page.locator('#modalwrap .stepbtn.' + other).click();
+  await btn(page, 'この最終評価で保存').click();
+  await page.getByText('根拠のメモを書いてください').waitFor();
+  await page.fill('#dcReason', '単元末の作品で確かめたため');
+  await btn(page, 'この最終評価で保存').click();
   await idle(page);
-  await page.getByText('B で確定しました').waitFor();
+  await page.getByText('最終評価を ' + other + ' にしました').waitFor();
 
   // Excel出力(観点別・単元ごと)
   await page.getByRole('button', { name: /Excel出力/ }).click();
@@ -254,7 +262,7 @@ test('これまでのデータ(元の版)で、すべての画面がエラーな
   await page.goto(URL);   // 同じタブの再読み込み → 合言葉を聞かずに開く
   await page.locator('.navgrid').waitFor();
   await page.locator('.navbtn', { hasText: '成績一覧' }).click();
-  await btn(page, '観点別').click();
+  await btn(page, '観点別評価').click();
   await page.getByRole('button', { name: /全員印刷/ }).click();
   await page.getByText('個人シート 一括印刷').waitFor();
   await page.getByRole('button', { name: /人分を印刷/ }).click();
@@ -265,7 +273,7 @@ test('これまでのデータ(元の版)で、すべての画面がエラーな
 
   // 設定のタブ
   await page.locator('#gearBtn').click();
-  for (const t of ['名簿', '教科と基準', '評価のルール', 'データ', '合言葉']) {
+  for (const t of ['名簿', '教科', '評価のルール', 'データ', '合言葉']) {
     await page.locator('.seg button', { hasText: t }).click();
     await page.waitForTimeout(50);
   }
@@ -339,7 +347,7 @@ test('表も裏も同じ観点のテスト:面を足す・面を外すと確認�
   await line.getByRole('button', { name: /を編集/ }).click();
   await page.locator('button[aria-label="2枚目を外す"]').click();
   await btn(page, '保存').click();
-  await page.getByText('外す面の点が消えます').waitFor();
+  await page.getByText('外す面の記録が消えます').waitFor();
   await btn(page, '消して保存').click();
   await idle(page);
   const opp = world.active.getSheetByName('評価機会').dump().find(r => r[4] === '単元テスト' && r[6] === '1学期');
@@ -411,15 +419,14 @@ test('バックアップ → 読み込みが画面から行える', async () => 
   await page.getByText('合言葉を入力してください').waitFor();
   await typePin(page, '1234');
   await idle(page);
-  await btn(page, 'バックアップを作成').click();
+  await page.locator('#gearBtn').click();
+  await page.locator('.seg button', { hasText: 'データ' }).click();
+  await btn(page, 'バックアップを作成する').click();
   await idle(page);
   await page.getByText('バックアップができました').waitFor();
   await btn(page, '閉じる').click();
-  // バックアップの案内(はじめにやること)は消える
-  assert.equal(await page.getByText('はじめにやること').count(), 0);
-  const bk = Object.values(world.books).find(b => /バックアップ/.test(b.name));
-  await page.locator('#gearBtn').click();
-  await page.locator('.seg button', { hasText: 'データ' }).click();
+  const bk = Object.values(world.books).find(b => /バックアップ_[\d-]+_\d{4}$/.test(b.name));
+  assert.ok(bk, '自分で作ったバックアップ');
   await page.fill('#rsUrl', bk.getUrl());
   await btn(page, 'このバックアップを読み込む').click();
   await btn(page, '読み込む').click();
@@ -450,7 +457,7 @@ for (const seed of SEEDS) {
       // 危ない操作(すべて消す・名簿の削除など)も含めて押すが、確認の小窓では半分は「キャンセル」
       const handles = await page.$$('#dlgwrap[style*="flex"] button, #modalwrap[style*="flex"] button, #modalwrap[style*="flex"] .numtile');
       let pool = handles;
-      if (!pool.length) pool = await page.$$('#app button:not([disabled]), #app .oppline, #app .cell, #app .jump, #app .numtile, #app .headcell, #app td.kancell, #hdr .brand, #gearBtn');
+      if (!pool.length) pool = await page.$$('#app button:not([disabled]), #app .oppline, #app .cell, #app .jump, #app .numtile, #app .headcell, #app td.kcell, #app .abcpad .stepbtn, #hdr .brand, #gearBtn');
       if (!pool.length) break;
       const el = pool[rnd(pool.length)];
       try { if (await el.isVisible()) await el.click({ timeout: 1500 }); } catch (e) {}
@@ -474,6 +481,117 @@ test('GAS の外(GitHub など)で開くと、使いかたの案内が出る', a
     body: '<!doctype html><html><head><meta charset="utf-8"></head><body>' + HTML + '</body></html>' }));
   await page.goto(URL);
   await page.getByText('Apps Script に貼り付けて使います').waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* ------------------------------------------------------------------ */
+test('日々の記録:A・B・C で付け、重み・判断基準を使い、観点別評価に平均と仮の評価が出る', async () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  const { page, errors, ctx } = await openApp(world);
+  await page.getByText('合言葉を入力してください').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  await page.locator('.chip', { hasText: '算数' }).click();
+  // 前の版の見取り(青山90・井上70・上田100・江口40点、算数は A85%/B55%)は A・B・A・C に直っている。
+  // 大野りくは算数を受けないので出ず、加藤みおは除外のまま
+  const note = page.locator('.unitbox').filter({ hasText: 'たし算' }).locator('.oppline', { hasText: 'ノート' });
+  await note.click();
+  await page.locator('#padCol .abcpad').waitFor();
+  const cells = await page.$$eval('.entrytbl td.cell', tds => tds.map(td => td.textContent.trim()));
+  assert.deepEqual(cells.slice(0, 5), ['A', 'B', 'A', 'C', '除外']);
+  // 新しく日々の記録を作る(判断基準・重み2・種類)
+  await page.evaluate(() => go('home'));
+  await page.locator('.unitbox').filter({ hasText: 'ひき算' }).getByRole('button', { name: /日々の記録を追加/ }).click();
+  await page.locator('#ofType button', { hasText: '日々の記録' }).click();
+  await page.fill('#ofName', 'ワークシート');
+  await page.selectOption('#ofKind', 'ワークシート');
+  await page.fill('#ofWeight', '2');
+  await page.selectOption('select[aria-label="1枚目の観点"]', '思');
+  await page.fill('input[aria-label="1枚目の判断基準"]', 'Bは、理由を1つ書けていればよい');
+  await btn(page, '追加').click();
+  await idle(page);
+  const ws = page.locator('.unitbox').filter({ hasText: 'ひき算' }).locator('.oppline', { hasText: 'ワークシート' });
+  await ws.click();
+  await page.locator('.critbox', { hasText: 'Bは、理由を1つ書けていればよい' }).waitFor();
+  await shot(page, '40-daily-entry');
+  // ボタンで A、キーボードで b → Enter、3 → Enter
+  await page.locator('#padCol .abcpad .stepbtn.A').click();
+  await page.keyboard.type('b'); await page.keyboard.press('Enter');
+  await page.keyboard.type('3'); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('.cell.on').dataset.cell === '3_0');
+  // 2番の子だけ重み3
+  await page.locator('[data-cell="1_0"]').click();
+  await page.locator('.wrow .nbtn', { hasText: '×3' }).click();
+  await saved(page);
+  const opp = world.active.getSheetByName('評価機会').dump().find(r => r[4] === 'ワークシート');
+  assert.deepEqual([opp[5], opp[10], opp[11], JSON.parse(opp[8])[0].max], ['見取り', '2', 'ワークシート', 3]);
+  const rows = recRows(world).filter(r => r[2] === opp[0]);
+  assert.deepEqual(rows.map(r => r[5]).sort(), ['2', '3', '3']);
+  assert.equal(rows.find(r => r[5] === '2')[11], '3');
+  // 観点別評価:件数・平均・仮の評価が出て、要見直しには色が付く
+  await page.evaluate(() => { LV.tab = 'kanten'; LV.show = 'eval'; go('list'); });
+  await page.locator('td.kcell .kc1').first().waitFor();
+  await shot(page, '41-kanten-eval');
+  const cell = await page.evaluate(() => {
+    const st = S.b.students.find(x => x['名前'] === '井上さくら');
+    const sj = S.b.subjects.find(x => x['教科名'] === '算数');
+    const x = calcStu(st['児童ID'], sj['教科ID'], '年間')['思'];
+    return { avg: x.avg, n: x.n, grade: x.grade };
+  });
+  // 井上さくら 算数・思:テスト(1学期 45/50=90%→3) + ワークシート B(2)×重み3 → (3×2 + 2×3)÷5 = 2.4 → B(境目)
+  assert.equal(cell.n, 2); assert.ok(Math.abs(cell.avg - 2.4) < 1e-9); assert.equal(cell.grade, 'B');
+  assert.ok(await page.locator('td.kcell.rev').count() >= 1);
+  // マスを押すと内訳(日々の記録・テスト・平均・仮の評価)
+  await page.locator('tr', { hasText: '井上さくら' }).locator('td.kcell.rev').first().click();
+  await page.getByText('の評価の内訳です').waitFor();
+  await page.locator('#modalwrap .decsum', { hasText: '2.40' }).waitFor();
+  await shot(page, '43-decide', true);
+  await btn(page, '閉じる').click();
+  await btn(page, '要見直し').click();
+  await page.locator('.oppline', { hasText: '井上さくら' }).first().waitFor();
+  await page.evaluate(() => go('person', S.b.students.find(x => x['名前'] === '井上さくら')['児童ID']));
+  await btn(page, 'すべて開く').click();
+  await shot(page, '44-person');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => go('entry', S.b.opps.find(o => o['機会名'] === 'ワークシート')['機会ID']));
+  await page.locator('#padCol .abcpad').waitFor();
+  await noHScroll(page);
+  await shot(page, '45-sp-daily', true);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* ------------------------------------------------------------------ */
+test('評価のルール:方式2に切りかえて保存すると、すべての画面に反映される。おかしな値は保存しない', async () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  const { page, errors, ctx } = await openApp(world);
+  await page.getByText('合言葉を入力してください').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  await page.evaluate(() => go('settings', 'rule'));
+  await page.getByText('1. 集計のしかた').waitFor();
+  await shot(page, '42-rule');
+  await page.fill('#rGradeA', '1.2');
+  await btn(page, '保存').click();
+  await page.getByText(/判定は「Aの基準 > Bの基準」/).waitFor();
+  await page.fill('#rGradeA', '2.5');
+  await page.locator('input[name="rMethod"][value="split"]').check();
+  await page.locator('#rRuleOn').check();
+  await btn(page, '保存').click();
+  await idle(page);
+  await page.getByText('評価のルールを保存しました').waitFor();
+  const saved = JSON.parse(world.active.getSheetByName('設定').dump().find(r => r[1] === '評価ルール')[2]);
+  assert.equal(saved.method, 'split'); assert.equal(saved.ruleOn, true);
+  await page.evaluate(() => { LV.tab = 'kanten'; go('list'); });
+  await page.getByText('方式2(分けて合成) ・ テスト基準ルールON').waitFor();
+  await page.evaluate(() => go('settings', 'rule'));
+  await btn(page, 'はじめの値に戻す').click();
+  await btn(page, 'OK').click();
+  await idle(page);
+  assert.equal(await page.evaluate(() => rulesNow().method), 'mix');
   assert.deepEqual(errors, []);
   await ctx.close();
 });
