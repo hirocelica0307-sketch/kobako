@@ -402,6 +402,121 @@ const IC_SVG = {
 };
 /* ICONS-END */
 
+/* CALC-BEGIN : 観点別評価の計算。画面のことは何も知らない部品なので、tests/calc.test.js からもそのまま動かせる */
+const HyokaCalc = (function(){
+  // 設定の初期値。設定画面で変えた値は「評価ルール」(設定シート)に入り、ここに重ねて使う
+  const DEFAULT_RULES = {
+    method: 'mix',          // mix=方式1(テストと日々の記録をまとめて重みつき平均) / split=方式2(分けて出して比率で合成)
+    testWeight: 2,          // 方式1でのテストの重み(テストごとに変えていなければこれを使う)
+    ratioDaily: 1,          // 方式2の比率 日々の記録 : テスト
+    ratioTest: 1,
+    convA: 90,              // テストの得点率 → 3・2・1。90%以上=3
+    convB: 50,              //                          50%以上=2、それ未満=1
+    gradeA: 2.5,            // 平均 → A・B・C。2.5以上=A
+    gradeB: 1.5,            //                1.5以上=B、それ未満=C
+    band: 0.1,              // 境目の幅。2.4〜2.6、1.4〜1.6 は「要見直し」
+    ruleOn: false,          // テスト基準ルール(知識・技能)
+    rulePct: 90,            //   テストの知技の得点率がこれ未満なら、最大B
+    ruleNearPct: 85,        //   これ以上 rulePct 未満で…
+    ruleHighDaily: 2.8,     //   …日々の平均がこれ以上なら「要見直し」
+    ruleLowDaily: 1.5       //   テストが rulePct 以上なのに日々の平均がこれ未満でも「要見直し」
+  };
+  // 小数の誤差(13÷5 など)で境目をまたがないよう、比べる前に小数3けたにそろえる
+  function r3(v){ return v==null ? null : Math.round(v*1000)/1000; }
+  function rules(saved){
+    const r = Object.assign({}, DEFAULT_RULES);
+    if (saved && typeof saved === 'object') Object.keys(DEFAULT_RULES).forEach(k=>{
+      const v = saved[k];
+      if (v==null || v==='') return;
+      const d = DEFAULT_RULES[k];
+      if (typeof d === 'number'){ const n = Number(v); if (isFinite(n)) r[k] = n; }
+      else if (typeof d === 'boolean') r[k] = v===true || v===1 || v==='1' || v==='true';
+      else if (k==='method') r[k] = v==='split' ? 'split' : 'mix';
+    });
+    return r;
+  }
+  // テスト1回の、ある観点の得点率(%) → 3・2・1
+  function testValue(pct, R){
+    if (pct==null || isNaN(pct)) return null;
+    const p = r3(pct);
+    return p >= R.convA ? 3 : p >= R.convB ? 2 : 1;
+  }
+  // 「A」「b」「３」などを 3・2・1 に。読めないものは null(空欄あつかい)
+  function valueOf(x){
+    const s = String(x==null?'':x).trim().toUpperCase()
+      .replace(/[Ａ-Ｃ]/g, c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+      .replace(/[１-３]/g, c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+    return ({A:3, B:2, C:1, '3':3, '2':2, '1':1})[s] || null;
+  }
+  function letterOf(v){ return ({3:'A', 2:'B', 1:'C'})[v] || ''; }
+  // これまでの見取りの点(0〜満点)を 3・2・1 に直す。境はその教科の A閾値・B閾値(%)
+  function fromOldScore(raw, max, a, b){
+    const n = Number(raw), m = Number(max);
+    if (String(raw).trim()==='' || !isFinite(n) || !(m>0)) return null;
+    const p = r3(n/m*100);
+    return p >= a ? 3 : p >= b ? 2 : 1;
+  }
+  // 重みつき平均。v が null(空欄・未提出・欠席・未評価)のものは数えない
+  function weightedAvg(items){
+    let s = 0, ws = 0;
+    items.forEach(x=>{ if (x && x.v!=null && x.w>0){ s += x.v*x.w; ws += x.w; } });
+    return ws ? s/ws : null;
+  }
+  function gradeOf(avg, R){
+    if (avg==null) return null;
+    const a = r3(avg);
+    return a >= R.gradeA ? 'A' : a >= R.gradeB ? 'B' : 'C';
+  }
+  function nearEdge(avg, R){
+    const a = r3(avg), d = R.band + 1e-9;
+    return Math.abs(a - R.gradeA) <= d || Math.abs(a - R.gradeB) <= d;
+  }
+  /* 1人・1教科・1観点・1学期ぶんの評価
+   * inp = { kan:'知'|'思'|'主',
+   *         daily:[{v:3|2|1|null, w:重み}],                // 日々の記録
+   *         tests:[{v:3|2|1|null, w:重み, raw:点, max:満点}] } // テスト1回ぶん(この観点の面の合計と、その換算値)
+   * 主体的に学習に取り組む態度は、テストを使わず日々の記録だけで出す */
+  function evaluate(inp, R){
+    R = R || rules();
+    const kan = inp.kan;
+    const daily = (inp.daily||[]).filter(x=>x && x.v!=null);
+    const tests = kan==='主' ? [] : (inp.tests||[]).filter(x=>x && x.v!=null);
+    const dItems = daily.map(x=>({v:x.v, w: x.w==null ? 1 : Number(x.w)}));
+    const dailyAvg = weightedAvg(dItems);
+    const testAvg = tests.length ? tests.reduce((a,x)=>a+x.v, 0)/tests.length : null;
+    let raw = 0, max = 0;
+    tests.forEach(t=>{ if (t.max>0){ raw += Number(t.raw)||0; max += Number(t.max); } });
+    const testPct = max ? raw/max*100 : null;
+    let avg;
+    if (R.method === 'split'){
+      const sw = R.ratioDaily + R.ratioTest;
+      if (dailyAvg!=null && testAvg!=null) avg = sw>0 ? (dailyAvg*R.ratioDaily + testAvg*R.ratioTest)/sw : null;
+      else avg = dailyAvg!=null ? dailyAvg : testAvg;
+    } else {
+      avg = weightedAvg(dItems.concat(tests.map(x=>({v:x.v, w: x.w==null ? R.testWeight : Number(x.w)}))));
+    }
+    const out = { n: daily.length + tests.length, nDaily: daily.length, nTest: tests.length,
+                  dailyAvg, testAvg, testPct, avg, grade: gradeOf(avg, R), capped:false, review:false, reasons:[] };
+    if (avg!=null && nearEdge(avg, R)){ out.review = true; out.reasons.push('平均が境目に近い'); }
+    if (R.ruleOn && kan==='知' && testPct!=null){
+      const p = r3(testPct), d = dailyAvg==null ? null : r3(dailyAvg);
+      if (p < R.rulePct && out.grade==='A'){
+        out.grade = 'B'; out.capped = true;
+        out.reasons.push('テストの知技が' + R.rulePct + '%未満のため最大B');
+      }
+      if (d!=null && p >= R.ruleNearPct && p < R.rulePct && d >= R.ruleHighDaily){
+        out.review = true; out.reasons.push('テストは' + R.rulePct + '%にわずかに届かないが、日々の記録が高い');
+      }
+      if (d!=null && p >= R.rulePct && d < R.ruleLowDaily){
+        out.review = true; out.reasons.push('テストは' + R.rulePct + '%以上だが、日々の記録が低い');
+      }
+    }
+    return out;
+  }
+  return { DEFAULT_RULES, rules, testValue, valueOf, letterOf, fromOldScore, weightedAvg, gradeOf, nearEdge, evaluate };
+})();
+/* CALC-END */
+
 /* ================= 用語 ================= */
 const KAN_ORDER = ['知','思','主'];
 const KAN_FULL  = {'知':'知識・技能','思':'思考・判断・表現','主':'主体的に学習に取り組む態度'};
