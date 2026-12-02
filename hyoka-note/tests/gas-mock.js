@@ -267,7 +267,22 @@ function createWorld(opt) {
     }
   };
 
+  // 外への通信。テストで fetchHandler を差しかえて、送った中身を確かめる
+  const fetches = [];
+  const net = { handler: null };
+  const UrlFetchApp = {
+    fetch(url, params) {
+      hit('fetch');
+      fetches.push({ url, params });
+      const r = net.handler ? net.handler(url, params) : { code: 500, body: '{}' };
+      return { getResponseCode() { return r.code; }, getContentText() { return r.body; } };
+    }
+  };
+  const logs = [];
+  const Logger = { log(x) { logs.push(String(x)); } };
+
   return { SpreadsheetApp, PropertiesService, CacheService, LockService, Session, Utilities, HtmlService,
+           UrlFetchApp, Logger, fetches, net, logs,
            active, books, props, cache, clock, users, stats, lockState,
            resetStats() { stats.calls = 0; stats.byName = {}; } };
 }
@@ -279,6 +294,7 @@ function loadServer(world, codePath) {
     SpreadsheetApp: world.SpreadsheetApp, PropertiesService: world.PropertiesService,
     CacheService: world.CacheService, LockService: world.LockService, Session: world.Session,
     Utilities: world.Utilities, HtmlService: world.HtmlService, console,
+    UrlFetchApp: world.UrlFetchApp, Logger: world.Logger,
     Date: makeDate(world.clock)
   });
   vm.runInContext(code, ctx, { filename: codePath });

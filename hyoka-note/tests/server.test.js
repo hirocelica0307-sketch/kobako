@@ -439,3 +439,15 @@ test('知らないアクションはエラーで返す(落ちない)', () => {
   assert.match(r.error, /不明なアクション/);
   assert.equal(JSON.parse(srv.api('{こわれたJSON')).ok, false);
 });
+
+/* ---------------- AI への依頼文 ---------------- */
+test('AI:サーバーは外部に何も送らない(依頼文は画面で作ってコピーするだけ)', () => {
+  const src = require('fs').readFileSync(CODE, 'utf8');
+  assert.ok(!/UrlFetchApp/.test(src), 'Code.gs に外部への通信がある');
+  const { world, srv, tk } = ready();
+  world.props['ANTHROPIC_API_KEY'] = 'sk';
+  const r = srv.call('aiSummary', { text: 'テスト' }, tk);
+  assert.equal(r.ok, false); assert.match(r.error, /不明なアクション/);
+  assert.equal(world.fetches.length, 0);
+  assert.equal(ok(srv.call('bundle', {}, tk)).ai, undefined);
+});

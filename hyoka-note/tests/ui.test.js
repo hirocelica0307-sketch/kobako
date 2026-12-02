@@ -120,6 +120,9 @@ test('はじめて使う:合言葉 → クラス → 名簿 → 単元とテス�
   await page.locator('.oppline').filter({ hasText: '単元テスト' }).click();
   await page.locator('#padCol .padname').waitFor();
   await shot(page, '04-entry');
+  // はじめは「横に進む(1人ずつ)」。ここでは縦に切りかえて、全員の思判表を先に入れる
+  assert.match(await btn(page, '横に進む(1人ずつ)').getAttribute('class'), /on/);
+  await btn(page, '縦に進む').click();
   // パッドの 50 を押す → 1番の思判表に入り、次の子へ
   await page.locator('#padCol .numgrid .nbtn', { hasText: /^50$/ }).click();
   await page.waitForFunction(() => document.querySelector('.cell.on').dataset.cell === '1_0');
@@ -150,7 +153,7 @@ test('はじめて使う:合言葉 → クラス → 名簿 → 単元とテス�
   assert.equal(rows.length, 3);
 
   // 横に進む・1人ずつ入力
-  await btn(page, '横に進む').click();
+  await btn(page, '横に進む(1人ずつ)').click();
   await btn(page, '答案の順に1人ずつ').click();
   await page.locator('.numtile').first().click();
   await page.locator('#padCol .numgrid .nbtn', { hasText: /^40$/ }).click();
@@ -592,6 +595,180 @@ test('評価のルール:方式2に切りかえて保存すると、すべての
   await btn(page, 'OK').click();
   await idle(page);
   assert.equal(await page.evaluate(() => rulesNow().method), 'mix');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* ------------------------------------------------------------------ */
+test('教材のテストから入れる:3学期の国語・算数のテストと主体の補助簿の列が、配点どおりに入る', async () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  const { page, errors, ctx } = await openApp(world);
+  await page.getByText('合言葉を入力してください').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  await page.getByText('3学期のテスト').waitFor();
+  await btn(page, '入れる内容を見る').click();
+  await page.getByText('教材のテストから入れる').first().waitFor();
+  // はじめは3学期のものだけにチェック(国語6・算数6)
+  assert.equal(await page.locator('.catrow input:checked').count(), 12);
+  await shot(page, '50-catalog', true);
+  await btn(page, '入れる').click();
+  await idle(page);
+  await page.getByText('12単元を入れました').waitFor();
+  assert.equal(await page.getByText('3学期のテスト').count(), 0);   // 案内は消える
+  const opps = world.active.getSheetByName('評価機会').dump().slice(1);
+  const units = world.active.getSheetByName('単元').dump().slice(1);
+  const subj = n => world.active.getSheetByName('教科').dump().find(r => r[2] === n)[0];
+  const unitId = (s, n) => units.find(u => u[2] === subj(s) && u[3] === n)[0];
+  const test = (s, n) => JSON.parse(opps.find(o => o[3] === unitId(s, n) && o[5] === 'テスト')[8]);
+  const sum = (s, k, kimatsu) => ['国語', '算数'].indexOf(s) < 0 ? 0 :
+    units.filter(u => u[2] === subj(s) && u[4] === '3学期').reduce((a, u) => {
+      const o = opps.find(x => x[3] === u[0] && x[5] === 'テスト'); if (!o) return a;
+      if (!kimatsu && /まとめテスト/.test(o[4])) return a;
+      return a + JSON.parse(o[8]).filter(f => f.k === k).reduce((b, f) => b + f.max, 0);
+    }, 0);
+  // 国語:3学期制 期末あり 知技500・思判表500 / 期末なし 400・400(テストの構成表と同じ)
+  assert.deepEqual([sum('国語', '知', true), sum('国語', '思', true), sum('国語', '知', false), sum('国語', '思', false)], [500, 500, 400, 400]);
+  assert.deepEqual(test('国語', 'あなのやくわり'), [{ k: '思', max: 100, label: '表' }, { k: '知', max: 100, label: '裏' }]);
+  assert.deepEqual(test('算数', 'はこの形').map(f => f.k + f.max), ['知50', '思50']);
+  assert.deepEqual(test('算数', '分数').map(f => f.k + f.max), ['知50']);
+  // 主体の補助簿の列
+  const shutai = (s, n) => opps.find(o => o[3] === unitId(s, n) && o[5] === '見取り');
+  const s1 = JSON.parse(shutai('算数', 'かけ算のきまり')[8]);
+  assert.deepEqual(s1.map(f => f.label), ['学習意欲', '粘り強さ', '協働', '自己調整', '活用', 'テストコラム']);
+  assert.deepEqual(s1.map(f => f.id || f.k), ['主', '主2', '主3', '主4', '主5', '主6']);
+  assert.match(JSON.parse(shutai('国語', 'お手紙')[8])[0].crit, /場面の様子に着目して、登場人物の行動や思いを想像しようとしている/);
+  assert.equal(shutai('国語', '二年の漢字のまとめ'), undefined);
+  // もう一度開くと「入れてあります」で、重ねて入らない
+  await page.locator('.unitbox').first().waitFor();
+  await btn(page, '教材のテストから入れる').click();
+  assert.equal(await page.locator('.catrow input:checked').count(), 0);
+  assert.ok(await page.getByText('入れてあります').count() >= 12);
+  await btn(page, 'キャンセル').click();
+  // 算数の主体(補助簿)に入力:6列のうち付けたものだけで平均
+  await page.locator('.chip', { hasText: '算数' }).click();
+  await page.locator('.unitbox').filter({ hasText: 'かけ算のきまり' }).locator('.oppline', { hasText: '主体(補助簿)' }).click();
+  await page.locator('th', { hasText: '粘り強さ' }).waitFor();
+  await page.locator('.critbox', { hasText: '自分の考えを持ち' }).waitFor();
+  await shot(page, '51-shutai-entry');
+  await btn(page, '横に進む(1人ずつ)').click();
+  await page.locator('#padCol .abcpad .stepbtn.A').click();   // 学習意欲 A
+  await page.locator('#padCol .abcpad .stepbtn.B').click();   // 粘り強さ B
+  await saved(page);
+  const x = await page.evaluate(() => {
+    const st = allStudents()[0], sj = S.b.subjects.find(s => s['教科名'] === '算数');
+    return calcStu(st['児童ID'], sj['教科ID'], '3学期')['主'];
+  });
+  assert.equal(x.nDaily, 2); assert.ok(Math.abs(x.avg - 2.5) < 1e-9);
+  // 補助簿の文言を、判断基準に選んで入れられる
+  await page.evaluate(() => go('home'));
+  await page.locator('.unitbox').filter({ hasText: 'かけ算のきまり' }).getByRole('button', { name: /日々の記録を追加/ }).click();
+  await page.locator('#ofType button', { hasText: '日々の記録' }).click();
+  await page.fill('#ofName', 'ノート');
+  await page.selectOption('select[aria-label="1枚目に補助簿の文言を入れる"]', '算数|1');
+  assert.equal(await page.inputValue('input[aria-label="1枚目の判断基準"]'), '課題に対し、粘り強く取り組んでいたか。');
+  await btn(page, 'キャンセル').click();
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* ------------------------------------------------------------------ */
+test('転入生:来る前のテストを対象外にでき、入力は1人ずつ横に進み、除外のマスは飛ばす', async () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  const { page, errors, ctx } = await openApp(world);
+  await page.getByText('合言葉を入力してください').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  await page.evaluate(() => go('settings', 'roster'));
+  await page.fill('#bulkRoster', '新井ひなた');
+  await btn(page, 'まとめて追加').click();
+  await page.getByText('途中から来た子ですか?').waitFor();
+  await btn(page, '対象外を選ぶ').click();
+  await page.getByText('途中から来た子:新井ひなたさん').waitFor();
+  await shot(page, '60-transfer', true);
+  const info = await page.evaluate(() => {
+    const st = S.b.students.find(s => s['名前'] === '新井ひなた');
+    const done = S.b.opps.filter(o => takes(st['児童ID'], o['教科ID']) && shownSubjects().some(s => s['教科ID'] === o['教科ID']) && faces(o).length && oppDone(o, st['児童ID']));
+    return { id: st['児童ID'], done: done.map(o => o['機会ID']) };
+  });
+  assert.ok(info.done.length >= 2);
+  assert.equal(await page.locator('#trList input:checked').count(), info.done.length);
+  await btn(page, 'これで決める').click();
+  await page.getByText(info.done.length + '件を対象外にしました').waitFor();
+  await saved(page);
+  const exc = recRows(world).filter(r => r[3] === info.id);
+  assert.ok(exc.length >= info.done.length);
+  assert.ok(exc.every(r => r[8] === '除' && r[5] === ''));
+  // 名簿のボタンに件数が出る
+  await page.locator('button', { hasText: '(' + info.done.length + '件 対象外)' }).waitFor();
+  // 入力画面:新井さんのマスは「除外」。進み具合の分母にも入らない
+  const opp = await page.evaluate(id => {
+    const o = S.b.opps.find(x => x['機会ID'] === id && x['種別'] === 'テスト' && faces(x).length >= 2) || S.b.opps.find(x => x['機会ID'] === id);
+    return o['機会ID'];
+  }, info.done.find(id => true));
+  await page.evaluate(id => go('entry', id), opp);
+  await page.locator('#padCol .padname').waitFor();
+  const st = await page.evaluate(() => { const o = curOpp(); const sts = rosterOf(o['教科ID']); return { n: sts.length, f: faces(o).length, last: sts.length - 1, prog: oppProgress(o) }; });
+  assert.ok(st.prog.exc >= st.f);
+  const lastCells = await page.$$eval(`.entrytbl tr:last-child td.cell`, tds => tds.map(t => t.textContent.trim()));
+  assert.ok(lastCells.every(t => t === '除外'));
+  // 横に進む:1人の全部の面 → 次の子。最後の子(除外)は飛ばす
+  await page.locator(`[data-cell="${st.last - 1}_${st.f - 1}"]`).click();
+  await page.evaluate(() => putVal(curOpp()['種別'] === 'テスト' ? 0 : 'B'));
+  await page.getByText('最後のマスです').waitFor();
+  assert.equal(await page.evaluate(() => document.querySelector('.cell.on').dataset.cell), `${st.last - 1}_${st.f - 1}`);
+  await page.locator('[data-cell="0_0"]').click();
+  if (st.f > 1) {
+    await page.evaluate(() => putVal(curOpp()['種別'] === 'テスト' ? 1 : 'A'));
+    assert.equal(await page.evaluate(() => document.querySelector('.cell.on').dataset.cell), '0_1');
+  }
+  // チェックを外すと対象にもどる
+  await page.evaluate(id => go('settings', 'roster'), null);
+  await page.locator('button', { hasText: '途中から' }).last().click();
+  await btn(page, 'すべて外す').click();
+  await btn(page, 'これで決める').click();
+  await page.getByText(info.done.length + '件を対象にもどしました').waitFor();
+  await saved(page);
+  assert.equal(recRows(world).filter(r => r[3] === info.id).length, 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* ------------------------------------------------------------------ */
+test('AIへの依頼文:名前・番号・クラス名を入れずに作ってコピーでき、AIには送らない', async () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  const names = world.active.getSheetByName('名簿').dump().slice(1).map(r => r[3]).filter(x => x);
+  const clsName = world.active.getSheetByName('クラス').dump()[1][1];
+  const { page, errors, ctx } = await openApp(world);
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: URL });
+  await page.getByText('合言葉を入力してください').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  const stuId = await page.evaluate(() => allStudents()[0]['児童ID']);
+  // メモに名前を書いておく(「メモも入れる」を選んだときだけ、伏せて入る)
+  await page.evaluate(([id, n]) => { S.sho[id + '|年間'] = n + 'さんと協力して発表した'; }, [stuId, names[1]]);
+  await page.evaluate(id => go('person', id), stuId);
+  await btn(page, 'AIへの依頼文を作る').click();
+  await page.getByText('このアプリからAIには送りません。', { exact: false }).first().waitFor();
+  let sent = await page.inputValue('#aiSend');
+  assert.match(sent, /【記録】小学生1人/);
+  assert.match(sent, /■ 算数/);
+  assert.match(sent, /成果\(よくできていること\)/);
+  assert.ok(!sent.includes('先生のメモ'));
+  for (const n of names.concat([clsName])) assert.ok(!sent.includes(n), '依頼文に ' + n + ' が入っている');
+  await page.check('#aiMemo');
+  sent = await page.inputValue('#aiSend');
+  assert.match(sent, /〇〇さんと協力して発表した/);
+  for (const n of names.concat([clsName])) assert.ok(!sent.includes(n), '依頼文に ' + n + ' が入っている');
+  await shot(page, '61-ai', true);
+  await btn(page, '依頼文をコピー').click();
+  await page.getByText('コピーしました', { exact: false }).first().waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), sent);
+  assert.equal(await btn(page, 'AIに書いてもらう').count(), 0);
+  assert.equal(world.fetches.length, 0);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
