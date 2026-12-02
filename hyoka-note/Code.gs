@@ -1,15 +1,18 @@
 const APP_NAME  = '評価ノート';
-const SETUP_KEY = 'hyokanote_setup_v3';   // 構成を変えたらここを上げる(上げると、次に開いたとき移行が1回走る)
+const SETUP_KEY = 'hyokanote_setup_v4';   // 構成を変えたらここを上げる(上げると、次に開いたとき移行が1回走る)
 
 const SHEET_DEFS = {
   'クラス':   ['クラスID','クラス名','年度','学期制','作成日'],
   '名簿':     ['児童ID','クラスID','出席番号','名前'],
   '教科':     ['教科ID','クラスID','教科名','表示順','A閾値','B閾値','有効'],
   '単元':     ['単元ID','クラスID','教科ID','単元名','学期','表示順'],
-  '評価機会': ['機会ID','クラスID','教科ID','単元ID','機会名','種別','学期','日付','観点構成','表示順'],
-  '記録':     ['キー','クラスID','機会ID','児童ID','観点','素点','メモ','更新日時','状態','満点','記録者'],
+  // 種別は「テスト」か「見取り」(画面では「日々の記録」)。重みが空なら初期値(日々の記録は1、テストは設定の値)
+  '評価機会': ['機会ID','クラスID','教科ID','単元ID','機会名','種別','学期','日付','観点構成','表示順','重み','記録の種類'],
+  // 日々の記録の素点は 3・2・1(A・B・C)。重みが空なら、その課題の重み。元の素点は 3・2・1 に直す前の点(例 95/100)
+  '記録':     ['キー','クラスID','機会ID','児童ID','観点','素点','メモ','更新日時','状態','満点','記録者','重み','元の素点'],
   '設定':     ['クラスID','キー','値'],
-  '確定評価': ['キー','クラスID','児童ID','教科ID','観点','学期','評価','理由','更新日時','自動値'],
+  // 最終評価を手で決めた記録。平均・仮評価は、決めたときの計算の結果(自動値は前の版の%)
+  '確定評価': ['キー','クラスID','児童ID','教科ID','観点','学期','評価','理由','更新日時','自動値','平均','仮評価'],
   '所見':     ['キー','クラスID','児童ID','学期','本文','更新日時'],
   // その教科を一緒に学習しない児童(支援学級など)。ここに入っている組み合わせは全画面から外す
   '履修除外': ['キー','クラスID','児童ID','教科ID','更新日時']
@@ -294,6 +297,11 @@ function ensureSetup_() {
   try {
     if (props.getProperty(SETUP_KEY) === '1') return;   // 待っている間に他が終えた場合
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    // これまでのデータがあれば、形を変える前にまるごと控える。控えられなければ移行しない
+    if (sh_('クラス') && theClass_()) {
+      try { createBackup_('移行前'); }
+      catch (e) { throw new Error('新しい版に切りかえる前のバックアップを作れなかったので、切りかえを止めました。もう一度開いてください(' + (e && e.message ? e.message : e) + ')'); }
+    }
     Object.keys(SHEET_DEFS).forEach(function(name) {
       const head = SHEET_DEFS[name];
       let sh = ss.getSheetByName(name);
@@ -403,10 +411,63 @@ function migrate_() {
     deleteWhereFn_('設定', function(row) { return String(row[1]) === '教科対象外'; });
   }
 
-  // 5) 間違えた回数の古い置き場所(全員で1つ)を片づける
+  // 5) 見取り(日々の記録)の点を 3・2・1 に直す。境はその教科の A閾値・B閾値(%)。元の点は「元の素点」に残す
+  migrateDaily_();
+
+  // 6) 間違えた回数の古い置き場所(全員で1つ)を片づける
   const pr = PropertiesService.getScriptProperties();
   pr.deleteProperty('auth_fail');
   pr.deleteProperty('auth_until');
+}
+
+// これまでの見取りの点(0〜満点)を 3・2・1 に。境は教科の A閾値・B閾値(%)
+function fromOldScore_(raw, max, a, b) {
+  const n = Number(raw), m = Number(max);
+  if (String(raw).trim() === '' || !isFinite(n) || !(m > 0)) return null;
+  const p = Math.round(n / m * 100 * 1000) / 1000;
+  return p >= a ? 3 : p >= b ? 2 : 1;
+}
+// 面がぜんぶ満点3になっている見取りは、もう直してあるので何もしない(何度走っても同じ結果)
+function migrateDaily_() {
+  const bnd = {};
+  rows_('教科').forEach(function(s) {
+    const a = parseFloat(s['A閾値']), b = parseFloat(s['B閾値']);
+    bnd[s['教科ID']] = { a: isFinite(a) ? a : 90, b: isFinite(b) ? b : 60 };
+  });
+  const todo = {}, faceOf = {}, changeOpp = {};
+  rows_('評価機会').forEach(function(o) {
+    if (o['種別'] === 'テスト') return;
+    let fs = [];
+    try { fs = JSON.parse(o['観点構成']) || []; } catch (e) { return; }
+    if (!fs.length || fs.every(function(f) { return Number(f.max) === 3; })) return;
+    todo[o['機会ID']] = bnd[o['教科ID']] || { a: 90, b: 60 };
+    fs.forEach(function(f) { faceOf[o['機会ID'] + '|' + (f.id || f.k)] = f.max; f.max = 3; });
+    changeOpp[o['機会ID']] = { '観点構成': JSON.stringify(fs) };
+  });
+  if (!Object.keys(todo).length) return;
+  // 先に記録を直し、そのあとで面の満点を3にする(途中で止まっても、もう一度走れば続きから直る)
+  const sh = sh_('記録');
+  const last = sh.getLastRow();
+  if (last >= 2) {
+    const w = SHEET_DEFS['記録'].length;
+    const rng = sh.getRange(2, 1, last - 1, w);
+    const v = rng.getValues().map(function(r) { return r.map(cellStr_); });
+    let touched = false;
+    v.forEach(function(r) {
+      const bd = todo[r[2]];
+      if (!bd || r[0] === '' || r[12] !== '') return;        // 直す対象でない・もう直してある
+      const max = r[9] !== '' ? r[9] : String(faceOf[r[2] + '|' + r[4]] || '');
+      if (r[5] !== '') {
+        const val = fromOldScore_(r[5], max, bd.a, bd.b);
+        r[12] = r[5] + '/' + max;
+        r[5] = val == null ? '' : String(val);
+      }
+      r[9] = '3';
+      touched = true;
+    });
+    if (touched) rng.setNumberFormat('@').setValues(v);
+  }
+  updateMany_('評価機会', '機会ID', changeOpp);
 }
 
 /* ================= 行の読み書き ================= */
@@ -615,8 +676,8 @@ function getBundle_() {
     subjects:  rows_('教科'),
     units:     rows_('単元'),
     opps:      rows_('評価機会'),
-    // 記録はいちばん多いので、使う列だけを配列で送る [キー, 素点, メモ, 状態, 満点]
-    recs:      rows_('記録').map(function(r) { return [r['キー'], r['素点'], r['メモ'], r['状態'], r['満点']]; }),
+    // 記録はいちばん多いので、使う列だけを配列で送る [キー, 素点, メモ, 状態, 満点, 重み, 元の素点]
+    recs:      rows_('記録').map(function(r) { return [r['キー'], r['素点'], r['メモ'], r['状態'], r['満点'], r['重み'], r['元の素点']]; }),
     settings:  rows_('設定'),
     overrides: rows_('確定評価'),
     shoken:    rows_('所見'),
@@ -626,10 +687,9 @@ function getBundle_() {
 
 /* ================= クラス ================= */
 
+// 評価のルール(集計方式・換算・判定の境など)は「評価ルール」に入る。入っていない値は画面側の初期値を使う
 const DEFAULT_SETTINGS = {
-  // テストと見取りはそれぞれ100%で評価する。最終評価をどちらから引き継ぐかの既定
-  '既定評価': 'test',
-  '段階数値': '{"A":[100,95,90],"B":[80,70,60],"C":[55,50,45]}'
+  '評価ルール': '{}'
 };
 
 function setupClass_(p) {
@@ -827,7 +887,7 @@ function duplicateUnit_(p) {
       }));
     } catch (e) {}
     return [id_('評価機会'), o['クラスID'], o['教科ID'], nid, o['機会名'], o['種別'],
-            p.term != null ? p.term : o['学期'], p.date || '', kanten, String(i + 1)];
+            p.term != null ? p.term : o['学期'], p.date || '', kanten, String(i + 1), o['重み'], o['記録の種類']];
   }));
   return { unitId: nid };
 }
@@ -840,12 +900,19 @@ function createUnitsBulk_(p) {
     units.push([uid, c['クラスID'], p.subjectId, u.name, u.term || '', String(u.order || 99)]);
     (u.opps || []).forEach(function(o, i) {
       opps.push([id_('評価機会'), c['クラスID'], p.subjectId, uid, o.name, o.type,
-                 o.term || u.term || '', o.date || u.date || '', o.kanten, String(i + 1)]);
+                 o.term || u.term || '', o.date || u.date || '', o.kanten, String(i + 1),
+                 weightStr_(o.weight), o.kind || '']);
     });
   });
   appendRows_('単元', units);
   appendRows_('評価機会', opps);
   return { units: units.length, opps: opps.length };
+}
+
+// 重みは 0 より大きい数だけ。空・おかしな値は空(=初期値を使う)
+function weightStr_(w) {
+  const n = parseFloat(w);
+  return isFinite(n) && n > 0 && n <= 10 ? String(Math.round(n * 100) / 100) : '';
 }
 
 // 面のID。ふつうは観点(知・思・主)そのもの。同じ観点の面が2つ以上あるときだけ「知2」のような id を持つ
@@ -864,7 +931,8 @@ function saveOpp_(p) {
     const r = rows_('評価機会').filter(function(o) { return o['機会ID'] === p.id; })[0];
     if (!r) throw new Error('評価機会が見つかりません');
     updateRow_('評価機会', r._row, {
-      '機会名': p.name, '単元ID': p.unitId, '学期': p.term, '日付': p.date, '観点構成': p.kanten
+      '機会名': p.name, '単元ID': p.unitId, '学期': p.term, '日付': p.date, '観点構成': p.kanten,
+      '重み': weightStr_(p.weight), '記録の種類': p.kind || ''
     });
     syncRecords_(p.id, ids);
     return { id: p.id };
@@ -874,7 +942,7 @@ function saveOpp_(p) {
   append_('評価機会', {
     '機会ID': nid, 'クラスID': c['クラスID'], '教科ID': p.subjectId, '単元ID': p.unitId || '',
     '機会名': p.name, '種別': p.type, '学期': p.term, '日付': p.date || '',
-    '観点構成': p.kanten, '表示順': String(p.order || 99)
+    '観点構成': p.kanten, '表示順': String(p.order || 99), '重み': weightStr_(p.weight), '記録の種類': p.kind || ''
   });
   return { id: nid };
 }
@@ -907,7 +975,8 @@ function deleteOpp_(p) {
 
 /* ================= 記録(バッチ保存) ================= */
 
-// p.records = [{oppId, stuId, kan, raw, memo, state, max}]  kan は面のID(ふつうは観点)
+// p.records = [{oppId, stuId, kan, raw, memo, state, max, weight}]  kan は面のID(ふつうは観点)
+// weight はその子のその記録だけの重み(空なら課題の重み)。元の素点(移行で残した前の点)は書きかえない
 // raw も state も memo も空なら、その記録は消す
 function saveRecords_(p) {
   const c = needClass_();
@@ -934,9 +1003,10 @@ function saveRecords_(p) {
     if (raw === '' && state === '' && memo === '') { dead[key] = 1; return; }
     delete dead[key];
     const row = [key, c['クラスID'], String(rec.oppId), String(rec.stuId), String(rec.kan), raw, memo, stamp,
-                 state, String(rec.max == null ? '' : rec.max), who];
+                 state, String(rec.max == null ? '' : rec.max), who, weightStr_(rec.weight), ''];
     if (map[key] != null) {
       const i = map[key];
+      row[12] = cellStr_(v[i][12]);
       v[i] = row;
       if (i < lo) lo = i;
       if (i > hi) hi = i;
@@ -982,7 +1052,8 @@ function saveOverride_(p) {
   const vals = {
     'キー': key, 'クラスID': c['クラスID'], '児童ID': p.stuId, '教科ID': p.subjId,
     '観点': p.kan, '学期': p.term, '評価': p.grade, '理由': p.reason || '',
-    '更新日時': now_(), '自動値': p.autoValue == null ? '' : String(p.autoValue)
+    '更新日時': now_(), '自動値': '',
+    '平均': p.avg == null ? '' : String(p.avg), '仮評価': p.prov || ''
   };
   if (r) updateRow_('確定評価', r._row, vals);
   else append_('確定評価', vals);
@@ -1021,8 +1092,8 @@ function createExample_() {
     [id_('評価機会'), c['クラスID'], kokugo['教科ID'], uid, 'ワークテスト(記入例)', 'テスト', '1学期', '',
      JSON.stringify([{ k: '思', max: 100, label: 'スイミー', unit: uid },
                      { k: '知', max: 100, label: '漢字の広場', unit: uid2 }]), '1'],
-    [id_('評価機会'), c['クラスID'], kokugo['教科ID'], uid, 'ノートの見取り(記入例)', '見取り', '1学期', '',
-     JSON.stringify([{ k: '主', max: 100 }]), '2']
+    [id_('評価機会'), c['クラスID'], kokugo['教科ID'], uid, 'ノートのふりかえり(記入例)', '見取り', '1学期', '',
+     JSON.stringify([{ k: '主', max: 3, crit: 'Bは、学習のめあてにそってふりかえりが書けていればよい' }]), '2', '', 'ふりかえり']
   ]);
   return {};
 }

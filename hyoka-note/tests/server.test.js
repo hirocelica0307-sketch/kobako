@@ -141,7 +141,7 @@ test('元の版のデータをそのまま読める(合言葉もそのまま)', 
   assert.equal(b.subjects.find(s => s['教科名'] === '家庭')['有効'], '0');
   // 古い「間違えた回数」は片づく
   assert.equal(world.props['auth_fail'], undefined);
-  assert.equal(world.props['hyokanote_setup_v3'], '1');
+  assert.equal(world.props['hyokanote_setup_v4'], '1');
   // 行番号は送らない
   assert.equal(JSON.stringify(b).indexOf('_row'), -1);
 });
@@ -150,11 +150,103 @@ test('移行は何度走っても同じ結果になる', () => {
   const { srv, world } = fromOld();
   const tk = ok(srv.call('login', { pin: '1234' })).token;
   const b1 = ok(srv.call('bundle', {}, tk));
-  delete world.props['hyokanote_setup_v3'];
+  delete world.props['hyokanote_setup_v4'];
   const b2 = ok(srv.call('bundle', {}, tk));
   assert.deepEqual(b2.exempt.map(r => r['キー']), b1.exempt.map(r => r['キー']));
   assert.equal(b2.shoken.length, b1.shoken.length);
   assert.equal(b2.recs.length, b1.recs.length);
+});
+
+/* ---------------- 観点別評価(3・2・1)への切りかえ ---------------- */
+function recMap(b) { const m = {}; b.recs.forEach(r => { m[r[0]] = r; }); return m; }
+function oppByName(b, name) { return b.opps.find(o => o['機会名'] === name); }
+
+test('切りかえ:移行の前に自動でバックアップを取る', () => {
+  const { srv, world } = fromOld();
+  const tk = ok(srv.call('login', { pin: '1234' })).token;
+  ok(srv.call('bundle', {}, tk));
+  const pre = Object.values(world.books).filter(b => /_移行前$/.test(b.name));
+  assert.equal(pre.length, 1);
+  // 控えには、直す前の見取りの点(0〜100)がそのまま入っている
+  const old = pre[0].getSheetByName('記録').dump();
+  assert.ok(old.some(r => r[5] === '90' && r[9] === '100'));
+});
+
+test('切りかえ:見取りの点は教科の基準で 3・2・1 に直り、元の点は残る。テストの点はそのまま', () => {
+  const { srv } = fromOld();
+  const tk = ok(srv.call('login', { pin: '1234' })).token;
+  const b = ok(srv.call('bundle', {}, tk));
+  const rm = recMap(b);
+  const note = oppByName(b, 'ノート');                      // 算数(A 85% / B 55%)の見取り
+  assert.equal(JSON.parse(note['観点構成'])[0].max, 3);
+  const st = b.students.map(x => x['児童ID']);
+  const got = st.map(id => rm[note['機会ID'] + '|' + id + '|主']);
+  assert.deepEqual(got.slice(0, 5).map(r => [r[1], r[4], r[6]]),
+    [['3', '3', '90/100'], ['2', '3', '70/100'], ['3', '3', '100/100'], ['1', '3', '40/100'], ['2', '3', '80/100']]);
+  assert.deepEqual([got[5][1], got[5][3], got[5][4]], ['', '除', '3']);   // 除外はそのまま
+  // 記入例(国語 A 85%)の見取り 95点 → 3
+  const ex = oppByName(b, 'ノートの見取り(記入例)');
+  assert.equal(rm[ex['機会ID'] + '|' + st[0] + '|主'][1], '3');
+  // テストの点・満点はそのまま
+  const t1 = b.opps.find(o => o['機会名'] === '単元テスト' && o['学期'] === '1学期');
+  assert.deepEqual(rm[t1['機会ID'] + '|' + st[0] + '|知'].slice(1, 5), ['48', '', '', '50']);
+  assert.equal(rm[t1['機会ID'] + '|' + st[0] + '|知'][6], '');
+});
+
+test('切りかえ:移行は何度走っても、点を2回直したりしない', () => {
+  const { srv, world } = fromOld();
+  const tk = ok(srv.call('login', { pin: '1234' })).token;
+  const b1 = ok(srv.call('bundle', {}, tk));
+  // 途中で止まった場合をまねる:面の満点だけ元に戻して、もう一度移行させる
+  const sh = world.active.getSheetByName('評価機会');
+  const rows = sh.dump();
+  const i = rows.findIndex(r => r[4] === 'ノート');
+  sh.getRange(i + 1, 9).setValue(JSON.stringify([{ k: '主', max: 100 }]));
+  delete world.props['hyokanote_setup_v4'];
+  const b2 = ok(srv.call('bundle', {}, tk));
+  assert.deepEqual(b2.recs.map(r => r.join()).sort(), b1.recs.map(r => r.join()).sort());
+  assert.equal(JSON.parse(oppByName(b2, 'ノート')['観点構成'])[0].max, 3);
+});
+
+test('切りかえ:バックアップが作れなければ、移行しないで止まる', () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  const srv = loadServer(world, CODE);
+  const real = world.SpreadsheetApp.create;
+  world.SpreadsheetApp.create = () => { throw new Error('ドライブがいっぱいです'); };
+  const r = srv.call('authState');
+  assert.equal(r.ok, false); assert.match(r.error, /バックアップを作れなかった/);
+  assert.equal(world.props['hyokanote_setup_v4'], undefined);
+  assert.ok(world.active.getSheetByName('記録').dump().some(x => x[5] === '90'));   // 見取りの点はそのまま
+  world.SpreadsheetApp.create = real;
+  assert.equal(srv.call('authState').ok, true);
+  assert.equal(world.props['hyokanote_setup_v4'], '1');
+});
+
+test('新しく始めたクラスでは、移行前のバックアップは作らない', () => {
+  const { world } = ready();
+  assert.equal(Object.values(world.books).filter(b => /移行前/.test(b.name)).length, 0);
+});
+
+test('重み・記録の種類・判断基準メモ・最終評価の根拠を保存できる。直した記録も元の点は消えない', () => {
+  const { srv } = fromOld();
+  const tk = ok(srv.call('login', { pin: '1234' })).token;
+  const C = (a, p) => ok(srv.call(a, p, tk));
+  let b = C('bundle');
+  const note = oppByName(b, 'ノート'), st = b.students.map(x => x['児童ID']);
+  const kanten = JSON.stringify([{ k: '主', max: 3, crit: 'Bは、めあてにそって書けていればよい' }]);
+  C('saveOpp', { id: note['機会ID'], name: 'ノート', unitId: note['単元ID'], term: '1学期', date: '', kanten, weight: '2', kind: 'ふりかえり' });
+  C('saveRecords', { records: [{ oppId: note['機会ID'], stuId: st[0], kan: '主', raw: '2', memo: '', state: '', max: '3', weight: '3' }] });
+  const o2 = C('saveOpp', { subjectId: note['教科ID'], unitId: '', name: '作品', type: '見取り', term: '2学期', kanten, weight: 'abc', kind: '作品' });
+  b = C('bundle');
+  const n2 = oppByName(b, 'ノート');
+  assert.deepEqual([n2['重み'], n2['記録の種類'], JSON.parse(n2['観点構成'])[0].crit], ['2', 'ふりかえり', 'Bは、めあてにそって書けていればよい']);
+  assert.equal(b.opps.find(o => o['機会ID'] === o2.id)['重み'], '');      // おかしな重みは空(初期値)
+  const r = recMap(b)[note['機会ID'] + '|' + st[0] + '|主'];
+  assert.deepEqual([r[1], r[5], r[6]], ['2', '3', '90/100']);
+  C('saveOverride', { stuId: st[0], subjId: note['教科ID'], kan: '主', term: '1学期', grade: 'A', reason: '作品がとてもよい', avg: '2.33', prov: 'B' });
+  const ov = C('bundle').overrides.find(x => x['児童ID'] === st[0] && x['観点'] === '主');
+  assert.deepEqual([ov['評価'], ov['平均'], ov['仮評価'], ov['理由']], ['A', '2.33', 'B', '作品がとてもよい']);
 });
 
 /* ---------------- 記録・面 ---------------- */
