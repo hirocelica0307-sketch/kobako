@@ -12,10 +12,10 @@ const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 /* ---------- 保存 ---------- */
 const LS_KEY = 'kanji-purinto:v1';
 const DEF = {
-  tab: 'test', bank: '', units: '', hidden: [], saved: [],
+  tab: 'test', bank: '', units: '', hidden: [], saved: [], bw: true,
   test: { title: '二年 かんじテスト', count: 10, kind: 'kaki', yomi: 5, range: 'kanji', terms: [1], units: [], kanji: [],
-          src: { app: true, mine: true }, cross: true, answers: true, seed: 1, questions: null },
-  note: { title: '二年 かんじノート', size: 84, paper: 'B5', words: '', kanji: [], per: 2 },
+          src: { app: true, mine: true }, cross: true, date: true, answers: true, seed: 1, questions: null },
+  note: { title: '二年 かんじノート', size: 84, paper: 'B5', words: '', kanji: [], per: 2, date: true },
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 function load() {
@@ -24,6 +24,7 @@ function load() {
   const st = clone(DEF);
   if (s && typeof s === 'object') {
     ['tab', 'bank', 'units'].forEach(k => { if (typeof s[k] === 'string') st[k] = s[k]; });
+    if (typeof s.bw === 'boolean') st.bw = s.bw;
     ['hidden', 'saved'].forEach(k => { if (Array.isArray(s[k])) st[k] = s[k]; });
     if (s.test) Object.assign(st.test, s.test);
     st.test.src = Object.assign({ app: true, mine: true }, st.test.src);
@@ -155,7 +156,7 @@ function sideReading(s, reading, top, H, c) {
 
 function testSheet(questions, answer) {
   const t = st.test, g = KP.testGeometry(t.count);
-  const sheet = el('div', 'sheet p-' + g.paper);
+  const sheet = el('div', 'sheet p-' + g.paper + (st.bw ? ' bw' : ''));
   sheet.style.width = mm(g.w); sheet.style.height = mm(g.h - 0.4);
   const innerH = g.h - g.m * 2;
 
@@ -164,7 +165,9 @@ function testSheet(questions, answer) {
   const head = abs('t-head', headX, g.m, g.headW, innerH);
   const title = el('div', 'vt t-title', t.title || '');
   if (answer) title.append(el('span', 'ans-mark', '　こたえ'));
-  head.append(title, el('div', 'vt t-date', '月　　日'), el('div', 'vt t-name', 'なまえ'), el('div', 't-namebox'));
+  head.append(title);
+  if (t.date) head.append(el('div', 'vt t-date', '月　　日'));
+  head.append(el('div', 'vt t-name', 'なまえ'), el('div', 't-namebox'));
   sheet.append(head);
 
   // もんだい
@@ -254,12 +257,14 @@ function hideQ(i) {
 const SVGNS = 'http://www.w3.org/2000/svg';
 function noteSheet(cols, g) {
   const t = st.note;
-  const sheet = el('div', 'sheet p-' + g.paper);
+  const sheet = el('div', 'sheet p-' + g.paper + (st.bw ? ' bw' : ''));
   sheet.style.width = mm(g.pw); sheet.style.height = mm(g.ph - 0.4);
 
   const head = abs('n-head', g.left, g.top - g.headH, g.gridW, g.headH - 2);
   const name = el('span', 'n-name');
-  head.append(el('span', 'n-title', t.title || ''), el('span', '', '　　月　　日　　曜日'), el('span', '', 'なまえ'), name);
+  head.append(el('span', 'n-title', t.title || ''));
+  if (t.date) head.append(el('span', '', '　　月　　日　　曜日'));
+  head.append(el('span', '', 'なまえ'), name);
   sheet.append(head);
 
   const svg = document.createElementNS(SVGNS, 'svg');
@@ -274,16 +279,19 @@ function noteSheet(cols, g) {
     svg.append(l);
   };
   const L = g.left, T = g.top, R = g.left + g.gridW, B = g.top + g.gridH, step = g.w + g.rubyW;
-  const BLUE = '#5f9fcf', LIGHT = '#a8cbe6';
+  // 白黒：うすい 色は 印刷で 点々に なって 消えやすいので、黒〜こい グレーの 線を すこし ふとく
+  const P = st.bw
+    ? { main: '#000', cell: '#333', cross: '#6b6b6b', wMain: 0.45, wCol: 0.35, wCell: 0.25, wCross: 0.22, dash: '1.1 0.9' }
+    : { main: '#5f9fcf', cell: '#5f9fcf', cross: '#a8cbe6', wMain: 0.45, wCol: 0.35, wCell: 0.2, wCross: 0.18, dash: '0.9 0.9' };
   for (let i = 0; i < g.cols; i++) {
     const xr = R - i * step, xm = xr - g.rubyW, xl = xm - g.w;
-    line(xm, T, xm, B, 0.2, BLUE);                                 // マスと 読みがなの さかい
-    line(xl, T, xl, B, 0.35, BLUE);                                // 行の さかい
-    line(xl + g.w / 2, T, xl + g.w / 2, B, 0.18, LIGHT, '0.9 0.9'); // 十字（たて）
-    for (let r = 0; r < g.rows; r++) line(xl, T + (r + 0.5) * g.h, xm, T + (r + 0.5) * g.h, 0.18, LIGHT, '0.9 0.9'); // 十字（よこ）
+    line(xm, T, xm, B, P.wCell, P.cell);                                    // マスと 読みがなの さかい
+    line(xl, T, xl, B, P.wCol, P.main);                                     // 行の さかい
+    line(xl + g.w / 2, T, xl + g.w / 2, B, P.wCross, P.cross, P.dash);      // 十字（たて）
+    for (let r = 0; r < g.rows; r++) line(xl, T + (r + 0.5) * g.h, xm, T + (r + 0.5) * g.h, P.wCross, P.cross, P.dash); // 十字（よこ）
   }
-  for (let r = 1; r < g.rows; r++) line(L, T + r * g.h, R, T + r * g.h, 0.2, BLUE);
-  line(L, T, R, T, 0.45, BLUE); line(L, B, R, B, 0.45, BLUE); line(L, T, L, B, 0.45, BLUE); line(R, T, R, B, 0.45, BLUE);
+  for (let r = 1; r < g.rows; r++) line(L, T + r * g.h, R, T + r * g.h, P.wCell, P.cell);
+  line(L, T, R, T, P.wMain, P.main); line(L, B, R, B, P.wMain, P.main); line(L, T, L, B, P.wMain, P.main); line(R, T, R, B, P.wMain, P.main);
   sheet.append(svg);
 
   const fs = Math.min(g.w, g.h) * 0.8;
@@ -414,6 +422,8 @@ function renderSide() {
   setSeg('#t-kind', t.kind);
   setSeg('#t-range', t.range);
   setSeg('#t-cross', t.cross ? 1 : 0);
+  setSeg('#t-date', t.date ? 1 : 0);
+  $$('[data-bw] button').forEach(b => b.classList.toggle('on', b.dataset.v === (st.bw ? '1' : '0')));
   $('#t-mix').classList.toggle('on', t.kind === 'mix');
   const k = kinds();
   $('#t-yomi').textContent = k.yomi; $('#t-kaki').textContent = k.kaki;
@@ -428,6 +438,7 @@ function renderSide() {
   $('#n-title').value = n.title;
   setSeg('#n-size', n.size);
   setSeg('#n-paper', n.paper);
+  setSeg('#n-date', n.date ? 1 : 0);
   if ($('#n-words').value !== n.words) $('#n-words').value = n.words;
   setSeg('#n-per', n.per);
   const wc = new Map();
@@ -598,6 +609,9 @@ function bind() {
   const sizes = $('#n-size');
   KP.NOTE_SIZES.forEach(s => { const b = el('button'); b.dataset.v = s.id; b.append(el('b', '', `${s.id}字`), el('span', '', sizeLabel(s))); sizes.append(b); });
   $$('#n-size button').forEach(b => b.addEventListener('click', () => { st.note.size = +b.dataset.v; save(); renderAll(); }));
+  $$('#t-date button').forEach(b => b.addEventListener('click', () => { st.test.date = b.dataset.v === '1'; save(); renderAll(); }));
+  $$('#n-date button').forEach(b => b.addEventListener('click', () => { st.note.date = b.dataset.v === '1'; save(); renderAll(); }));
+  $$('[data-bw] button').forEach(b => b.addEventListener('click', () => { st.bw = b.dataset.v === '1'; save(); renderAll(); }));
   $$('#n-paper button').forEach(b => b.addEventListener('click', () => { st.note.paper = b.dataset.v; save(); renderAll(); }));
   $('#n-title').addEventListener('input', e => { st.note.title = e.target.value; save(); renderAllSoon(); });
   $$('#n-per button').forEach(b => b.addEventListener('click', () => { st.note.per = +b.dataset.v; save(); renderSide(); }));
