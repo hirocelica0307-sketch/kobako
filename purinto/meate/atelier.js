@@ -37,6 +37,7 @@ const ATELIER_CARDS = {
   ],
   kakari: [
     { grade: 'low', file: 'muse-kakari', name: '手で さし出す 係カード' },
+    { grade: 'low', file: 'muse-yuubin', name: 'ゆうびんやさん 係カード' },
   ],
 };
 
