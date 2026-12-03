@@ -772,3 +772,74 @@ test('AIへの依頼文:名前・番号・クラス名を入れずに作って�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+/* ------------------------------------------------------------------ */
+test('成績一覧(テスト)のまとめ:観点ごとの合計得点率・日々の記録の評価と内訳・最終評価を入れる欄、換算の基準を変えられる', async () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  const { page, errors, ctx } = await openApp(world);
+  await page.getByText('合言葉を入力してください').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  await page.evaluate(() => { const s = S.b.subjects.find(x => x['教科名'] === '算数'); LV.tab = 'kai'; LV.kind = 'テスト'; LV.term = '年間'; LV.subj = s['教科ID']; go('list'); });
+  await page.getByText('① テストの合計(得点率)').waitFor();
+  await page.getByText('③ 最終評価').waitFor();
+  await shot(page, '70-sum', true);
+  // 画面の数字と、記録から自分で数えた数字が合う
+  const exp = await page.evaluate(() => {
+    const st = rosterOf(LV.subj)[0], id = st['児童ID'];
+    const tests = oppsOfSubject(LV.subj, '年間', 'テスト');
+    const by = k => { let raw = 0, max = 0; tests.forEach(x => faces(x.o).filter(f => f.k === k).forEach(f => { const r = faceResult(x.o, f, id); if (r && r.pct != null) { raw += r.raw; max += r.max; } })); return { raw, max }; };
+    return { id, chi: by('知'), shi: by('思') };
+  });
+  const row = page.locator('table.gridtbl tr').nth(3);
+  const cells = await row.locator('td.sumcell').allTextContents();
+  const pct = o => (Math.round(o.raw / o.max * 1000) / 10) + '%';
+  assert.ok(cells[0].includes(pct(exp.chi)) && cells[0].includes(`${exp.chi.raw}/${exp.chi.max}点`), cells[0]);
+  assert.ok(cells[1].includes(pct(exp.shi)), cells[1]);
+  const all = { raw: exp.chi.raw + exp.shi.raw, max: exp.chi.max + exp.shi.max };
+  assert.ok(cells[2].includes(pct(all)), cells[2]);
+  // 日々の記録の内訳(A・B・C の件数)
+  const d = await page.evaluate(id => dailySum(id, LV.subj, '年間', usedKans(LV.subj, '年間', '見取り')[0]), exp.id);
+  assert.ok(cells[3].includes(`A${d.c.A}・B${d.c.B}・C${d.c.C}`), cells[3]);
+  // 最終評価:仮と同じものを選ぶとそのまま保存、違うものは根拠のメモの画面が開く
+  const sel = row.locator('select.finsel').first();
+  const kan = await page.evaluate(() => usedKans(LV.subj, '年間')[0]);
+  const prov = await page.evaluate(([id, k]) => calcStu(id, LV.subj, '年間')[k].grade, [exp.id, kan]);
+  const other = prov === 'A' ? 'B' : 'A';
+  await sel.selectOption(other);
+  await page.getByText('根拠のメモ(なぜ仮の評価と変えるのか)').waitFor();
+  await page.fill('#dcReason', '発表で大きく伸びた');
+  await btn(page, 'この最終評価で保存').click();
+  await page.getByText(`最終評価を ${other} にしました`).waitFor();
+  await idle(page);
+  const ov = world.active.getSheetByName('確定評価').dump().find(r => r[2] === exp.id && r[4] === kan && r[5] === '年間');
+  assert.deepEqual([ov[6], ov[7]], [other, '発表で大きく伸びた']);
+  assert.equal(await page.locator('table.gridtbl tr').nth(3).locator('select.finsel').first().inputValue(), other);
+  await page.locator('table.gridtbl tr').nth(3).locator('select.finsel').first().selectOption('');
+  await page.getByText('仮の評価に戻しました').waitFor();
+  await idle(page);
+  // 換算の基準をこの画面で変える(おかしな値は保存しない)
+  await page.fill('#cvA', '40'); await page.fill('#cvB', '60');
+  await btn(page, '基準を保存').click();
+  await page.getByText('換算の基準は', { exact: false }).first().waitFor();
+  await page.fill('#cvA', '80'); await page.fill('#cvB', '40');
+  await btn(page, '基準を保存').click();
+  await page.getByText('換算の基準を A 80%以上・B 40%以上 にしました').waitFor();
+  const rules = JSON.parse(world.active.getSheetByName('設定').dump().find(r => r[1] === '評価ルール')[2]);
+  assert.deepEqual([rules.convA, rules.convB], [80, 40]);
+  // まとめだけ表示・Excel 出力にもまとめが入る
+  await btn(page, 'まとめだけ').click();
+  assert.equal(await page.locator('th.headcell').count(), 0);
+  await page.getByText('① テストの合計(得点率)').waitFor();
+  await btn(page, 'Excel出力').click();
+  await idle(page);
+  const out = world.active.sheets.find(s => s.name.indexOf('出力_テスト別一覧') === 0).dump();
+  const flat = out.map(r => r.join('|')).join('\n');
+  assert.match(flat, /① テストの合計/); assert.match(flat, /② 日々の記録/); assert.match(flat, /③ 最終評価/);
+  assert.match(flat, /得点率%/); assert.match(flat, /A件/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await noHScroll(page);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
