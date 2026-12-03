@@ -20,6 +20,15 @@ const ATELIER_CARDS = {
     { grade: 'high', file: 'muse-manga', name: 'マンガ風 めあてカード' },
     { grade: 'low', file: 'muse-himawari', name: 'ひまわり めあてカード' },
   ],
+  undo: [
+    { grade: 'low', file: 'muse-kakekko', name: 'かけっこ ゴール' },
+  ],
+  ongaku: [
+    { grade: 'low', file: 'muse-happyou', name: 'ステージの 主役' },
+  ],
+  nawa: [
+    { grade: 'low', file: 'muse-nawa', name: 'なわとび チャレンジ' },
+  ],
   g3: [
     { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
     { grade: 'low', file: 'muse-kikyu', name: 'ききゅう' },
