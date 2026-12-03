@@ -180,6 +180,24 @@ input[type=text]:focus, textarea:focus { outline: none; border-color: var(--acce
 .n-ruby { position: absolute; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; white-space: nowrap; color: #b4b4b4; line-height: 1; }
 .n-cell span { writing-mode: vertical-rl; }
 
+/* 白黒印刷：うすい 色・ほそい 点線は 印刷で 点々に なって 消えやすいので、黒〜こい グレーで すこし ふとく */
+.sheet.bw { color: #000; }
+.sheet.bw .t-head, .sheet.bw .t-qarea, .sheet.bw .practice { border-color: #000; }
+.sheet.bw .t-date, .sheet.bw .qn, .sheet.bw .side-yomi, .sheet.bw .p-label { color: #000; }
+.sheet.bw .t-namebox, .sheet.bw .q { border-color: #000; }
+.sheet.bw .q-row-sep { border-top: .4mm dashed #000; }
+.sheet.bw .kbox, .sheet.bw .brk::before, .sheet.bw .brk::after, .sheet.bw .ybox { border-color: #000; border-width: .45mm; }
+.sheet.bw .kbox.cross::before, .sheet.bw .kbox.cross::after { border-color: #555; }
+.sheet.bw .kbox.cross::before { border-left-width: .3mm; }
+.sheet.bw .kbox.cross::after { border-top-width: .3mm; }
+.sheet.bw .practice div { border-color: #333; border-right-width: .3mm; border-bottom-width: .3mm; }
+.sheet.bw .practice div::before, .sheet.bw .practice div::after { border-color: #6b6b6b; }
+.sheet.bw .practice div::before { border-left-width: .25mm; }
+.sheet.bw .practice div::after { border-top-width: .25mm; }
+.sheet.bw .n-head, .sheet.bw .n-head .n-title { color: #000; }
+.sheet.bw .n-head .n-name { border-bottom-color: #000; }
+.sheet.bw .n-cell, .sheet.bw .n-ruby { color: #9a9a9a; }   /* なぞり字：白黒でも うすく 見えて、なぞれる こさ */
+
 /* 例文・単元 */
 .data-view { display: none; flex-direction: column; gap: 14px; }
 body.tab-data .data-view { display: flex; }
