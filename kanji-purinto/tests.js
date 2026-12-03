@@ -174,6 +174,12 @@ t('160字の ことばが ぜんぶ ノートに 入る（読みがな つき）
 const wo = K.parseWord('新しい(あたらしい)');
 t('送りがなの ことばは 漢字の となりだけに 読みがな', J(wo.rubies) === J([{ start: 0, len: 1, reading: 'あたら' }]), J(wo.rubies));
 
+/* ---------- 古い ファイルが ブラウザに のこらない ように（?v=） ---------- */
+const html = require('fs').readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+const assets = [...html.matchAll(/(?:src|href)="((?:style\.css|logic\.js|data\.js|app\.js)[^"]*)"/g)].map(m => m[1]);
+const vers = new Set(assets.map(a => (a.match(/\?v=(\w+)$/) || [])[1]));
+t('style.css・logic.js・data.js・app.js に 同じ ?v= が ついて いる', assets.length === 4 && vers.size === 1 && !vers.has(undefined), assets.join(' '));
+
 /* ---------- けっか ---------- */
 const ng = rows.filter(r => !r.ok);
 rows.forEach(r => console.log(`${r.ok ? '○' : '×'} ${r.name}${!r.ok && r.detail ? '　' + r.detail : ''}`));
