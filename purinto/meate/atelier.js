@@ -7,6 +7,7 @@
 const ATELIER_CARDS = {
   jiko: [
     { grade: 'low', file: 'muse-niji', name: 'にじいろ すべりだい' },
+    { grade: 'low', file: 'muse-densha', name: 'じこしょうかい でんしゃ' },
   ],
   g1: [
     { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
