@@ -196,6 +196,8 @@ test('これまでのデータ(元の版)で、すべての画面がエラーな
   assert.ok(await page.locator('.kaicell .pt', { hasText: '48/50' }).count() >= 1);
   await btn(page, '日々の記録').click();
   await page.locator('.kaicell').first().waitFor();
+  await btn(page, '評価').click();
+  await page.locator('.finbtns').first().waitFor();
   await btn(page, 'テスト').click();
   await btn(page, '観点別評価').click();
   for (const m of ['内訳(日々・テスト)', '最終評価だけ', '平均と評価']) await btn(page, m).click();
@@ -210,26 +212,26 @@ test('これまでのデータ(元の版)で、すべての画面がエラーな
   await btn(page, 'テストから見る').click();
   for (const t of ['1学期', '2学期', '3学期', '年間']) await page.locator('.seg button', { hasText: t }).first().click();
 
-  // 最終評価を手で決める(仮の評価と変えるときは根拠のメモがいる)
+  // 最終評価を手で決める(仮の評価と変えるときも、メモはなくてよい)
   await btn(page, '観点別評価').click();
   await page.locator('tr', { hasText: '青山はると' }).locator('td.kcell').first().click();
   await page.getByText('の評価の内訳です').waitFor();
   const prov = await page.evaluate(() => { const st = S.b.students.find(x => x['名前'] === '青山はると'); const sj = subjectsWithOpps()[0]; return calcStu(st['児童ID'], sj['教科ID'], '年間')['知'].grade; });
   const other = prov === 'C' ? 'B' : 'C';
   await page.locator('#modalwrap .stepbtn.' + other).click();
-  await btn(page, 'この最終評価で保存').click();
-  await page.getByText('根拠のメモを書いてください').waitFor();
   await page.fill('#dcReason', '単元末の作品で確かめたため');
   await btn(page, 'この最終評価で保存').click();
   await idle(page);
   await page.getByText('最終評価を ' + other + ' にしました').waitFor();
+  const ov1 = await page.evaluate(() => { const st = S.b.students.find(x => x['名前'] === '青山はると'); return getOv(st['児童ID'], subjectsWithOpps()[0]['教科ID'], '知', '年間'); });
+  assert.deepEqual([ov1.grade, ov1.reason], [other, '単元末の作品で確かめたため']);
 
-  // Excel出力(観点別・単元ごと)
+  // Excel出力(観点別・教科ごと)
   await page.getByRole('button', { name: /Excel出力/ }).click();
   await idle(page);
   await page.getByText('Excelファイルの準備ができました').waitFor();
   await btn(page, '閉じる').click();
-  await btn(page, '単元ごと').click();
+  await btn(page, '教科ごと').click();
   await page.getByRole('button', { name: /Excel出力/ }).click();
   await idle(page);
   await page.getByText('Excelファイルの準備ができました').waitFor();
@@ -788,51 +790,72 @@ test('AIへの依頼文:名前・番号・クラス名を入れずに作って�
 });
 
 /* ------------------------------------------------------------------ */
-test('成績一覧(テスト)のまとめ:観点ごとの合計得点率・日々の記録の評価と内訳・最終評価を入れる欄、換算の基準を変えられる', async () => {
+test('成績一覧(教科ごと)の評価タブ:テストの合計得点率・日々の記録の平均・仮の評価の横で、最終評価を A・B・C ボタンで決める(メモ不要)。テストのない教科も決められる', async () => {
   const world = createWorld();
   loadFixture(world, OLD);
   const { page, errors, ctx } = await openApp(world);
   await page.getByText('合言葉を入力してください').waitFor();
   await typePin(page, '1234');
   await idle(page);
-  await page.evaluate(() => { const s = S.b.subjects.find(x => x['教科名'] === '算数'); LV.tab = 'kai'; LV.kind = 'テスト'; LV.term = '年間'; LV.subj = s['教科ID']; go('list'); });
-  await page.getByText('① テストの合計(得点率)').waitFor();
-  await page.getByText('③ 最終評価').waitFor();
-  await shot(page, '70-sum', true);
+  // テスト・日々の記録・評価 の3つのタブ
+  await page.evaluate(() => { const s = S.b.subjects.find(x => x['教科名'] === '算数'); LV.tab = 'kai'; LV.term = '年間'; LV.subj = s['教科ID']; go('list'); });
+  for (const t of ['テスト', '日々の記録', '評価']) await page.locator('.kindtabs button', { hasText: t }).waitFor();
+  await page.locator('.kindtabs button', { hasText: 'テスト' }).click();
+  await page.locator('.kaicell').first().waitFor();
+  assert.equal(await page.locator('.finbtns').count(), 0);   // テストのタブには最終評価を出さない
+  await page.locator('.kindtabs button', { hasText: '評価' }).click();
+  await page.locator('.finbtns').first().waitFor();
+  await shot(page, '70-eval');
   // 画面の数字と、記録から自分で数えた数字が合う
   const exp = await page.evaluate(() => {
-    const st = rosterOf(LV.subj)[0], id = st['児童ID'];
+    // 最終評価をまだ手で決めていない、仮の評価のある子を使う
+    const sts = rosterOf(LV.subj);
+    const i = sts.findIndex(st => !getOv(st['児童ID'], LV.subj, '知', '年間') && calcStu(st['児童ID'], LV.subj, '年間')['知'].grade);
+    const id = sts[i]['児童ID'];
     const tests = oppsOfSubject(LV.subj, '年間', 'テスト');
     const by = k => { let raw = 0, max = 0; tests.forEach(x => faces(x.o).filter(f => f.k === k).forEach(f => { const r = faceResult(x.o, f, id); if (r && r.pct != null) { raw += r.raw; max += r.max; } })); return { raw, max }; };
-    return { id, chi: by('知'), shi: by('思') };
+    const cols = evalCols().cols.map(c => c.k + (c.t ? 't' : ''));
+    const x = calcStu(id, LV.subj, '年間');
+    return { i, id, chi: by('知'), cols, dChi: x['知'].dailyAvg, prov: x['知'].grade };
   });
-  const row = page.locator('table.gridtbl tr').nth(3);
-  const cells = await row.locator('td.sumcell').allTextContents();
+  assert.equal(exp.cols[0], '知t');
+  assert.deepEqual(exp.cols.filter(c => c[0] === '主'), exp.cols.indexOf('主') >= 0 ? ['主'] : []);   // 主体はテストの欄を出さない
+  const row = page.locator('table.evtbl tr').nth(2 + exp.i);
+  const cells = await row.locator('td.evcell').allTextContents();
   const pct = o => (Math.round(o.raw / o.max * 1000) / 10) + '%';
   assert.ok(cells[0].includes(pct(exp.chi)) && cells[0].includes(`${exp.chi.raw}/${exp.chi.max}点`), cells[0]);
-  assert.ok(cells[1].includes(pct(exp.shi)), cells[1]);
-  const all = { raw: exp.chi.raw + exp.shi.raw, max: exp.chi.max + exp.shi.max };
-  assert.ok(cells[2].includes(pct(all)), cells[2]);
-  // 日々の記録の内訳(A・B・C の件数)
-  const d = await page.evaluate(id => dailySum(id, LV.subj, '年間', usedKans(LV.subj, '年間', '見取り')[0]), exp.id);
-  assert.ok(cells[3].includes(`A${d.c.A}・B${d.c.B}・C${d.c.C}`), cells[3]);
-  // 最終評価:仮と同じものを選ぶとそのまま保存、違うものは根拠のメモの画面が開く
-  const sel = row.locator('select.finsel').first();
-  const kan = await page.evaluate(() => usedKans(LV.subj, '年間')[0]);
-  const prov = await page.evaluate(([id, k]) => calcStu(id, LV.subj, '年間')[k].grade, [exp.id, kan]);
-  const other = prov === 'A' ? 'B' : 'A';
-  await sel.selectOption(other);
-  await page.getByText('根拠のメモ(なぜ仮の評価と変えるのか)').waitFor();
-  await page.fill('#dcReason', '発表で大きく伸びた');
+  if (exp.dChi != null) assert.ok(cells[1].includes((Math.round(exp.dChi * 100) / 100).toFixed(2)), cells[1]);
+  // 最終評価:仮と違うものを押すと、メモなしでそのまま保存
+  const other = exp.prov === 'A' ? 'B' : 'A';
+  const fin = () => page.locator('table.evtbl tr').nth(2 + exp.i).locator('.finbtns').first();
+  await fin().locator('.finbtn', { hasText: other }).click();
+  await page.getByText(`最終評価を ${other} にしました`).waitFor();
+  await idle(page);
+  const ov = () => world.active.getSheetByName('確定評価').dump().find(r => r[2] === exp.id && r[4] === '知' && r[5] === '年間');
+  assert.deepEqual([ov()[6], ov()[7]], [other, '']);
+  assert.equal(await fin().locator('.finbtn.on').textContent(), other);
+  // 同じものをもう一度押すと仮の評価に戻る
+  await fin().locator('.finbtn', { hasText: other }).click();
+  await page.getByText('仮の評価に戻しました').waitFor();
+  await idle(page);
+  assert.equal(await fin().locator('.finbtn.on').count(), 0);
+  assert.equal(await fin().locator('.finbtn.prov').textContent(), exp.prov);
+  // 仮と同じものを押しても何も保存しない
+  await fin().locator('.finbtn', { hasText: exp.prov }).click();
+  await page.getByText(`仮の評価(${exp.prov})がそのまま最終評価になっています`).waitFor();
+  // 内訳の画面からも、メモなしで変えられる
+  await page.locator('table.evtbl tr').nth(2 + exp.i).locator('td.evprov').first().click();
+  await page.getByText('の評価の内訳です').waitFor();
+  await page.locator('#modalwrap .stepbtn.' + other).click();
   await btn(page, 'この最終評価で保存').click();
   await page.getByText(`最終評価を ${other} にしました`).waitFor();
   await idle(page);
-  const ov = world.active.getSheetByName('確定評価').dump().find(r => r[2] === exp.id && r[4] === kan && r[5] === '年間');
-  assert.deepEqual([ov[6], ov[7]], [other, '発表で大きく伸びた']);
-  assert.equal(await page.locator('table.gridtbl tr').nth(3).locator('select.finsel').first().inputValue(), other);
-  await page.locator('table.gridtbl tr').nth(3).locator('select.finsel').first().selectOption('');
-  await page.getByText('仮の評価に戻しました').waitFor();
-  await idle(page);
+  assert.deepEqual([ov()[6], ov()[7]], [other, '']);
+  // 要見直しの子だけにしぼる
+  await page.getByLabel(/要見直しの子だけ/).check();
+  const nRev = await page.evaluate(() => rosterOf(LV.subj).filter(st => evalCols().cols.some(c => calcStu(st['児童ID'], LV.subj, '年間')[c.k].review)).length);
+  assert.equal(await page.locator('table.evtbl tr:has(.finbtns)').count(), nRev);
+  await page.getByLabel(/要見直しの子だけ/).uncheck();
   // 換算の基準をこの画面で変える(おかしな値は保存しない)
   await page.fill('#cvA', '40'); await page.fill('#cvB', '60');
   await btn(page, '基準を保存').click();
@@ -842,16 +865,50 @@ test('成績一覧(テスト)のまとめ:観点ごとの合計得点率・日�
   await page.getByText('換算の基準を A 80%以上・B 40%以上 にしました').waitFor();
   const rules = JSON.parse(world.active.getSheetByName('設定').dump().find(r => r[1] === '評価ルール')[2]);
   assert.deepEqual([rules.convA, rules.convB], [80, 40]);
-  // まとめだけ表示・Excel 出力にもまとめが入る
-  await btn(page, 'まとめだけ').click();
-  assert.equal(await page.locator('th.headcell').count(), 0);
-  await page.getByText('① テストの合計(得点率)').waitFor();
+  // Excel 出力(評価タブ)
   await btn(page, 'Excel出力').click();
   await idle(page);
+  await page.getByText('Excelファイルの準備ができました').waitFor();
+  await btn(page, '閉じる').click();
   const out = world.active.sheets.find(s => s.name.indexOf('出力_テスト別一覧') === 0).dump();
   const flat = out.map(r => r.join('|')).join('\n');
-  assert.match(flat, /① テストの合計/); assert.match(flat, /② 日々の記録/); assert.match(flat, /③ 最終評価/);
-  assert.match(flat, /得点率%/); assert.match(flat, /A件/);
+  assert.match(flat, /評価\(年間\)/); assert.match(flat, /テスト得点率%/); assert.match(flat, /日々の平均/); assert.match(flat, /最終評価/);
+  // 最終評価をコピー:教科が選ばれた状態で開く
+  await btn(page, '最終評価をコピー').click();
+  assert.equal(await page.inputValue('#pcSubj'), await page.evaluate(() => LV.subj));
+  await btn(page, '閉じる').click();
+
+  // テストのない教科(体育):日々の記録だけで評価タブが使える
+  await page.evaluate(async () => {
+    const sj = S.b.subjects.find(x => x['教科名'] === '体育');
+    await call('saveUnit', { subjectId: sj['教科ID'], name: 'とびばこ', term: '1学期', order: '1' });
+    await reloadBundle();
+    const u = unitsOf(sj['教科ID'])[0];
+    await call('saveOpp', { subjectId: sj['教科ID'], unitId: u['単元ID'], name: 'とびばこの記録', type: '見取り', term: '1学期', date: '',
+      kanten: JSON.stringify([{ k: '知', max: 3 }, { k: '主', max: 3 }]), order: '1', weight: '', kind: '' });
+    await reloadBundle();
+    const o = S.b.opps.find(x => x['機会名'] === 'とびばこの記録');
+    go('entry', o['機会ID']);
+  });
+  await page.locator('#padCol .abcpad').waitFor();
+  await page.locator('[data-cell="0_0"]').click();
+  for (const k of ['a', 'b', 'b', 'c']) { await page.keyboard.type(k); await page.keyboard.press('Enter'); }
+  await saved(page);
+  await page.evaluate(() => { const s = S.b.subjects.find(x => x['教科名'] === '体育'); LV.tab = 'kai'; LV.kind = 'テスト'; LV.term = '年間'; LV.subj = s['教科ID']; go('list'); });
+  await page.getByText('テストのない教科は「評価」タブで', { exact: false }).waitFor();   // テストのタブはそのまま
+  await page.locator('.kindtabs button', { hasText: '評価' }).click();
+  await page.getByText('テストがないので、日々の記録の平均から', { exact: false }).waitFor();
+  await shot(page, '71-eval-notest');
+  assert.equal(await page.locator('table.evtbl th', { hasText: 'テストの合計' }).count(), 0);
+  assert.equal(await page.locator('#cvA').count(), 0);
+  const r0 = await page.locator('table.evtbl tr').nth(2).locator('td.evcell').allTextContents();
+  assert.ok(r0[0].includes('3.00'), r0[0]);           // 知:A → 3.00
+  assert.ok(r0[3].includes('2.00'), r0[3]);           // 主:B → 2.00
+  const tFin = page.locator('table.evtbl tr').nth(2).locator('.finbtns').first();
+  assert.equal(await tFin.locator('.finbtn.prov').textContent(), 'A');
+  await tFin.locator('.finbtn', { hasText: 'B' }).click();
+  await page.getByText('最終評価を B にしました').waitFor();
+  await idle(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await noHScroll(page);
   assert.deepEqual(errors, []);
