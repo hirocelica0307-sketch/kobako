@@ -626,6 +626,7 @@ let S = {
   token:null, auth:{hasPin:true, wait:0, canSetup:true},
   b:null, rec:{}, ov:{}, sho:{}, exc:{},
   queue:{}, undo:[],
+  fq:{}, fqSent:null,   // 最終評価の送信待ち(キーごとに最新だけ)と、送っている途中の1件
   view:'home', arg:null,
   saveTimer:null, saveBusy:false, saveErr:false
 };
@@ -991,6 +992,7 @@ function buildMaps_(b){
   (b.recs||[]).forEach(r=>{ S.rec[r[0]] = { raw:r[1], memo:r[2], state:r[3], max:r[4], w:r[5]||'', orig:r[6]||'' }; });
   S.ov = {};
   (b.overrides||[]).forEach(r=>{ S.ov[r['キー']] = { grade:r['評価'], reason:r['理由'], avg:r['平均']||'', prov:r['仮評価']||'' }; });
+  applyPendingFinals();
   S.sho = {};
   (b.shoken||[]).forEach(r=>{ S.sho[r['キー']] = r['本文']; });
   buildExc_();
@@ -1004,7 +1006,7 @@ function getMemoText(stuId, term){ return S.sho[stuId+'|'+term] || ''; }
 function setSaveChip(){
   const el = $('saveChip');
   el.className=''; el.onclick=null;
-  const n = Object.keys(S.queue).length;
+  const n = pendingCount();
   if (S.view==='lock'){ el.textContent = ''; return; }
   if (S.saveErr){
     el.className='err'; el.textContent='保存できていません — タップで再送';
@@ -1036,16 +1038,19 @@ function applyRec(key, oppId, stuId, k, raw, memo, state, max, w){
   clearTimeout(S.saveTimer);
   S.saveTimer = setTimeout(flushSave, 1000);
 }
+// まだ保存できていない件数(点・記録と、最終評価)
+function pendingCount(){ return Object.keys(S.queue).length + Object.keys(S.fq).length + (S.fqSent ? 1 : 0); }
+// 点・記録を先にまとめて送り、そのあと最終評価を1件ずつ送る(同じマスは最新だけ、順番どおり)
 function flushSave(){
   if (S.saveBusy || S.saveErr || !S.token) return;
   const keys = Object.keys(S.queue);
-  if (!keys.length){ setSaveChip(); return; }
+  if (!keys.length){ flushFinal(); return; }
   const batch = keys.map(k=>S.queue[k]);
   const sent = {}; keys.forEach(k=>sent[k]=S.queue[k]);
   S.queue = {};
   S.saveBusy = true; setSaveChip();
   call('saveRecords', {records:batch})
-    .then(()=>{ S.saveBusy=false; setSaveChip(); if (Object.keys(S.queue).length) flushSave(); })
+    .then(()=>{ S.saveBusy=false; setSaveChip(); flushSave(); })
     .catch(e=>{
       // 送れなかった分は、あとから入れたものを消さないように戻す
       Object.keys(sent).forEach(k=>{ if (!S.queue[k]) S.queue[k]=sent[k]; });
@@ -1054,6 +1059,29 @@ function flushSave(){
       if (S.view==='lock') render();  // 「保存していない点が n件」を出す
       else setSaveChip();
     });
+}
+function flushFinal(){
+  const fk = Object.keys(S.fq);
+  if (!fk.length){ setSaveChip(); return; }
+  const k = fk[0], item = S.fq[k];
+  delete S.fq[k];
+  S.fqSent = {k, item};
+  S.saveBusy = true; setSaveChip();
+  call('saveOverride', item)
+    .then(()=>{ S.fqSent = null; S.saveBusy = false; setSaveChip(); flushSave(); })
+    .catch(e=>{
+      if (!S.fq[k]) S.fq[k] = item;   // あとから押し直していなければ、もう一度送る
+      S.fqSent = null; S.saveBusy = false;
+      if (!e.auth) S.saveErr = true;
+      if (S.view==='lock') render();
+      else setSaveChip();
+    });
+}
+// 読み込み直したときも、送信待ちの最終評価を画面に残す
+function applyPendingFinals(){
+  const put = x=>{ if (x.grade) S.ov[x.key] = {grade:x.grade, reason:x.reason, avg:x.avg, prov:x.prov}; else delete S.ov[x.key]; };
+  if (S.fqSent) put(Object.assign({key:S.fqSent.k}, S.fqSent.item));
+  Object.keys(S.fq).forEach(k=>put(Object.assign({key:k}, S.fq[k])));
 }
 function stepBack(){
   const g = S.undo.pop();
@@ -1145,7 +1173,7 @@ function enterApp(){
 function vLock(){
   const first = !S.auth.hasPin;
   const cur = (!first || LK.step===1) ? LK.pin : LK.pin2;
-  const pending = Object.keys(S.queue).length;
+  const pending = pendingCount();
   if (first && !S.auth.canSetup){
     return `<div class="lockwrap"><div class="panel lockbox">${ic('lock-key')}
       <h2 style="margin-bottom:8px">合言葉がまだ決まっていません</h2>
@@ -1165,7 +1193,7 @@ function vLock(){
       ${ic('lock-key')}
       <h2 style="margin-bottom:6px">${title}</h2>
       <p class="sub" style="margin-bottom:6px;max-width:300px">${note}</p>
-      ${pending ? `<p class="sub" style="color:var(--shu);font-weight:700">保存していない点が ${pending}件 あります。合言葉を入れると、続けて保存します。</p>` : ''}
+      ${pending ? `<p class="sub" style="color:var(--shu);font-weight:700">保存していない点・評価が ${pending}件 あります。合言葉を入れると、続けて保存します。</p>` : ''}
       <div class="pinrow" aria-label="入力した桁数 ${cur.length}">${dots}</div>
       <div class="pinmsg" role="alert">${esc(LK.msg||'')}</div>
       <div class="keygrid">
@@ -2805,7 +2833,7 @@ function evalTable(){
     <tr class="avgline"><td class="stickL" style="left:0"></td><td class="stickL stickEdge" style="left:56px">クラス平均</td>${avgRow}</tr>
     <tr class="cntrow"><td class="stickL" style="left:0"></td><td class="stickL stickEdge" style="left:56px">人数(仮 / 最終)</td>${cntRow}</tr>
   </table></div>
-  <p class="sub" style="margin-top:10px"><b>最終評価</b>は A・B・C を押すだけで保存されます(メモは不要)。仮の評価と同じなら押さなくてかまいません。選んだものをもう一度押すと「仮の評価のまま」に戻ります。
+  <p class="sub" style="margin-top:10px"><b>最終評価</b>は A・B・C を押すだけで保存されます(メモは不要)。押すとすぐに切りかわり、保存はうしろで行います(右上が「保存中…」→「保存済み」)。続けて次の子を押してかまいません。仮の評価と同じなら押さなくてかまいません。選んだものをもう一度押すと「仮の評価のまま」に戻ります。
     ・ 仮の評価をタップすると内訳が見られ、メモも残せます。
     ${noTest ? '' : `・ テストの合計得点率は、その${term==='年間'?'1年間':'学期'}のテストを全部合わせた「合計点 ÷ 合計満点」(欠席・除外は入れない)。`}・ 日々の記録の平均は A=3・B=2・C=1 の重みつき平均。
     ・ 「観点別評価」タブと同じ評価です。</p></div>`;
@@ -3180,20 +3208,20 @@ function setFinal(stuId, subjId, kan, grade){
   shutModal();
   saveFinal(stuId, subjId, kan, grade, reason);
 }
-// 最終評価を保存する(grade が空なら「仮の評価のまま」に戻す)
+// 最終評価を保存する(grade が空なら「仮の評価のまま」に戻す)。
+// 画面はすぐに切りかえ、保存はうしろで行う(点の保存と同じく、右上に「保存中…」→「保存済み」)
 function saveFinal(stuId, subjId, kan, grade, reason){
   const term = LV.term;
   const x = calcStu(stuId, subjId, term)[kan];
   const avgS = x.avg==null ? '' : String(Math.round(x.avg*1000)/1000);
-  ovl('保存中…');
-  call('saveOverride', {stuId, subjId, kan, term, grade, reason, avg: avgS, prov: x.grade||''})
-    .then(()=>{
-      const k = ovK(stuId, subjId, kan, term);
-      if (grade) S.ov[k] = {grade, reason, avg: avgS, prov: x.grade||''}; else delete S.ov[k];
-      unovl(); render();
-      toast(grade ? `最終評価を ${grade} にしました` : '仮の評価に戻しました');
-    })
-    .catch(fail('保存できませんでした'));
+  const k = ovK(stuId, subjId, kan, term);
+  reason = reason || '';
+  if (grade) S.ov[k] = {grade, reason, avg: avgS, prov: x.grade||''}; else delete S.ov[k];
+  S.fq[k] = {stuId, subjId, kan, term, grade, reason, avg: avgS, prov: x.grade||''};
+  bust(); render();
+  toast(grade ? `最終評価を ${grade} にしました` : '仮の評価に戻しました');
+  clearTimeout(S.saveTimer);
+  S.saveTimer = setTimeout(flushSave, 300);
 }
 /* ================= 貼り付け用コピー ================= */
 function openPaste(pre){
@@ -3866,7 +3894,7 @@ const GUIDE = [
   { t:'最終評価を決める', b:`
     <ul style="padding-left:20px;line-height:1.9">
       <li>自動で出た評価は<b>仮の評価</b>(点線の枠)です。ふつうはそのまま最終評価として使われます。</li>
-      <li>いちばん早いのは、成績一覧 →「教科ごと」→<b>「評価」タブ</b>。観点ごとに テストの合計得点率・日々の記録の平均・仮の評価 が並び、その横の <b>A・B・C を押すだけ</b>で最終評価が保存されます。選んだものをもう一度押すと仮の評価に戻ります。</li>
+      <li>いちばん早いのは、成績一覧 →「教科ごと」→<b>「評価」タブ</b>。観点ごとに テストの合計得点率・日々の記録の平均・仮の評価 が並び、その横の <b>A・B・C を押すだけ</b>で最終評価が保存されます。押すとすぐに切りかわり、保存はうしろで行うので、待たずに次の子へ進めます(右上の「保存済み」で確認できます)。選んだものをもう一度押すと仮の評価に戻ります。</li>
       <li>観点別評価の一覧や、評価タブの仮の評価を<b>押す</b>と、日々の記録とテストの内訳が並んだ画面が開きます。ここでも A・B・C を選んで保存できます。</li>
       <li>仮の評価と変えるときも、<b>メモは書かなくてかまいません</b>。残したいときだけ、内訳の画面でメモを書いて保存します。</li>
       <li>手で決めたマスには <b>手</b>の印が付き、一覧では「仮 → 最終」と並んで見比べられます。「要見直し」のタブにも一覧で出ます。</li>
@@ -4386,7 +4414,7 @@ function addExample(){
 /* ================= 起動 ================= */
 document.addEventListener('visibilitychange', ()=>{ if (document.hidden) flushSave(); });
 window.addEventListener('beforeunload', e=>{
-  if (Object.keys(S.queue).length || S.saveBusy){ flushSave(); e.preventDefault(); e.returnValue=''; }
+  if (pendingCount() || S.saveBusy){ flushSave(); e.preventDefault(); e.returnValue=''; }
 });
 function bootFail(e){
   $('app').innerHTML = `<div class="panel" style="text-align:center">

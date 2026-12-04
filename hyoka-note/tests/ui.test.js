@@ -221,8 +221,8 @@ test('これまでのデータ(元の版)で、すべての画面がエラーな
   await page.locator('#modalwrap .stepbtn.' + other).click();
   await page.fill('#dcReason', '単元末の作品で確かめたため');
   await btn(page, 'この最終評価で保存').click();
-  await idle(page);
   await page.getByText('最終評価を ' + other + ' にしました').waitFor();
+  await saved(page);
   const ov1 = await page.evaluate(() => { const st = S.b.students.find(x => x['名前'] === '青山はると'); return getOv(st['児童ID'], subjectsWithOpps()[0]['教科ID'], '知', '年間'); });
   assert.deepEqual([ov1.grade, ov1.reason], [other, '単元末の作品で確かめたため']);
 
@@ -304,7 +304,7 @@ test('入力中に通行証が切れても、点は消えずに元の画面へ�
   await page.locator('[data-cell="0_0"]').click();
   await page.keyboard.type('77'); await page.keyboard.press('Enter');
   await page.getByText('しばらく使わなかったので、もう一度入力してください').waitFor({ timeout: 8000 });
-  await page.getByText('保存していない点が 1件 あります').waitFor();
+  await page.getByText('保存していない点・評価が 1件 あります').waitFor();
   await typePin(page, '1234');
   await idle(page);
   await page.locator('#padCol .padname').waitFor();   // 入力画面に戻る
@@ -829,15 +829,19 @@ test('成績一覧(教科ごと)の評価タブ:テストの合計得点率・�
   const other = exp.prov === 'A' ? 'B' : 'A';
   const fin = () => page.locator('table.evtbl tr').nth(2 + exp.i).locator('.finbtns').first();
   await fin().locator('.finbtn', { hasText: other }).click();
+  // 画面はすぐに切りかわり、「保存中…」の幕は出ない(保存はうしろで)
+  assert.equal(await page.evaluate(() => document.getElementById('ovl').style.display), 'none');
   await page.getByText(`最終評価を ${other} にしました`).waitFor();
-  await idle(page);
+  assert.equal(await fin().locator('.finbtn.on').textContent(), other);
+  await saved(page);
   const ov = () => world.active.getSheetByName('確定評価').dump().find(r => r[2] === exp.id && r[4] === '知' && r[5] === '年間');
   assert.deepEqual([ov()[6], ov()[7]], [other, '']);
   assert.equal(await fin().locator('.finbtn.on').textContent(), other);
   // 同じものをもう一度押すと仮の評価に戻る
   await fin().locator('.finbtn', { hasText: other }).click();
   await page.getByText('仮の評価に戻しました').waitFor();
-  await idle(page);
+  await saved(page);
+  assert.equal(ov(), undefined);
   assert.equal(await fin().locator('.finbtn.on').count(), 0);
   assert.equal(await fin().locator('.finbtn.prov').textContent(), exp.prov);
   // 仮と同じものを押しても何も保存しない
@@ -849,8 +853,28 @@ test('成績一覧(教科ごと)の評価タブ:テストの合計得点率・�
   await page.locator('#modalwrap .stepbtn.' + other).click();
   await btn(page, 'この最終評価で保存').click();
   await page.getByText(`最終評価を ${other} にしました`).waitFor();
-  await idle(page);
+  await saved(page);
   assert.deepEqual([ov()[6], ov()[7]], [other, '']);
+  // 続けて何度も押しても、最後に押したものが保存される(ほかの子も続けて押せる)
+  const fin2 = () => page.locator('table.evtbl tr').nth(2 + exp.i).locator('.finbtns').nth(1);
+  for (const g of ['C', 'A', 'C']) await fin().locator('.finbtn', { hasText: g }).click();
+  await fin2().locator('.finbtn', { hasText: 'C' }).click();
+  await saved(page);
+  assert.equal(ov()[6], 'C');
+  const ov2 = world.active.getSheetByName('確定評価').dump().find(r => r[2] === exp.id && r[4] === '思' && r[5] === '年間');
+  const prov2 = await page.evaluate(id => calcStu(id, LV.subj, '年間')['思'].grade, exp.id);
+  if (prov2 === 'C') assert.ok(!ov2); else assert.equal(ov2[6], 'C');
+  // 保存の途中で通行証が切れても、合言葉を入れ直せば消えずに保存される
+  Object.keys(world.cache).forEach(k => delete world.cache[k]);
+  await fin().locator('.finbtn', { hasText: other }).click();   // 仮と違う評価(いまは C)
+  await page.getByText('しばらく使わなかったので、もう一度入力してください').waitFor({ timeout: 8000 });
+  await page.getByText('保存していない点・評価が 1件 あります').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  await page.locator('table.evtbl').waitFor();   // 評価タブに戻る
+  assert.equal(await fin().locator('.finbtn.on').textContent(), other);
+  await saved(page);
+  assert.equal(ov()[6], other);
   // 要見直しの子だけにしぼる
   await page.getByLabel(/要見直しの子だけ/).check();
   const nRev = await page.evaluate(() => rosterOf(LV.subj).filter(st => evalCols().cols.some(c => calcStu(st['児童ID'], LV.subj, '年間')[c.k].review)).length);
@@ -908,7 +932,7 @@ test('成績一覧(教科ごと)の評価タブ:テストの合計得点率・�
   assert.equal(await tFin.locator('.finbtn.prov').textContent(), 'A');
   await tFin.locator('.finbtn', { hasText: 'B' }).click();
   await page.getByText('最終評価を B にしました').waitFor();
-  await idle(page);
+  await saved(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await noHScroll(page);
   assert.deepEqual(errors, []);
