@@ -15,9 +15,10 @@ const ctx = vm.createContext({});
 vm.runInContext(m[0] + '\nthis.HyokaCalc = HyokaCalc;', ctx);
 const C = ctx.HyokaCalc;
 
-const R0 = C.rules();                                   // 初期値(方式1)
-const R2 = C.rules({ method: 'split' });                // 方式2
-const RON = C.rules({ ruleOn: true });                  // テスト基準ルール ON
+const R0 = C.rules({ method: 'mix', v: 2 });            // 方式1
+const R2 = C.rules({ method: 'split', v: 2 });          // 方式2
+const RON = C.rules({ method: 'mix', v: 2, ruleOn: true }); // 方式1 + テスト基準ルール ON
+const R3 = C.rules();                                   // 初期値(方式3)
 const daily = vs => vs.map(v => ({ v, w: 1 }));
 // テスト1回ぶん。得点率から換算した値を v に入れる
 const tst = (raw, max, R, w) => ({ raw, max, v: C.testValue(raw / max * 100, R || R0), w });
@@ -154,7 +155,7 @@ test('重み:単元の後半の記録を2にすると、その分だけ重く数
 test('方式2:片方しかないときは、あるほうの平均をそのまま使う。比率も変えられる', () => {
   near(C.evaluate({ kan: '思', daily: daily([2, 3]) }, R2).avg, 2.5);
   near(C.evaluate({ kan: '知', tests: [tst(95, 100, R2), tst(60, 100, R2)] }, R2).avg, 2.5);
-  const R = C.rules({ method: 'split', ratioDaily: 2, ratioTest: 1 });
+  const R = C.rules({ method: 'split', ratioDaily: 2, ratioTest: 1, v: 2 });
   near(C.evaluate({ kan: '思', daily: daily([3, 3]), tests: [tst(40, 100, R)] }, R).avg, (3 * 2 + 1) / 3);
 });
 
@@ -164,7 +165,71 @@ test('記録が1件もなければ、平均も仮の評価も出さない', () =
 });
 
 test('設定の読みこみ:おかしな値は初期値のまま', () => {
-  const R = C.rules({ gradeA: 'abc', band: '0.2', ruleOn: '1', method: 'なにか', testWeight: '' });
+  const R = C.rules({ gradeA: 'abc', band: '0.2', ruleOn: '1', method: 'なにか', testWeight: '', v: 2 });
   assert.equal(R.gradeA, 2.5); assert.equal(R.band, 0.2); assert.equal(R.ruleOn, true);
-  assert.equal(R.method, 'mix'); assert.equal(R.testWeight, 2);
+  assert.equal(R.method, 'test'); assert.equal(R.testWeight, 2);
+  // 方式3を入れる前に保存した設定(v なし)は、方式だけはじめの値(方式3)になる。ほかの数はそのまま
+  const old = C.rules({ method: 'mix', convA: 85 });
+  assert.equal(old.method, 'test'); assert.equal(old.convA, 85);
+  assert.equal(C.rules({ method: 'split', v: 2 }).method, 'split');
+});
+
+/* ---------------- 方式3:テストの合計得点率 + 日々の記録 ---------------- */
+test('方式3:テストの合計得点率が80%台なら、日々の記録がAばかりでも境目から遠ければB(Aにならない)', () => {
+  // 95/100(換算3)と 70/100(換算2)→ 合計 165/200 = 82.5%。方式1だと日々のAに引っぱられて A になっていた
+  const inp = { kan: '思', daily: daily([3, 3, 3]), tests: [tst(95, 100, R3), tst(70, 100, R3)] };
+  assert.equal(C.evaluate(inp, R0).grade, 'A');
+  const r = C.evaluate(inp, R3);
+  near(r.testPct, 82.5); assert.equal(r.basis, 'pct'); assert.equal(r.base, 'B');
+  assert.equal(r.grade, 'B'); assert.equal(r.adj, 0); assert.equal(r.review, false);
+});
+
+test('方式3:合計得点率 → A・B・C(90%以上=A、50%以上=B)。日々の記録がなければそのまま', () => {
+  const g = (raw, max) => C.evaluate({ kan: '知', tests: [tst(raw, max, R3)] }, R3).grade;
+  assert.equal(g(90, 100), 'A'); assert.equal(g(89.9, 100), 'B'); assert.equal(g(50, 100), 'B'); assert.equal(g(49, 100), 'C');
+  // 合計で見る:45/50 と 40/50 → 85/100 = 85% → B(1回ずつなら A と B)
+  const r = C.evaluate({ kan: '知', tests: [tst(45, 50, R3), tst(40, 50, R3)] }, R3);
+  near(r.testPct, 85); assert.equal(r.grade, 'B');
+  // 満点のちがうテストは、点数の合計で重みがつく:100点満点の 95点 と 50点満点の 25点 → 120/150 = 80%
+  near(C.evaluate({ kan: '知', tests: [tst(95, 100, R3), tst(25, 50, R3)] }, R3).testPct, 80);
+});
+
+test('方式3:境目から5ポイント以内なら、日々の記録の平均で1段階上げ下げする', () => {
+  const ev = (raw, ds) => C.evaluate({ kan: '思', daily: daily(ds), tests: [tst(raw, 100, R3)] }, R3);
+  let r = ev(87, [3, 3, 2]);                  // 87% → B、日々 2.67 → A に上げる
+  assert.equal(r.base, 'B'); assert.equal(r.grade, 'A'); assert.equal(r.adj, 1); assert.equal(r.review, true);
+  r = ev(85, [3, 3, 2]);                      // 85% ちょうども候補
+  assert.equal(r.grade, 'A');
+  r = ev(84.9, [3, 3, 3]);                    // 5ポイントより遠い → B のまま
+  assert.equal(r.grade, 'B'); assert.equal(r.adj, 0);
+  r = ev(87, [2, 2, 3]);                      // 日々 2.33 は 2.5 未満 → B のまま(境目に近いので要見直し)
+  assert.equal(r.grade, 'B'); assert.equal(r.review, true);
+  r = ev(92, [1, 1, 2]);                      // 92% → A、日々 1.33 → B に下げる
+  assert.equal(r.grade, 'B'); assert.equal(r.adj, -1);
+  r = ev(96, [1, 1, 1]);                      // 境目から遠い → A のまま。ただしずれが大きいので要見直し
+  assert.equal(r.grade, 'A'); assert.equal(r.review, true);
+  assert.ok(r.reasons.some(x => /日々の記録が低い/.test(x)));
+  r = ev(47, [3, 3]);                         // 47% → C、日々 3 → B に上げる
+  assert.equal(r.grade, 'B');
+  r = ev(52, [1, 1]);                         // 52% → B、日々 1 → C に下げる
+  assert.equal(r.grade, 'C');
+});
+
+test('方式3:上げ下げを止めたり、幅や日々の値を変えられる', () => {
+  const inp = { kan: '思', daily: daily([3, 3, 3]), tests: [tst(80, 100, R3)] };
+  assert.equal(C.evaluate(inp, R3).grade, 'B');
+  assert.equal(C.evaluate(inp, C.rules({ adjMargin: 10 })).grade, 'A');
+  assert.equal(C.evaluate({ kan: '思', daily: daily([3, 3, 3]), tests: [tst(88, 100, R3)] }, C.rules({ adjOn: false })).grade, 'B');
+  assert.equal(C.evaluate({ kan: '思', daily: daily([3, 2]), tests: [tst(88, 100, R3)] }, C.rules({ adjUp: 2.5 })).grade, 'A');
+  assert.equal(C.evaluate({ kan: '思', daily: daily([3, 2]), tests: [tst(88, 100, R3)] }, C.rules({ adjUp: 2.8 })).grade, 'B');
+  // 換算の基準を 80% に変えると、80% で A
+  assert.equal(C.evaluate({ kan: '知', tests: [tst(80, 100)] }, C.rules({ convA: 80 })).grade, 'A');
+});
+
+test('方式3:テストのない観点(主体)・教科は、日々の記録の平均で決める。テストの主体の面は使わない', () => {
+  const r = C.evaluate({ kan: '主', daily: daily([3, 2, 3]), tests: [tst(20, 100, R3)] }, R3);
+  near(r.avg, 8 / 3); assert.equal(r.basis, 'avg'); assert.equal(r.grade, 'A');
+  const t = C.evaluate({ kan: '思', daily: daily([2, 2, 1]) }, R3);
+  assert.equal(t.basis, 'avg'); assert.equal(t.grade, 'B');
+  assert.equal(C.evaluate({ kan: '思', daily: [{ v: null }] }, R3).grade, null);
 });

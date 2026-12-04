@@ -456,7 +456,12 @@ const IC_SVG = {
 const HyokaCalc = (function(){
   // 設定の初期値。設定画面で変えた値は「評価ルール」(設定シート)に入り、ここに重ねて使う
   const DEFAULT_RULES = {
-    method: 'mix',          // mix=方式1(テストと日々の記録をまとめて重みつき平均) / split=方式2(分けて出して比率で合成)
+    // test=方式3(テストの合計得点率で決め、日々の記録で1段階まで調整) / mix=方式1(まとめて重みつき平均) / split=方式2(分けて比率で合成)
+    method: 'test',
+    adjOn: true,            // 方式3:日々の記録で上げ下げする
+    adjMargin: 5,           //   境目からこのポイント以内の得点率のときだけ動かす(例 A境目90%なら 85〜89.9% を上げる候補に)
+    adjUp: 2.5,             //   日々の記録の平均がこれ以上なら、1段階上げる
+    adjDown: 1.5,           //   日々の記録の平均がこれ未満なら、1段階下げる
     testWeight: 2,          // 方式1でのテストの重み(テストごとに変えていなければこれを使う)
     ratioDaily: 1,          // 方式2の比率 日々の記録 : テスト
     ratioTest: 1,
@@ -481,8 +486,11 @@ const HyokaCalc = (function(){
       const d = DEFAULT_RULES[k];
       if (typeof d === 'number'){ const n = Number(v); if (isFinite(n)) r[k] = n; }
       else if (typeof d === 'boolean') r[k] = v===true || v===1 || v==='1' || v==='true';
-      else if (k==='method') r[k] = v==='split' ? 'split' : 'mix';
+      else if (k==='method') r[k] = ['split','mix','test'].indexOf(v)>=0 ? v : 'test';
     });
+    // 方式3を入れる前に保存した設定(v なし)の「方式」は使わない(はじめの値の方式3にする)
+    if (!(saved && Number(saved.v) >= 2)) r.method = DEFAULT_RULES.method;
+    r.v = 2;
     return r;
   }
   // テスト1回の、ある観点の得点率(%) → 3・2・1
@@ -538,7 +546,37 @@ const HyokaCalc = (function(){
     tests.forEach(t=>{ if (t.max>0){ raw += Number(t.raw)||0; max += Number(t.max); } });
     const testPct = max ? raw/max*100 : null;
     let avg;
-    if (R.method === 'split'){
+    // 方式3:テストがあれば、テストの合計得点率で決めて、日々の記録で1段階まで調整する
+    if (R.method === 'test' && testPct != null){
+      const p = r3(testPct), d = dailyAvg==null ? null : r3(dailyAvg);
+      const base = p >= R.convA ? 'A' : p >= R.convB ? 'B' : 'C';
+      const out = { n: daily.length + tests.length, nDaily: daily.length, nTest: tests.length,
+                    dailyAvg, testAvg, testPct, avg: testPct, basis:'pct', base, adj:0,
+                    grade: base, capped:false, review:false, reasons:[] };
+      const up = base==='B' ? R.convA : base==='C' ? R.convB : null;     // 1つ上の境目
+      const cur = base==='A' ? R.convA : base==='B' ? R.convB : null;    // 今の段階の下の境目
+      const nearUp = up!=null && p >= up - R.adjMargin;
+      const nearDown = cur!=null && p < cur + R.adjMargin;
+      if (d!=null && R.adjOn){
+        if (nearUp && d >= R.adjUp){
+          out.grade = base==='B' ? 'A' : 'B'; out.adj = 1;
+          out.reasons.push('得点率は' + up + '%にわずかに届かないが、日々の記録が高いので1段階上げた');
+        } else if (nearDown && d < R.adjDown){
+          out.grade = base==='A' ? 'B' : 'C'; out.adj = -1;
+          out.reasons.push('得点率は' + cur + '%をわずかに超えるだけで、日々の記録が低いので1段階下げた');
+        }
+      }
+      if (out.adj){ out.review = true; }
+      else if (nearUp || nearDown){ out.review = true; out.reasons.push('得点率が境目に近い'); }
+      if (d!=null && !out.adj){
+        if (base==='C' && d >= R.adjUp){ out.review = true; out.reasons.push('テストは低いが、日々の記録が高い'); }
+        if (base==='A' && d < R.adjDown){ out.review = true; out.reasons.push('テストは高いが、日々の記録が低い'); }
+      }
+      return out;
+    }
+    if (R.method === 'test'){
+      avg = dailyAvg;                       // テストがないとき(主体・テストのない教科)は日々の記録の平均
+    } else if (R.method === 'split'){
       const sw = R.ratioDaily + R.ratioTest;
       if (dailyAvg!=null && testAvg!=null) avg = sw>0 ? (dailyAvg*R.ratioDaily + testAvg*R.ratioTest)/sw : null;
       else avg = dailyAvg!=null ? dailyAvg : testAvg;
@@ -546,9 +584,10 @@ const HyokaCalc = (function(){
       avg = weightedAvg(dItems.concat(tests.map(x=>({v:x.v, w: x.w==null ? R.testWeight : Number(x.w)}))));
     }
     const out = { n: daily.length + tests.length, nDaily: daily.length, nTest: tests.length,
-                  dailyAvg, testAvg, testPct, avg, grade: gradeOf(avg, R), capped:false, review:false, reasons:[] };
+                  dailyAvg, testAvg, testPct, avg, basis:'avg', base:null, adj:0,
+                  grade: gradeOf(avg, R), capped:false, review:false, reasons:[] };
     if (avg!=null && nearEdge(avg, R)){ out.review = true; out.reasons.push('平均が境目に近い'); }
-    if (R.ruleOn && kan==='知' && testPct!=null){
+    if (R.ruleOn && R.method!=='test' && kan==='知' && testPct!=null){
       const p = r3(testPct), d = dailyAvg==null ? null : r3(dailyAvg);
       if (p < R.rulePct && out.grade==='A'){
         out.grade = 'B'; out.capped = true;
@@ -709,7 +748,12 @@ function isTest(opp){ return opp['種別']==='テスト'; }
 // 種別の名前。データの中では「見取り」のまま、画面では「日々の記録」と呼ぶ
 function kindLabel(t){ return t==='テスト' ? 'テスト' : '日々の記録'; }
 const DAILY_KINDS = ['ワークシート','ふりかえり','プリント','作品','活動の様子','その他'];
-const METHOD_LABEL = { mix:'方式1(まとめて平均)', split:'方式2(分けて合成)' };
+const METHOD_LABEL = { test:'方式3(テストの合計得点率 + 日々の記録)', mix:'方式1(まとめて平均)', split:'方式2(分けて合成)' };
+// 仮の評価のもとになった値。方式3でテストがあれば合計得点率、それ以外は平均(3・2・1)
+function scoreTxt(x, short){
+  if (!x || x.avg==null) return 'ー';
+  return x.basis==='pct' ? (short?'':'得点率 ') + (Math.round(x.avg*10)/10) + '%' : (short?'':'平均 ') + fmtAvg(x.avg);
+}
 function fmtAvg(v){ return v==null ? 'ー' : (Math.round(v*100)/100).toFixed(2); }
 function fmtPct(v){ return v==null ? 'ー' : (Math.round(v*10)/10) + '%'; }
 
@@ -921,7 +965,7 @@ function ovStale(x, ov){
 }
 function provBadge(x){
   if (!x.grade) return `<span class="gbadge none" title="記録がありません">−</span>`;
-  return `<span class="gbadge ${x.grade} prov" title="仮の評価(平均 ${fmtAvg(x.avg)})${x.capped?' / テスト基準ルールで最大B':''}">${x.grade}${x.capped?'<span class="gmark">↓</span>':''}</span>`;
+  return `<span class="gbadge ${x.grade} prov" title="仮の評価(${scoreTxt(x)})${x.adj>0?' / 日々の記録で1段階上げた':x.adj<0?' / 日々の記録で1段階下げた':''}${x.capped?' / テスト基準ルールで最大B':''}">${x.grade}${x.adj>0?'<span class="gmark">↑</span>':x.adj<0?'<span class="gmark">↓</span>':x.capped?'<span class="gmark">↓</span>':''}</span>`;
 }
 function reviewMark(x){
   return x && x.review ? `<span class="revmark" title="要見直し:${esc(x.reasons.join(' / '))}">要</span>` : '';
@@ -2589,6 +2633,7 @@ function saveConv(){
   const a = num($('cvA').value), b = num($('cvB').value);
   if (a==null || b==null || !(a<=100 && b>0 && a>b)){ toast('換算の基準は「Aの%」>「Bの%」で、100%以下にしてください', 3500); return; }
   let o = {}; try { o = JSON.parse(setting('評価ルール','{}')) || {}; } catch(e){}
+  if (!(Number(o.v) >= 2)){ delete o.method; o.v = 2; }   // 方式3より前の設定の「方式」は使わない
   o.convA = a; o.convB = b;
   ovl('保存中…');
   call('saveSettings', {kv:{'評価ルール':JSON.stringify(o)}}).then(afterOk(`換算の基準を A ${a}%以上・B ${b}%以上 にしました`)).catch(fail('保存できませんでした'));
@@ -2778,7 +2823,7 @@ function kantenTable(){
     }
     if (!x.n) return `<td class="kcell${rv}" ${oc}><span class="nores">ー</span>${ov?`<div class="kc2">${finalBadge(x, ov)}</div>`:''}</td>`;
     return `<td class="kcell${rv}" ${oc}>
-      <div class="kc1"><b>${fmtAvg(x.avg)}</b><span class="sub">${x.n}件</span></div>
+      <div class="kc1"><b>${scoreTxt(x, true)}</b><span class="sub">${x.basis==='pct'?'テスト'+x.nTest+'回':x.n+'件'}</span></div>
       <div class="kc2">${provBadge(x)}${ov ? `<span class="arrow">→</span>${finalBadge(x, ov)}` : ''}${reviewMark(x)}</div></td>`;
   };
   const avgCell = (c, k)=>{
@@ -2787,7 +2832,9 @@ function kantenTable(){
       const d = avg(xs.map(x=>x.dailyAvg).filter(v=>v!=null)), t = avg(xs.map(x=>x.testAvg).filter(v=>v!=null));
       return `<td class="kcell"><div class="kc1"><span class="src ms">日</span><b>${fmtAvg(d)}</b></div><div class="kc1"><span class="src ts">テ</span><b>${k==='主'?'ー':fmtAvg(t)}</b></div></td>`;
     }
-    return `<td class="kcell"><b>${fmtAvg(avg(xs.map(x=>x.avg).filter(v=>v!=null)))}</b></td>`;
+    // 得点率で決めた子と、平均で決めた子は、別々に平均する
+    const pc = xs.filter(x=>x.basis==='pct' && x.avg!=null).map(x=>x.avg), av = xs.filter(x=>x.basis!=='pct' && x.avg!=null).map(x=>x.avg);
+    return `<td class="kcell"><b>${pc.length ? Math.round(avg(pc)*10)/10+'%' : ''}${pc.length&&av.length?' / ':''}${av.length ? fmtAvg(avg(av)) : ''}${!pc.length&&!av.length?'ー':''}</b></td>`;
   };
   return `<div class="panel" style="padding:13px"><div class="tblwrap"><table class="gridtbl">
     <tr><th rowspan="2" class="stickL" style="left:0;width:36px">番号</th><th rowspan="2" class="stickL stickEdge" style="left:56px;min-width:118px">名前</th>
@@ -2814,7 +2861,8 @@ function kantenTable(){
     </tr>
   </table></div>
   <div class="legend">
-    <span>上の段は <b>平均</b>(A=3・B=2・C=1)と記録の件数、下の段は <b>仮の評価 → 最終評価</b></span>
+    <span>上の段は <b>仮の評価のもと</b>(方式3でテストがあれば合計得点率、ないときは日々の記録の平均 A=3・B=2・C=1)、下の段は <b>仮の評価 → 最終評価</b></span>
+    <span><span class="gmark" style="font-size:11px">↑↓</span>=日々の記録で1段階上げた・下げた</span>
     <span><span class="gbadge B prov" style="width:22px;height:20px;font-size:12px">B</span>点線=仮の評価</span>
     <span><span class="gmark" style="font-size:11px">手</span>=手で決めた</span>
     <span><span class="gmark" style="font-size:11px">!</span>=決めたあとに記録が変わった</span>
@@ -2841,7 +2889,7 @@ function reviewHtml(){
     <span class="tag subjtag">${esc(e.s['教科名'])}</span>
     <span class="sub">${KAN_SHORT[e.k]}</span>
     <span class="ottl"><span class="meta" style="white-space:normal">${esc((e.x.reasons||[]).join(' / '))}${e.ov&&e.ov.reason?' ・ 根拠:'+esc(e.ov.reason):''}</span></span>
-    <span class="sub">平均 ${fmtAvg(e.x.avg)}</span>${provBadge(e.x)}${e.ov?`<span class="arrow">→</span>${finalBadge(e.x, e.ov)}`:''}</div>`;
+    <span class="sub">${scoreTxt(e.x)}</span>${provBadge(e.x)}${e.ov?`<span class="arrow">→</span>${finalBadge(e.x, e.ov)}`:''}</div>`;
   return `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))">
     <div class="panel"><h3>要見直し(${rows.length}件)</h3>
       <p class="sub" style="margin-bottom:8px">平均が境目(±${rulesNow().band})に近い子${rulesNow().ruleOn?'と、テストと日々の記録のずれが大きい子':''}です。タップで内訳を見て、最終評価を決められます。</p>
@@ -2919,7 +2967,7 @@ function exportKanten(){
   const sts = allStudents();
   if (!subs.length || !sts.length){ alertBox('出力できません', 'データがまだありません。'); return; }
   const R = rulesNow();
-  const COLS = ['件数','日々の平均','テストの平均(換算)','テスト得点率%','平均','仮の評価','最終評価','要見直し'];
+  const COLS = ['件数','日々の平均','テストの平均(換算)','テスト得点率%','もとの値(得点率%または平均)','仮の評価','最終評価','要見直し'];
   const h1 = ['番号','名前'], h2 = ['',''];
   subs.forEach(s=>KAN_ORDER.forEach(k=>{
     h1.push(s['教科名']+' '+KAN_SHORT[k]); for (let i=1;i<COLS.length;i++) h1.push('');
@@ -2935,7 +2983,7 @@ function exportKanten(){
         if (!taking){ r.push('対象外'); for (let i=1;i<COLS.length;i++) r.push(''); return; }
         const x = g[k], ov = getOv(st['児童ID'], s['教科ID'], k, LV.term);
         r.push(String(x.n), f2(x.dailyAvg), k==='主'?'':f2(x.testAvg), x.testPct==null?'':String(Math.round(x.testPct*10)/10),
-               f2(x.avg), x.grade||'', finalOf(x, ov).g||'', x.review ? x.reasons.join(' / ') : '');
+               (x.basis==='pct' ? (x.avg==null?'':String(Math.round(x.avg*10)/10)+'%') : f2(x.avg)), x.grade||'', finalOf(x, ov).g||'', x.review ? x.reasons.join(' / ') : '');
       });
     });
     return r;
@@ -3078,7 +3126,11 @@ function openDecide(stuId, subjId, kan){
               : `${r.raw}/${r.max} <span class="sub">${fmtPct(r.pct)}</span>`;
     return `<tr><td class="sub">${esc(fmtDate(t.opp['日付'])||t.opp['学期'])}</td><td style="white-space:normal">${esc(t.opp['機会名'])}</td><td>${val}</td><td>${t.v!=null?gBadge(HyokaCalc.letterOf(t.v), '換算'):''}${t.v!=null?'<span class="sub"> ×'+testWeightOf(t.opp)+'</span>':''}</td></tr>`;
   }).join('');
-  const avgLine = R.method==='split'
+  const avgLine = x.basis==='pct'
+    ? `テストの合計得点率 → ${x.base}(${R.convA}%以上=A・${R.convB}%以上=B)` +
+      (x.adj ? ` → 日々の記録の平均 ${fmtAvg(x.dailyAvg)} で1段階${x.adj>0?'上げて':'下げて'} ${x.grade}` : R.adjOn && x.dailyAvg!=null ? `(日々の記録 ${fmtAvg(x.dailyAvg)} では動かさない)` : '')
+    : R.method==='test' ? `テストがないので、日々の記録の平均で決める`
+    : R.method==='split'
     ? `日々 ${fmtAvg(x.dailyAvg)} と テスト ${fmtAvg(x.testAvg)} を ${R.ratioDaily}:${R.ratioTest} で合成`
     : `日々の記録とテストをまとめて重みつき平均(テストの重み ${R.testWeight})`;
   modal(`<h3 style="margin-bottom:2px">${esc(st['名前'])} ・ ${esc(s['教科名'])} ・ ${KAN_FULL[kan]}</h3>
@@ -3091,9 +3143,9 @@ function openDecide(stuId, subjId, kan){
                     : tRows ? `<div class="decscroll"><table class="psheet">${tRows}</table></div>` : '<p class="sub">ありません</p>'}</div>
     </div>
     <div class="decsum">
-      <div><span class="sub">平均</span> <b style="font-size:20px">${fmtAvg(x.avg)}</b> <span class="sub">${avgLine}</span></div>
+      <div><span class="sub">${x.basis==='pct'?'得点率':'平均'}</span> <b style="font-size:20px">${scoreTxt(x, true)}</b> <span class="sub">${avgLine}</span></div>
       <div class="row" style="gap:8px;margin-top:4px"><span class="sub">仮の評価</span>${provBadge(x)}
-        <span class="sub" style="font-size:12px">(${R.gradeA}以上=A・${R.gradeB}以上=B)</span>${reviewMark(x)}</div>
+        <span class="sub" style="font-size:12px">${x.basis==='pct' ? (R.adjOn ? `(境目から${R.adjMargin}ポイント以内のとき、日々の記録の平均 ${R.adjUp}以上で上げ・${R.adjDown}未満で下げ)` : '') : `(平均 ${R.gradeA}以上=A・${R.gradeB}以上=B)`}</span>${reviewMark(x)}</div>
       ${x.reasons.length ? `<p class="sub" style="color:var(--shu);margin-top:4px">${esc(x.reasons.join(' / '))}</p>` : ''}
     </div>
     <p class="sub" style="margin:12px 0 8px"><b>最終評価</b>:ふつうは仮の評価のままで大丈夫です。変えるときは A・B・C を押し、根拠のメモを書いて保存します。</p>
@@ -3152,7 +3204,7 @@ function openPaste(){
       <label for="pcMode">内容</label><select id="pcMode">
         <option value="final">最終評価(A/B/C)</option>
         <option value="prov">仮の評価(A/B/C)</option>
-        <option value="avg">平均(3〜1)</option>
+        <option value="avg">仮の評価のもとの値(得点率% または 平均3〜1)</option>
         <option value="testpct">テストの得点率%</option>
       </select>
       <label>付ける列</label>
@@ -3356,15 +3408,16 @@ function buildPerson(stuId, teacher){
         const pt = prevTerm(PV.term);
         if (pt && C.growth){
           const pv = calcStu(stuId, s['教科ID'], pt)[k];
-          if (pv.avg!=null && x.avg!=null){
-            const d = Math.round((x.avg-pv.avg)*100)/100;
+          if (pv.avg!=null && x.avg!=null && pv.basis===x.basis){
+            const pct = x.basis==='pct';
+            const d = pct ? Math.round((x.avg-pv.avg)*10)/10 : Math.round((x.avg-pv.avg)*100)/100;
             const col = d>0?'var(--ko)':d<0?'var(--shu)':'var(--sub)';
-            growth = `<span class="sub" style="font-size:11px;margin-left:8px">${pt} ${fmtAvg(pv.avg)} → <span style="color:${col};font-weight:700">${d>0?'+':''}${d.toFixed(2)}</span></span>`;
+            growth = `<span class="sub" style="font-size:11px;margin-left:8px">${pt} ${scoreTxt(pv, true)} → <span style="color:${col};font-weight:700">${d>0?'+':''}${pct?d.toFixed(1)+'pt':d.toFixed(2)}</span></span>`;
           }
         }
         return `<div style="margin-top:9px;padding:8px 10px;background:${x.review?'var(--rev)':'#F7F8F4'};border-radius:8px">
           <div class="row"><b style="width:56px">${KAN_SHORT[k]}</b>
-            <span class="sub">平均</span><b>${fmtAvg(x.avg)}</b><span class="sub">${x.n}件</span>
+            <span class="sub">${x.basis==='pct'?'得点率':'平均'}</span><b>${scoreTxt(x, true)}</b><span class="sub">${x.n}件</span>
             <span class="sub">仮</span>${provBadge(x)}<span class="sub">最終</span>${finalBadge(x, ov)}${reviewMark(x)}${growth}</div>
           <div class="pline"><span class="src ms">日</span><span>${fmtAvg(x.dailyAvg)}</span><span class="sub">${x.nDaily}件</span>
             <span class="src ts">テ</span>${k==='主' ? '<span class="sub">使わない</span>' : `<span>${fmtAvg(x.testAvg)}</span><span class="sub">${x.nTest}件 ・ 得点率 ${fmtPct(x.testPct)}</span>`}</div>
@@ -3508,7 +3561,7 @@ function aiRecordText(stuId, term, withMemo){
     if (days.length) part.push(' 日々の記録', ...days);
     const ev = KAN_ORDER.filter(k=>g[k].has && g[k].avg!=null).map(k=>{
       const x = g[k], ov = getOv(stuId, s['教科ID'], k, term), fin = finalOf(x, ov).g;
-      return `  ・${KAN_FULL[k]}:平均 ${fmtAvg(x.avg)}(${x.n}件)→ ${fin||x.grade||'ー'}${x.testPct!=null?` ・ テスト得点率 ${Math.round(x.testPct)}%`:''}`;
+      return `  ・${KAN_FULL[k]}:${x.testPct!=null?`テスト得点率 ${Math.round(x.testPct)}%`:''}${x.dailyAvg!=null?`${x.testPct!=null?' ・ ':''}日々の記録の平均 ${fmtAvg(x.dailyAvg)}(${x.nDaily}件)`:''} → ${fin||x.grade||'ー'}`;
     });
     if (ev.length) part.push(' 観点別評価(現時点)', ...ev);
     if (!part.length) return;
@@ -3591,11 +3644,11 @@ function exportPerson(stuId){
     const kr = KAN_ORDER.filter(k=>g[k].has).map(k=>{
       const x = g[k], ov = getOv(stuId, s['教科ID'], k, PV.term);
       return [KAN_FULL[k], String(x.n), f2(x.dailyAvg), String(x.nDaily), k==='主'?'':f2(x.testAvg), String(x.nTest),
-              x.testPct==null?'':String(Math.round(x.testPct*10)/10), f2(x.avg), x.grade||'', finalOf(x, ov).g||'',
+              x.testPct==null?'':String(Math.round(x.testPct*10)/10), (x.basis==='pct' ? (x.avg==null?'':String(Math.round(x.avg*10)/10)+'%') : f2(x.avg)), x.grade||'', finalOf(x, ov).g||'',
               ov && ov.reason ? ov.reason : '', x.review ? x.reasons.join(' / ') : ''];
     });
     if (kr.length) blocks.push({heading:s['教科名']+' 観点別評価',
-      header:['観点','件数','日々の平均','日々の件数','テストの平均(換算)','テストの件数','テスト得点率%','平均','仮の評価','最終評価','根拠','要見直し'], rows:kr});
+      header:['観点','件数','日々の平均','日々の件数','テストの平均(換算)','テストの件数','テスト得点率%','もとの値(得点率%または平均)','仮の評価','最終評価','根拠','要見直し'], rows:kr});
   });
   if (!blocks.length){ alertBox('出力できません', 'この子の記録がまだありません。'); return; }
   const R = rulesNow();
@@ -3793,20 +3846,19 @@ const GUIDE = [
     <p>いちばん下には<b>クラス平均</b>と<b>評価の人数</b>が出ます。</p>` },
 
   { t:'ABCが決まるしくみ', b:`
+    <p><b>はじめは方式3</b>です(国語・算数・理科・社会・家庭など、カラーテストのある教科向け)。</p>
     <div class="panel" style="background:#F4F5F0;padding:13px 15px;margin:10px 0">
-      <b>日々の記録</b> … A=3・B=2・C=1 のまま使う<br>
-      <b>テスト</b> … 1回ごとに、観点別の得点率を 3・2・1 に換算(はじめは 90%以上=3、50%以上=2、それ未満=1)<br>
-      <b>平均</b> … 方式1:テストと日々の記録をまとめて重みつき平均(テストの重みははじめ2)<br>
-      　　　 方式2:日々の記録の重みつき平均と、テストの平均を、比率(はじめ 1:1)で合成<br>
-      <b>仮の評価</b> … 平均 2.5以上=A、1.5以上=B、それ未満=C
+      <b>① テストの合計得点率</b> … その学期のテストを全部合わせて「合計点 ÷ 合計満点」(観点ごと)<br>
+      <b>② A・B・C</b> … はじめは 90%以上=A、50%以上=B、それ未満=C(成績一覧の表の上や、設定 →「評価のルール」で変えられます)<br>
+      <b>③ 日々の記録で調整</b> … 得点率が境目に近い(はじめは ±5ポイント)ときだけ、日々の記録の平均(A=3・B=2・C=1)が 2.5以上なら1段階上げ、1.5未満なら1段階下げる
     </div>
     <ul style="padding-left:20px;line-height:1.9">
-      <li>例:日々 2・3・2 とテスト3(重み2)→ 方式1は (2+3+2+3×2)÷5 = 2.6 → A。方式2は 日々の平均2.33 とテスト3 を 1:1 で 2.67 → A。</li>
-      <li><b>空欄・欠席・除外は平均に入りません。</b></li>
-      <li><b>主体的に学習に取り組む態度</b>は、テストを使わず日々の記録だけで出します。</li>
-      <li>平均が境目の近く(はじめは ±0.1。2.4〜2.6、1.4〜1.6)の子は「要見直し」として色が付きます。</li>
-      <li><b>テスト基準ルール</b>(はじめはOFF):ONにすると、テストの知技の得点率が90%未満の子は原則として最大B。テストが85〜90%で日々の平均が2.8以上の子や、テストが90%以上なのに日々の平均が1.5未満の子は「要見直し」になります。</li>
-      <li>方式・換算・判定の境・境目の幅・テスト基準ルールの数は、すべて 設定 →「評価のルール」で変えられます。学期ごと(1学期・2学期・3学期・年間)に集計できます。</li>
+      <li>例:合計得点率 88% → B。日々の記録の平均が 2.67(A・A・B)なら、境目90%の5ポイント以内なので A に上げます。日々の記録が 2.0 なら B のまま。</li>
+      <li>例:合計得点率 82% → B。境目から離れているので、日々の記録がどうでも B のまま(「仮の評価」)。変えたいときは最終評価を手で選びます。</li>
+      <li>上げ下げした子・境目に近い子には「要見直し」の色が付きます。仮の評価には ↑(上げた)↓(下げた)の印が付きます。</li>
+      <li><b>テストのない観点(主体的に学習に取り組む態度)と、テストのない教科</b>は、日々の記録の平均で決めます(2.5以上=A、1.5以上=B)。</li>
+      <li><b>空欄・欠席・除外は数えません。</b></li>
+      <li>方式1(テストと日々の記録をまとめて重みつき平均)・方式2(分けて比率で合成)に切りかえることもできます。設定 →「評価のルール」。</li>
     </ul>` },
 
   { t:'最終評価を決める', b:`
@@ -3963,28 +4015,35 @@ function vSettings(){
       <span><b>${label}</b><br><span class="sub">${desc}</span></span></label>`;
     body = `<div class="panel">
       <h3 style="margin-bottom:4px">評価のルール</h3>
-      <p class="sub" style="margin-bottom:14px">日々の記録は A=3・B=2・C=1 で記録し、テストは観点ごとの得点率を 3・2・1 に換算して、平均から仮の評価(A・B・C)を出します。空欄・欠席・除外は平均に入れません。主体的に学習に取り組む態度は、テストを使わず日々の記録だけで出します。<b>下の数を変えて「保存」を押すと、すべての画面に反映されます。</b></p>
+      <p class="sub" style="margin-bottom:14px">日々の記録は A=3・B=2・C=1 で記録します。テストは観点ごとの得点率を使います。空欄・欠席・除外は数えません。主体的に学習に取り組む態度と、テストのない教科は、日々の記録の平均で出します。<b>下の数を変えて「保存」を押すと、すべての画面に反映されます。</b></p>
 
       <div class="rulesec"><b>1. 集計のしかた</b>
+        ${radio('test', '方式3:テストの合計得点率で決めて、日々の記録で調整(おすすめ)', 'その学期のカラーテストを全部合わせた「合計点 ÷ 合計満点」を、下の 2. の基準で A・B・C にします。得点率が境目に近いときだけ、日々の記録の平均で1段階まで上げ下げします。')}
+        <div class="ruleind">
+          <label class="lbl-inline" style="margin:4px 0"><input type="checkbox" id="rAdjOn" ${R.adjOn?'checked':''}>日々の記録で上げ下げする</label>
+          <div class="row"><span class="sub">境目から</span>${n('rAdjMargin', R.adjMargin, '1', 64)}<span class="sub">ポイント以内の得点率のとき、日々の記録の平均が</span>${n('rAdjUp', R.adjUp, '0.1', 64)}<span class="sub">以上なら1段階上げ、</span>${n('rAdjDown', R.adjDown, '0.1', 64)}<span class="sub">未満なら1段階下げる</span></div>
+          <p class="sub" style="font-size:12px;margin-top:4px">いまの値では、A の境目 ${R.convA}% なら ${R.convA-R.adjMargin}〜${R.convA}% 未満の子が「上げる候補」、${R.convA}〜${R.convA+R.adjMargin}% 未満の子が「下げる候補」です。境目に近い子・上げ下げした子には「要見直し」の色が付きます。</p>
+        </div>
         ${radio('mix', '方式1:まとめて平均', 'テストと日々の記録を同じ列に並べ、重みつき平均を出します。')}
         <div class="row ruleind"><span class="sub">テストの重み(テストごとに変えていないとき)</span>${n('rTestWeight', R.testWeight, '0.5')}</div>
         ${radio('split', '方式2:分けて合成', '日々の記録の重みつき平均と、テストの平均を別々に出し、比率で合わせます。')}
         <div class="row ruleind"><span class="sub">比率 日々の記録</span>${n('rRatioDaily', R.ratioDaily, '0.5', 70)}<span class="sub">:テスト</span>${n('rRatioTest', R.ratioTest, '0.5', 70)}</div>
       </div>
 
-      <div class="rulesec"><b>2. テストの換算(観点ごとの得点率 → 3・2・1)</b>
+      <div class="rulesec"><b>2. テストの得点率 → A・B・C(3・2・1)</b>
         <div class="row"><span class="sub">得点率</span>${n('rConvA', R.convA, '1')}<span class="sub">%以上 = 3(A)</span>
           ${n('rConvB', R.convB, '1')}<span class="sub">%以上 = 2(B)、それ未満 = 1(C)</span></div>
       </div>
 
       <div class="rulesec"><b>3. A・B・C の判定(平均 → 仮の評価)</b>
+        <p class="sub" style="font-size:12px;margin:2px 0 6px">方式3では、テストのない観点(主体など)・テストのない教科と、日々の記録の評価に使います。</p>
         <div class="row"><span class="sub">平均</span>${n('rGradeA', R.gradeA, '0.1')}<span class="sub">以上 = A</span>
           ${n('rGradeB', R.gradeB, '0.1')}<span class="sub">以上 = B、それ未満 = C</span></div>
         <div class="row" style="margin-top:6px"><span class="sub">境目の幅 ±</span>${n('rBand', R.band, '0.05')}
           <span class="sub">(この幅に入った子は「要見直し」として色を付けます。いまは ${fmtAvg(R.gradeA-R.band)}〜${fmtAvg(R.gradeA+R.band)}、${fmtAvg(R.gradeB-R.band)}〜${fmtAvg(R.gradeB+R.band)})</span></div>
       </div>
 
-      <div class="rulesec"><b>4. テスト基準ルール(知識・技能)</b>
+      <div class="rulesec"><b>4. テスト基準ルール(知識・技能)</b> <span class="sub" style="font-size:12px">方式1・方式2のときだけ使います</span>
         <label class="lbl-inline" style="margin:6px 0"><input type="checkbox" id="rRuleOn" ${R.ruleOn?'checked':''}>使う(はじめは使わない)</label>
         <div class="row"><span class="sub">テストの知技の得点率が</span>${n('rRulePct', R.rulePct, '1')}<span class="sub">%未満の子は、原則として最大B</span></div>
         <div class="row" style="margin-top:6px"><span class="sub">要見直し:テストが</span>${n('rRuleNear', R.ruleNearPct, '1')}<span class="sub">%以上・基準未満で、日々の平均が</span>${n('rRuleHigh', R.ruleHighDaily, '0.1')}<span class="sub">以上</span></div>
@@ -3994,7 +4053,7 @@ function vSettings(){
       <div class="row" style="margin-top:14px">
         <button class="btn pri" onclick="saveRules()">保存</button>
         <button class="btn sec sm" onclick="resetRules()">はじめの値に戻す</button>
-        <span class="sub" style="font-size:12px">はじめの値:方式1・テストの重み${D.testWeight}・換算${D.convA}%/${D.convB}%・判定${D.gradeA}/${D.gradeB}・境目±${D.band}・ルールOFF</span>
+        <span class="sub" style="font-size:12px">はじめの値:方式3(境目±${D.adjMargin}ポイント・日々${D.adjUp}以上で上げ・${D.adjDown}未満で下げ)・換算${D.convA}%/${D.convB}%・判定${D.gradeA}/${D.gradeB}</span>
       </div>
     </div>`;
   }
@@ -4081,7 +4140,8 @@ function saveRules(){
     testWeight: g('rTestWeight'), ratioDaily: g('rRatioDaily'), ratioTest: g('rRatioTest'),
     convA: g('rConvA'), convB: g('rConvB'), gradeA: g('rGradeA'), gradeB: g('rGradeB'), band: g('rBand'),
     ruleOn: $('rRuleOn').checked, rulePct: g('rRulePct'), ruleNearPct: g('rRuleNear'),
-    ruleHighDaily: g('rRuleHigh'), ruleLowDaily: g('rRuleLow')
+    ruleHighDaily: g('rRuleHigh'), ruleLowDaily: g('rRuleLow'),
+    adjOn: $('rAdjOn').checked, adjMargin: g('rAdjMargin'), adjUp: g('rAdjUp'), adjDown: g('rAdjDown'), v: 2
   };
   const bad = msg=>{ toast(msg, 3500); };
   if (Object.keys(r).some(k=>r[k]==null)) return bad('数字が入っていないところがあります');
@@ -4090,13 +4150,15 @@ function saveRules(){
   if (!(r.convA<=100 && r.convB>0 && r.convA>r.convB)) return bad('テストの換算は「3の基準 > 2の基準」で、100%以下にしてください');
   if (!(r.gradeA<=3 && r.gradeB>=1 && r.gradeA>r.gradeB)) return bad('判定は「Aの基準 > Bの基準」で、1〜3 のあいだにしてください');
   if (!(r.band>=0 && r.band<=0.5)) return bad('境目の幅は 0〜0.5 にしてください');
+  if (!(r.adjMargin>=0 && r.adjMargin<=100)) return bad('方式3の「境目から何ポイント以内」は 0〜100 にしてください');
+  if (!(r.adjUp>=1 && r.adjUp<=3 && r.adjDown>=1 && r.adjDown<=3 && r.adjDown<r.adjUp)) return bad('方式3の日々の平均は 1〜3 で、「上げる値」>「下げる値」にしてください');
   if (!(r.rulePct<=100 && r.ruleNearPct<r.rulePct)) return bad('テスト基準ルールの「わずかに届かない」の値は、基準より小さくしてください');
   if (!(r.ruleHighDaily>=1 && r.ruleHighDaily<=3 && r.ruleLowDaily>=1 && r.ruleLowDaily<=3)) return bad('日々の平均の値は 1〜3 にしてください');
   ovl('保存中…');
   call('saveSettings', {kv:{'評価ルール':JSON.stringify(r)}}).then(afterOk('評価のルールを保存しました')).catch(fail('保存できませんでした'));
 }
 function resetRules(){
-  askYes('はじめの値に戻す', '評価のルールを、はじめの値(方式1・換算90%/50%・判定2.5/1.5 など)に戻します。手で決めた最終評価は変わりません。').then(yes=>{
+  askYes('はじめの値に戻す', '評価のルールを、はじめの値(方式3・換算90%/50%・判定2.5/1.5 など)に戻します。手で決めた最終評価は変わりません。').then(yes=>{
     if (!yes) return;
     ovl('保存中…');
     call('saveSettings', {kv:{'評価ルール':'{}'}}).then(afterOk('はじめの値に戻しました')).catch(fail('保存できませんでした'));
