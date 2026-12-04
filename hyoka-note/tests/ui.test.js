@@ -541,15 +541,19 @@ test('日々の記録:A・B・C で付け、重み・判断基準を使い、観
     const st = S.b.students.find(x => x['名前'] === '井上さくら');
     const sj = S.b.subjects.find(x => x['教科名'] === '算数');
     const x = calcStu(st['児童ID'], sj['教科ID'], '年間')['思'];
-    return { avg: x.avg, n: x.n, grade: x.grade };
+    return { avg: x.avg, n: x.n, grade: x.grade, basis: x.basis, review: x.review, mix: HyokaCalc.evaluate({ kan: '思', daily: x.dItems.map(d => ({ v: d.v, w: d.w })), tests: x.tItems.filter(t => t.v != null).map(t => ({ v: t.v, w: t.opp['重み'] ? +t.opp['重み'] : null, raw: t.t.raw, max: t.t.max })) }, HyokaCalc.rules({ method: 'mix', v: 2 })) };
   });
-  // 井上さくら 算数・思:テスト(1学期 45/50=90%→3) + ワークシート B(2)×重み3 → (3×2 + 2×3)÷5 = 2.4 → B(境目)
-  assert.equal(cell.n, 2); assert.ok(Math.abs(cell.avg - 2.4) < 1e-9); assert.equal(cell.grade, 'B');
+  // 井上さくら 算数・思(方式3):テストの合計 45/50 = 90% → A。境目から5ポイント以内なので要見直し。
+  // 日々の記録 B(2) は 1.5 未満ではないので下げない
+  assert.equal(cell.basis, 'pct'); assert.ok(Math.abs(cell.avg - 90) < 1e-9); assert.equal(cell.grade, 'A'); assert.equal(cell.review, true);
+  // 方式1なら (3×2 + 2×3)÷5 = 2.4 → B
+  assert.ok(Math.abs(cell.mix.avg - 2.4) < 1e-9); assert.equal(cell.mix.grade, 'B');
   assert.ok(await page.locator('td.kcell.rev').count() >= 1);
   // マスを押すと内訳(日々の記録・テスト・平均・仮の評価)
   await page.locator('tr', { hasText: '井上さくら' }).locator('td.kcell.rev').first().click();
   await page.getByText('の評価の内訳です').waitFor();
-  await page.locator('#modalwrap .decsum', { hasText: '2.40' }).waitFor();
+  await page.locator('#modalwrap .decsum', { hasText: 'テストの合計得点率 → A' }).waitFor();
+  await page.locator('#modalwrap .decsum', { hasText: '90%' }).waitFor();
   await shot(page, '43-decide', true);
   await btn(page, '閉じる').click();
   await btn(page, '要見直し').click();
@@ -594,7 +598,17 @@ test('評価のルール:方式2に切りかえて保存すると、すべての
   await btn(page, 'はじめの値に戻す').click();
   await btn(page, 'OK').click();
   await idle(page);
-  assert.equal(await page.evaluate(() => rulesNow().method), 'mix');
+  assert.equal(await page.evaluate(() => rulesNow().method), 'test');
+  // 方式3の値を変えて保存
+  await page.fill('#rAdjMargin', '8'); await page.fill('#rAdjUp', '1.2');
+  await btn(page, '保存').click();
+  await page.getByText(/「上げる値」>「下げる値」/).waitFor();
+  await page.fill('#rAdjUp', '2.6');
+  await btn(page, '保存').click();
+  await page.getByText('評価のルールを保存しました').waitFor();
+  await idle(page);
+  const s3 = JSON.parse(world.active.getSheetByName('設定').dump().find(r => r[1] === '評価ルール')[2]);
+  assert.deepEqual([s3.method, s3.adjMargin, s3.adjUp, s3.v], ['test', 8, 2.6, 2]);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
