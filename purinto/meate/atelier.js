@@ -25,6 +25,7 @@ const ATELIER_CARDS = {
   ],
   undo: [
     { grade: 'low', file: 'muse-kakekko', name: 'かけっこ ゴール' },
+    { grade: 'low', file: 'muse-tamaire', name: 'たまいれ' },
   ],
   ongaku: [
     { grade: 'low', file: 'muse-happyou', name: 'ステージの 主役' },
