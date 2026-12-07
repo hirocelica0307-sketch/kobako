@@ -29,6 +29,7 @@ const ATELIER_CARDS = {
   ],
   ongaku: [
     { grade: 'low', file: 'muse-happyou', name: 'ステージの 主役' },
+    { grade: 'high', file: 'muse-ohanashi', name: 'おはなしの せかい' },
   ],
   nawa: [
     { grade: 'low', file: 'muse-nawa', name: 'なわとび チャレンジ' },
