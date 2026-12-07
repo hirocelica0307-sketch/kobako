@@ -10,6 +10,8 @@
     const GK = root.PurintoGenkou || require('./genkou.js');
     const F = root.PurintoFinder || require('./finder.js');
     const KK = root.PurintoKuku || require('./kuku.js');
+    const AW = root.PurintoAward || require('./award.js');
+    const OF = root.PurintoOffice || require('./office.js');
 
     function runTests() {
         const rows = [];
@@ -375,6 +377,57 @@
         t('さがす：学年で しぼる（3・4年に 1・2年だけの ものは 出ない）', !ids({ grade: 'mid' }).includes('anone') && ids({ grade: 'mid' }).includes('anone-mid'));
         t('さがす：月で しぼる（10月に 運動会、4月に 自己紹介）', ids({ month: '10' }).includes('meate:undo') && ids({ month: '4' }).includes('meate:jiko') && !ids({ month: '4' }).includes('meate:g3'));
         t('さがす：けんてい（算数の URL）も おなじ ものに', F.itemOfSheet(items, 'kentei-sansu') === F.itemOfSheet(items, 'kentei'));
+        t('さがす：賞状メーカー（かわいい・かっこいい）が「賞状」に ある', ['award:cute', 'award:cool'].every(id => ids({ purpose: 'shou' }).includes(id)) && ids({ purpose: 'shou' }).includes('meate:shoujou'));
+        t('さがす：「しょうじょう」「表彰状」で 賞状メーカー', ids({ q: 'しょうじょう' }).includes('award:cute') && ids({ q: '表彰状' }).includes('award:cool'));
+        t('さがす：リンクは この ページの なか（#p= #c= #a=）', items.every(it => /^#[pca]=/.test(it.href)));
+
+        /* 賞状メーカー */
+        t('賞状：かわいい 12・かっこいい 12', AW.DESIGNS.filter(d => d.style === 'cute').length === 12 && AW.DESIGNS.filter(d => d.style === 'cool').length === 12);
+        t('賞状：id が かぶらない', new Set(AW.DESIGNS.map(d => d.id)).size === AW.DESIGNS.length);
+        t('賞状：わくが ぜんぶ ある', AW.DESIGNS.every(d => typeof AW.FRAMES[d.frame] === 'function'));
+        let awOk = true, awBad = '';
+        const longF = { ...AW.defaults(), title: 'とくべつ ひょうしょうじょう', award: 'さいごまで あきらめなかったで賞 スペシャル', body: 'あ'.repeat(200), from: 'さくら小学校 2年1組 たんにん やまだ', honor: '様' };
+        for (const d of AW.DESIGNS) for (const mono of [false, true]) for (const [f, nm] of [[AW.defaults(), ''], [AW.defaults(), 'やまだ はなこ'], [longF, 'ながい なまえの こども さん']]) {
+            const svg = AW.render(d, f, nm, { mono });
+            if (/NaN|undefined|null|Infinity/.test(svg) || !svg.startsWith('<svg')) { awOk = false; awBad = `${d.id} ${mono}`; }
+            if (mono && /<image(?![^>]*>)/.test(svg)) awOk = false;
+        }
+        t('賞状：ぜんぶの デザイン × カラー・白黒 × ことば が かける', awOk, awBad);
+        t('賞状：白黒は 絵も 白黒（フィルター）', AW.DESIGNS.every(d => { const s = AW.render(d, AW.defaults(), 'a', { mono: true }); return (s.match(/<image /g) || []).length === (s.match(/data-gray="1"><image /g) || []).length; }));
+        t('賞状：えもじの 絵は assets に ある もの だけ', AW.DESIGNS.every(d => (AW.render(d, AW.defaults(), 'a', {}).match(/assets\/emoji\/[0-9a-f-]+\.webp/g) || []).length >= 1));
+        t('賞状：なまえ 1行に 1人 → 1まいずつ', AW.namesOf({ names: 'あ\n\n い \nう' }).join() === 'あ,い,う' && AW.namesOf({ names: '' }).length === 1);
+        const wl = AW.wrapText('あなたは いつも さいごまで あきらめずに がんばりました。', 6, 60, '', 700);
+        t('賞状：ぶんの おりかえし（はばに おさまる・行の はじめに 。が こない）', wl.length > 1 && wl.every(l => l.length && !/^[。、]/.test(l)), wl.join('/'));
+        t('賞状：令和の 日づけ', AW.reiwa(new Date(2026, 11, 7)) === '令和8年12月7日');
+
+        /* Word・Excel・PowerPoint（zip の しくみ） */
+        const page = { w: 210, h: 297, items: [
+            { t: 'rect', x: 10, y: 10, w: 190, h: 277, fill: '#ffeecc', stroke: '#333333', sw: 0.5, r: 4 },
+            { t: 'line', x1: 20, y1: 40, x2: 10, y2: 60, stroke: '#ff0000', sw: 0.4, dash: true },
+            { t: 'pic', x: 30, y: 30, w: 20, h: 20, png: new Uint8Array([137, 80, 78, 71]) },
+            { t: 'text', x: 20, y: 80, w: 170, h: 20, paras: [{ align: 'c', runs: [{ text: 'しょうじょう <&>', size: 30, bold: true, color: '#aa0000', font: 'HG丸ｺﾞｼｯｸM-PRO' }] }] },
+        ] };
+        const unzip = u8 => {
+            const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = {};
+            let p = 0;
+            while (dv.getUint32(p, true) === 0x04034b50) {
+                const crc = dv.getUint32(p + 14, true), sz = dv.getUint32(p + 18, true), nl = dv.getUint16(p + 26, true);
+                const name = new TextDecoder().decode(u8.subarray(p + 30, p + 30 + nl)), data = u8.subarray(p + 30 + nl, p + 30 + nl + sz);
+                out[name] = { ok: OF.crc32(data) === crc, text: new TextDecoder().decode(data) };
+                p += 30 + nl + sz;
+            }
+            return out;
+        };
+        for (const kind of ['docx', 'xlsx', 'pptx']) {
+            const files = unzip(OF[kind]({ title: 't', pages: [page, page] }));
+            const names = Object.keys(files);
+            t(`${kind}：zip が ただしい（crc）`, names.length > 5 && names.every(n => files[n].ok));
+            t(`${kind}：[Content_Types] と がぞう`, names.includes('[Content_Types].xml') && names.some(n => /media\/image1\.png$/.test(n)));
+            const xml = names.filter(n => n.endsWith('.xml')).map(n => files[n].text).join('');
+            t(`${kind}：文字が テキストボックスに なる・&<> が エスケープ`, xml.includes('しょうじょう &lt;&amp;&gt;') && !/しょうじょう <&>/.test(xml));
+        }
+        t('pptx：A4 たて の スライド', unzip(OF.pptx({ pages: [page] }))['ppt/presentation.xml'].text.includes('cx="7560000" cy="10692000"'));
+        t('docx：ページごとに あらたな ページ', (unzip(OF.docx({ pages: [page, page, page] }))['word/document.xml'].text.match(/pageBreakBefore/g) || []).length === 2);
 
         return rows;
     }

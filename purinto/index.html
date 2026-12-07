@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ff8a3d">
-<meta name="description" content="小学生が たのしく とりくめる プリント・めあてカード・けんてい カードを、目的・教科・学年・時期・ことばで さがして、そのまま A4 で いんさつ できる。ことばかいだん・ものがたりめいろ・けいさんめいろ・ビンゴ・すごろく・めあてカード など。">
-<title>プリント＆カード こうぼう</title>
+<meta name="description" content="小学校の プリント・めあてカード・賞状を、目的・学年・時期・ことばで さがして A4 で いんさつ。Word・Excel・PowerPoint で ダウンロードして 文字や ばしょを なおす ことも できる。">
+<title>プリント＆カード工房</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@500;700&family=Zen+Old+Mincho:wght@700;900&family=Dela+Gothic+One&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="assets/app-icon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/app-icon-180.png">
@@ -16,65 +16,73 @@
 <body>
 
 <header class="top">
-  <h1 class="logo"><a href="#" id="logoLink">🖨️ プリント＆カード こうぼう</a></h1>
-  <p class="lead">プリント・めあてカード・けんてい カードを えらんで、A4 で いんさつ。</p>
-  <nav class="apptabs" aria-label="メニュー">
-    <a href="#" id="toHome"><span class="ui-ic" data-ic="sparkle"></span> さがす・えらぶ</a>
-  </nav>
-</header>
-
-<section class="home" id="home" hidden>
+  <a class="logo" href="#" id="logoLink"><img src="assets/app-icon.png" alt="" class="logo-ic" width="34" height="34"><span>プリント＆カード工房</span></a>
   <label class="search">
     <span class="search-ic" aria-hidden="true">🔍</span>
-    <input type="search" id="q" placeholder="ことばで さがす（れい：くく・てつぼう）" autocomplete="off" enterkeyhint="search">
+    <input type="search" id="q" placeholder="ことばで さがす（れい：九九・賞状・運動会）" autocomplete="off" enterkeyhint="search">
   </label>
-  <div class="purposes" id="purposes" role="group" aria-label="なにを したい？"></div>
-  <div class="filters">
-    <div class="frow"><span class="flab">教科</span><div class="chips" id="fSubj"></div></div>
-    <div class="frow"><span class="flab">学年</span><div class="chips" id="fGrade"></div></div>
-    <div class="frow"><span class="flab">時期</span><div class="chips" id="fMonth"></div></div>
-  </div>
-  <div class="results" id="results"></div>
-</section>
+</header>
 
-<div class="layout" id="editor" hidden>
-  <aside class="side">
-    <a class="back" href="#" id="back">← さがす・えらぶ に もどる</a>
-    <h2 class="side-h" id="sideHead"></h2>
-    <div class="cards" id="cards"></div>
-  </aside>
-
-  <main class="main">
-    <div class="panel" id="panel">
-      <div class="panel-head">
-        <span class="panel-icon" id="pIcon"></span>
-        <div>
-          <h2 id="pTitle"></h2>
-          <p id="pDesc"></p>
-        </div>
+<!-- ========== えらぶ ========== -->
+<div class="home" id="home" hidden>
+  <nav class="cats" id="purposes" aria-label="しゅるい"></nav>
+  <main class="hmain">
+    <div class="hbar">
+      <h2 class="htitle" id="hTitle"></h2>
+      <div class="hfil">
+        <div class="seg" id="fGrade" role="group" aria-label="学年"></div>
+        <select class="sel" id="fSubj" aria-label="教科"></select>
+        <select class="sel" id="fMonth" aria-label="時期"></select>
       </div>
-      <form class="opts" id="opts" onsubmit="return false"></form>
-      <div class="actions">
-        <button type="button" class="btn" id="btnNew"><span class="ui-ic" data-ic="dice"></span> べつの もんだい</button>
-        <label class="field">まいすう
-          <select id="copies">
-            <option value="1">1まい</option><option value="2">2まい</option><option value="4">4まい</option>
-            <option value="10">10まい</option><option value="20">20まい</option><option value="30">30まい</option><option value="40">40まい</option>
-          </select>
-        </label>
-        <label class="check"><input type="checkbox" id="withAnswer"> こたえの ページも いんさつ</label>
-        <button type="button" class="btn btn-print" id="btnPrint"><span class="ui-ic" data-ic="printer"></span> いんさつ</button>
-        <button type="button" class="btn btn-sub" id="btnLink"><span class="ui-ic" data-ic="link"></span> この プリントの URL</button>
-      </div>
-      <p class="hint" id="hint">「まいすう」を ふやすと、1まいずつ ちがう もんだいに なります（クラスで くばる とき べんり）。おなじ URL を ひらけば、いつでも おなじ プリントが でます。</p>
     </div>
-
-    <div class="preview-wrap" id="previewWrap">
-      <div class="pages" id="pages"></div>
-    </div>
+    <div id="results"></div>
   </main>
 </div>
 
+<!-- ========== つくる ========== -->
+<div class="editor" id="editor" hidden>
+  <div class="ebar">
+    <button type="button" class="back" id="back">← もどる</button>
+    <span class="e-ic" id="eIcon"></span>
+    <div class="e-t"><h2 id="eTitle"></h2><p id="eDesc"></p></div>
+  </div>
+  <div class="ebody">
+    <aside class="epanel">
+      <section class="ustep" id="stepDesign" hidden>
+        <h3><span class="uno">1</span>デザインを えらぶ</h3>
+        <div id="designBox"></div>
+      </section>
+      <section class="ustep" id="stepOpts">
+        <h3><span class="uno" id="noOpts">1</span><span id="optsHead">なかみを きめる</span></h3>
+        <form id="opts" onsubmit="return false"></form>
+      </section>
+      <section class="ustep" id="stepOut">
+        <h3><span class="uno" id="noOut">2</span>いんさつ・ダウンロード</h3>
+        <div class="outrow">
+          <label class="field">まいすう <select id="copies"></select></label>
+          <label class="ucheck" id="ansWrap"><input type="checkbox" id="withAnswer"> こたえの ページも</label>
+        </div>
+        <button type="button" class="btn btn-print" id="btnPrint"><span class="ui-ic" data-ic="printer"></span> いんさつ する</button>
+        <button type="button" class="btn btn-sub" id="btnAll" hidden></button>
+        <p class="dl-h"><span class="ui-ic" data-ic="pencil"></span> 文字や ばしょを なおせる ファイルで ダウンロード</p>
+        <div class="dl" id="dl">
+          <button type="button" class="btn btn-dl dl-w" data-kind="docx">Word</button>
+          <button type="button" class="btn btn-dl dl-x" data-kind="xlsx">Excel</button>
+          <button type="button" class="btn btn-dl dl-p" data-kind="pptx">PowerPoint</button>
+        </div>
+        <p class="uhint" id="dlHint">ひらくと、文字は テキストボックス、わくは 図形、絵は がぞう に なって います。クリックして 書きかえたり、ドラッグで うごかしたり できます。</p>
+        <p class="uhint" id="hint"></p>
+        <button type="button" class="btn btn-sub btn-sm" id="btnLink"><span class="ui-ic" data-ic="link"></span> この せっていの URL を コピー</button>
+      </section>
+    </aside>
+    <main class="eview" id="previewWrap">
+      <div class="pages" id="pages"></div>
+    </main>
+  </div>
+</div>
+
+<div id="print"></div>
+<div id="stage" aria-hidden="true"></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="assets/emoji-map.js"></script>
@@ -88,6 +96,25 @@
 <script src="kuku.js"></script>
 <script src="sheets.js"></script>
 <script src="finder.js"></script>
+<script src="meate/core.js"></script>
+<script src="meate/themes.js"></script>
+<script src="meate/themes2.js"></script>
+<script src="meate/figure.js"></script>
+<script src="meate/heroes.js"></script>
+<script src="meate/heroes2.js"></script>
+<script src="meate/layout.js"></script>
+<script src="meate/kakari.js"></script>
+<script src="meate/bespoke.js"></script>
+<script src="meate/catalog.js"></script>
+<script src="meate/extra.js"></script>
+<script src="meate/nawa.js"></script>
+<script src="meate/scenes.js"></script>
+<script src="meate/scenecat.js"></script>
+<script src="meate/teacher.js"></script>
+<script src="meate/atelier.js"></script>
+<script src="award.js"></script>
+<script src="office.js"></script>
+<script src="export.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

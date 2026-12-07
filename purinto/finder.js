@@ -1,9 +1,10 @@
-/* プリント＆カード こうぼう ── さがす（目的・教科・学年・時期・ことば）
+/* プリント＆カード工房 ── さがす（目的・教科・学年・時期・ことば）
    ------------------------------------------------------------------
    ぜんぶの プリントと めあてカードを 1つの いちらんに まとめて、
    目的（入り口）で わけ、教科・学年・時期で しぼりこみ、ことばで さがす。
    ・sheet … プリント（index.html#p=ID で ひらく）
-   ・meate … めあてカードの カテゴリ（meate.html#CAT で ひらく）
+   ・meate … めあてカードの カテゴリ（index.html#c=CAT で ひらく）
+   ・award … 賞状メーカー（index.html#a=デザイン で ひらく）
    ・おなじ プリントを べつの 教科にも 出して いた もの（けんてい・へんてこ ぶん）は 1つに まとめた
    ------------------------------------------------------------------ */
 (function (root) {
@@ -19,7 +20,8 @@
         { k: 'bingo', icon: '🎯', label: 'ビンゴ・すごろく', sub: 'さがして・うごいて・みんなで' },
         { k: 'challenge', icon: '🏅', label: 'けんてい・チャレンジ', sub: '音読・九九・てつぼう・なわとび・読書の きろく' },
         { k: 'meate', icon: '🌸', label: 'めあて・ふりかえり', sub: '自己紹介・学期の めあて・1年の まとめ' },
-        { k: 'gyoji', icon: '🎈', label: '行事・おいわい', sub: '運動会・遠足・たんじょうび・しょうじょう・卒業' },
+        { k: 'shou', icon: '🏆', label: '賞状', sub: 'かわいい・かっこいい・カラー／白黒' },
+        { k: 'gyoji', icon: '🎈', label: '行事・おいわい', sub: '運動会・遠足・たんじょうび・卒業' },
         { k: 'gakkyu', icon: '🤝', label: '学級づくり・こころ', sub: '係・きもち・やさしさ' },
     ];
 
@@ -119,7 +121,7 @@
         { cat: 'ongaku', title: '音楽発表会 カード', icon: '🎵', p: 'gyoji', m: [10, 11, 12, 2], desc: '音楽会・学習発表会の めあてと ふりかえり。', kw: '音楽会 学習発表会 学芸会 発表会' },
         { cat: 'ensoku', title: '遠足・見学・旅行 カード', icon: '🚌', p: 'gyoji', m: [4, 5, 6, 9, 10, 11], desc: '遠足・社会科見学・宿泊学習の あとに 書く。', kw: '遠足 社会科見学 修学旅行 宿泊学習 林間学校' },
         { cat: 'natsu', title: '夏休みの 思い出', icon: '🌻', p: 'gyoji', m: [8, 9], desc: '夏休み あけに 思い出を 書く カード。', kw: '夏休み 思い出 絵日記' },
-        { cat: 'shoujou', title: 'しょうじょう', icon: '🏅', p: 'gyoji', m: [7, 12, 3], desc: '学期の おわりに わたす 賞状。', kw: '賞状 表彰 がんばったで賞' },
+        { cat: 'shoujou', title: 'しょうじょう（ぬりえ）', icon: '🏅', p: 'shou', m: [7, 12, 3], desc: '白黒の わくに 子どもが 色を ぬる 賞状。ことばを 書きこむ らん つき。', kw: '賞状 表彰 がんばったで賞 ぬりえ 白黒' },
         { cat: 'tanjoubi', title: 'おたんじょうび カード', icon: '🎂', p: 'gyoji', desc: 'クラスの おたんじょうびに おくる カード。', kw: '誕生日 バースデー お祝い' },
         { cat: 'sotsugyo', title: '6年生へ・卒業 カード', icon: '🎓', p: 'gyoji', m: [2, 3], desc: '6年生を 送る会・卒業式の メッセージ。', kw: '卒業 6年生を送る会 メッセージ お祝い' },
         { cat: 'dokusho', title: '読書カード', icon: '📚', p: 'challenge', m: [10, 11], desc: '読んだ 本を きろくする カード。', kw: '読書 本 読書週間 記録 図書' },
@@ -128,6 +130,12 @@
         { cat: 'arigato', title: 'ありがとう・いいところ', icon: '💌', p: 'gakkyu', m: [2, 3], desc: 'ともだちに ありがとう・いいところを つたえる きりとり カード。', kw: '感謝 ありがとう いいところ見つけ メッセージ', s: ['gakkatsu', 'dotoku'] },
         { cat: 'kakari', title: '係カード', icon: '🧹', p: 'gakkyu', m: [4, 9, 1], desc: '係の なまえ・メンバー・しごとを 書く カード。', kw: '係 係活動 当番 掲示' },
         { cat: 'ichiran', title: '係 いちらん表', icon: '📋', p: 'gakkyu', m: [4, 9, 1], desc: 'クラスの 係を 1まいに まとめた 表。', kw: '係 一覧 当番表 掲示' },
+    ];
+
+    /* award: 賞状メーカー（文字を 入れて つくる。デザインは award.js） */
+    const AWARD_TAGS = [
+        { style: 'cute', first: 'sakura', title: '賞状（かわいい）', icon: '🎀', desc: 'さくら・どうぶつ・スイーツ・にじ など 12しゅるい。カラー／白黒。なまえを 入れて 1人 1まい。', kw: '賞状 しょうじょう 表彰状 かわいい カラー 白黒 名前 がんばったで賞 ごほうび' },
+        { style: 'cool', first: 'gold', title: '賞状（かっこいい）', icon: '🏆', desc: 'ゴールド・ほのお・うちゅう・きょうりゅう・和 など 12しゅるい。カラー／白黒。', kw: '賞状 しょうじょう 表彰状 かっこいい 優勝 MVP 皆勤賞 カラー 白黒 名前' },
     ];
 
     /* ---------- ことばを そろえる ---------- */
@@ -162,12 +170,16 @@
         for (const t of SHEET_TAGS) {
             const c = catalog.find(x => x.id === t.id);
             if (!c) continue;
-            items.push({ kind: 'sheet', id: t.id, href: 'index.html#p=' + t.id, title: c.title, icon: c.icon, desc: c.desc,
+            items.push({ kind: 'sheet', id: t.id, href: '#p=' + t.id, title: c.title, icon: c.icon, desc: c.desc,
                 purpose: t.p, subjects: t.s, grades: t.g, months: t.m || [], kw: t.kw || '', also: t.also || [] });
         }
         for (const t of MEATE_TAGS) {
-            items.push({ kind: 'meate', id: 'meate:' + t.cat, cat: t.cat, href: 'meate.html#' + t.cat, title: t.title, icon: t.icon, desc: t.desc,
+            items.push({ kind: 'meate', id: 'meate:' + t.cat, cat: t.cat, href: '#c=' + t.cat, title: t.title, icon: t.icon, desc: t.desc,
                 purpose: t.p, subjects: t.s || ['gakkatsu'], grades: t.g || ALLG, months: t.m || [], kw: 'めあてカード カード ' + (t.kw || ''), also: [] });
+        }
+        for (const t of AWARD_TAGS) {
+            items.push({ kind: 'award', id: 'award:' + t.style, style: t.style, href: '#a=' + t.first + (t.style ? '&s=' + t.style : ''), title: t.title, icon: t.icon, desc: t.desc,
+                purpose: 'shou', subjects: ['gakkatsu'], grades: ALLG, months: [7, 12, 3], kw: t.kw, also: [] });
         }
         for (const it of items) {
             const p = purposeOf(it.purpose);
@@ -198,7 +210,7 @@
     /** URL の プリント id → いちらんの もの（まとめた もの も） */
     const itemOfSheet = (items, id) => items.find(it => it.kind === 'sheet' && (it.id === id || it.also.includes(id)));
 
-    const api = { PURPOSES, SUBJECTS, GRADES, SHEET_TAGS, MEATE_TAGS, norm, variants, build, filter, forMonth, itemOfSheet, purposeOf, subjLabel };
+    const api = { PURPOSES, SUBJECTS, GRADES, SHEET_TAGS, MEATE_TAGS, AWARD_TAGS, norm, variants, build, filter, forMonth, itemOfSheet, purposeOf, subjLabel };
     root.PurintoFinder = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
