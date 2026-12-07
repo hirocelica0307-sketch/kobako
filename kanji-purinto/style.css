@@ -196,7 +196,13 @@ input[type=text]:focus, textarea:focus { outline: none; border-color: var(--acce
 .sheet.bw .practice div::after { border-top-width: .25mm; }
 .sheet.bw .n-head, .sheet.bw .n-head .n-title { color: #000; }
 .sheet.bw .n-head .n-name { border-bottom-color: #000; }
-.sheet.bw .n-cell, .sheet.bw .n-ruby { color: #9a9a9a; }   /* なぞり字：白黒でも うすく 見えて、なぞれる こさ */
+/* お手本（なぞり字）の こさ。うすい グレーは 印刷・コピーで こまかい 点に なって 消えやすい */
+.sheet.tr-light .n-cell, .sheet.tr-light .n-ruby { color: #999; }
+.sheet.tr-dark .n-cell, .sheet.tr-dark .n-ruby { color: #5c5c5c; }
+.sheet.tr-darker .n-cell, .sheet.tr-darker .n-ruby { color: #333; }
+/* ふちどり：白い 字に 黒い ふち（線だけなので コピーしても 消えない）。小さい 読みがなは こい グレー */
+.sheet.tr-outline .n-cell { color: #fff; -webkit-text-stroke: .5mm #000; paint-order: stroke fill; }
+.sheet.tr-outline .n-ruby { color: #333; }
 
 /* 例文・単元 */
 .data-view { display: none; flex-direction: column; gap: 14px; }
