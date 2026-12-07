@@ -15,7 +15,7 @@ const DEF = {
   tab: 'test', bank: '', units: '', hidden: [], saved: [], bw: true,
   test: { title: '二年 かんじテスト', count: 10, kind: 'kaki', yomi: 5, range: 'kanji', terms: [1], units: [], kanji: [],
           src: { app: true, mine: true }, cross: true, date: true, answers: true, seed: 1, questions: null },
-  note: { title: '二年 かんじノート', size: 84, paper: 'B5', words: '', kanji: [], per: 2, date: true },
+  note: { title: '二年 かんじノート', size: 84, paper: 'B5', words: '', kanji: [], per: 2, date: true, trace: 'dark' },
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 function load() {
@@ -257,7 +257,7 @@ function hideQ(i) {
 const SVGNS = 'http://www.w3.org/2000/svg';
 function noteSheet(cols, g) {
   const t = st.note;
-  const sheet = el('div', 'sheet p-' + g.paper + (st.bw ? ' bw' : ''));
+  const sheet = el('div', 'sheet p-' + g.paper + (st.bw ? ' bw' : '') + ' tr-' + (t.trace || 'dark'));
   sheet.style.width = mm(g.pw); sheet.style.height = mm(g.ph - 0.4);
 
   const head = abs('n-head', g.left, g.top - g.headH, g.gridW, g.headH - 2);
@@ -439,6 +439,7 @@ function renderSide() {
   setSeg('#n-size', n.size);
   setSeg('#n-paper', n.paper);
   setSeg('#n-date', n.date ? 1 : 0);
+  setSeg('#n-trace', n.trace || 'dark');
   if ($('#n-words').value !== n.words) $('#n-words').value = n.words;
   setSeg('#n-per', n.per);
   const wc = new Map();
@@ -610,6 +611,7 @@ function bind() {
   KP.NOTE_SIZES.forEach(s => { const b = el('button'); b.dataset.v = s.id; b.append(el('b', '', `${s.id}字`), el('span', '', sizeLabel(s))); sizes.append(b); });
   $$('#n-size button').forEach(b => b.addEventListener('click', () => { st.note.size = +b.dataset.v; save(); renderAll(); }));
   $$('#t-date button').forEach(b => b.addEventListener('click', () => { st.test.date = b.dataset.v === '1'; save(); renderAll(); }));
+  $$('#n-trace button').forEach(b => b.addEventListener('click', () => { st.note.trace = b.dataset.v; save(); renderAll(); }));
   $$('#n-date button').forEach(b => b.addEventListener('click', () => { st.note.date = b.dataset.v === '1'; save(); renderAll(); }));
   $$('[data-bw] button').forEach(b => b.addEventListener('click', () => { st.bw = b.dataset.v === '1'; save(); renderAll(); }));
   $$('#n-paper button').forEach(b => b.addEventListener('click', () => { st.note.paper = b.dataset.v; save(); renderAll(); }));
