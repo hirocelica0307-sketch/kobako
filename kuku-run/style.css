@@ -175,16 +175,16 @@ h3 { margin: 0; font-size: 14px; }
 .score b { font-size: 64px; line-height: 1; }
 .score span { font-size: 20px; margin-left: 4px; }
 .stats { margin: 4px 0; font-size: 15px; }
-.review { margin: 10px 0 4px; background: #fff0ee; border-radius: 14px; padding: 8px; }
-.review h3 { text-align: left; color: #a33; }
+.recap { margin: 10px 0 4px; background: #fff0ee; border-radius: 14px; padding: 8px; }
+.recap h3 { text-align: left; color: #a33; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .chip {
     border: 2px solid var(--red); border-radius: 10px; background: #fff; padding: 4px 9px; text-align: left;
 }
 .chip b { display: block; font-size: 18px; color: var(--red); }
 .chip small { font-size: 11.5px; }
-.review.none { background: #eefbea; }
-.review.none h3 { color: #2a8a3a; }
+.recap.none { background: #eefbea; }
+.recap.none h3 { color: #2a8a3a; }
 
 @media (orientation: landscape) and (max-height: 520px) {
     #ctrl button { height: 64px; }
