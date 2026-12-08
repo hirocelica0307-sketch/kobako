@@ -249,6 +249,7 @@
             R.correct++;
             R.maxCombo = Math.max(R.maxCombo, R.combo);
             world.breakPanel(g, lane, true);
+            world.passGate(g, false);
             if (R.missShow <= 0) pop($('praise'), q.review ? 'おぼえたね！' : L.praiseOf(R.combo), q.review ? '#ffd1e3' : '');
             if (L.isFlash(R.combo)) flash('flash', 0.6, 450);
         } else {
@@ -257,6 +258,7 @@
             R.wrongs.push({ a: q.a, b: q.b, ans: q.ans, key: q.key });
             world.breakPanel(g, lane, false);
             world.showCorrect(g);
+            world.passGate(g, true);
             world.crash();
             R.runT = 0;                 /* また ゆっくりから */
             R.slow = MISS_SLOW;
@@ -379,7 +381,7 @@
         R.uniqWrongs = uniq;
         const chips = $('rChips');
         chips.textContent = '';
-        const rv = $('rReview');
+        const rv = $('rReview');   /* おしまい画面の おさらいの 箱 */
         rv.classList.toggle('none', uniq.length === 0);
         rv.querySelector('h3').textContent = uniq.length ? 'おさらい（まちがえた 九九）' : 'まちがい なし！ すごい！';
         for (const w of uniq) {

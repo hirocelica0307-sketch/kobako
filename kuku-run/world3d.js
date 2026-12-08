@@ -304,24 +304,27 @@
         const labelTex = new T.CanvasTexture(labelTexture());
         const labelMat = new T.MeshBasicMaterial({ map: labelTex, transparent: true, depthWrite: false });
         const PANEL_COLOR = { normal: 0xf7c331, review: 0xffb3c7, good: 0x7be07b };
+        /* 問題の 板は パネルの すぐ 上・カメラより ひくく おく。
+           目の 高さに あると、近づいた ゲートの 板が うしろの つぎの ゲートを かくしてしまうため */
+        const BANNER_Y = 3.4, BANNER_H = 1.25, POST_H = 4.1;
         const BANNER_COLOR = { normal: 0xffffff, review: 0xff7aa2 };
         const gates = [];
         for (let gi = 0; gi < GATE_COUNT; gi++) {
             const group = new T.Group();
             group.visible = false;
             scene.add(group);
-            const postL = part(postMat, 0.35, 5.4, 0.35, 0, 2.7, 0, group);
-            const postR = part(postMat, 0.35, 5.4, 0.35, 0, 2.7, 0, group);
+            const postL = part(postMat, 0.35, POST_H, 0.35, 0, POST_H / 2, 0, group);
+            const postR = part(postMat, 0.35, POST_H, 0.35, 0, POST_H / 2, 0, group);
             const bannerMat = new T.MeshBasicMaterial({ color: BANNER_COLOR.normal });
             const banner = new T.Mesh(new T.PlaneGeometry(1, 1), bannerMat);
-            banner.position.set(0, 4.75, 0.2);
+            banner.position.set(0, BANNER_Y, 0.2);
             group.add(banner);
-            const bannerBack = part(postMat, 1, 1.1, 0.2, 0, 4.75, 0.05, group);
+            const bannerBack = part(postMat, 1, BANNER_H + 0.12, 0.2, 0, BANNER_Y, 0.05, group);
             /* 問題の 字：「a × b = ?」で 5字 */
             const qGlyphs = [], qGlyphsW = [];
             for (let k = 0; k < 5; k++) { qGlyphs.push(makeGlyph(group, inkDark)); qGlyphsW.push(makeGlyph(group, inkWhite)); }
-            const label = new T.Mesh(new T.PlaneGeometry(2.4, 0.45), labelMat);
-            label.position.set(0, 5.32, 0.24);
+            const label = new T.Mesh(new T.PlaneGeometry(2.0, 0.38), labelMat);
+            label.position.set(0, BANNER_Y + 0.38, 0.24);
             label.visible = false;
             group.add(label);
             const panels = [];
@@ -404,7 +407,7 @@
         function layoutGate(g, n) {
             const half = roadHalf - 0.1;
             g.postL.position.x = -half; g.postR.position.x = half;
-            g.banner.scale.set(Math.min(half * 2 - 0.5, 6.4), 1.6, 1);
+            g.banner.scale.set(Math.min(half * 2 - 0.5, 6.4), BANNER_H, 1);
             g.bannerBack.scale.x = half * 2;
             const pw = LANE_W - 0.3;
             g.panels.forEach((p, k) => {
@@ -435,11 +438,13 @@
             g.q = q; g.answers = answers; g.correct = correct;
             g.z = z; g.group.position.z = z;
             g.resolved = false; g.active = true; g.group.visible = true;
+            g.postL.visible = g.postR.visible = g.banner.visible = g.bannerBack.visible = true;
+            g.dividers.forEach((d, k) => { d.visible = k < g.panelCount - 1; });
             const review = !!q.review;
             g.bannerMat.color.setHex(review ? BANNER_COLOR.review : BANNER_COLOR.normal);
             g.label.visible = review;
             const qText = `${q.a}×${q.b}=?`;
-            layoutText(review ? g.qGlyphsW : g.qGlyphs, qText, 0, review ? 4.6 : 4.75, 0.23, review ? 0.95 : 1.15, 0.12);
+            layoutText(review ? g.qGlyphsW : g.qGlyphs, qText, 0, review ? BANNER_Y - 0.17 : BANNER_Y, 0.23, review ? 0.78 : 0.98, 0.1);
             for (const m of (review ? g.qGlyphs : g.qGlyphsW)) m.visible = false;
             for (let k = 0; k < g.panelCount; k++) {
                 const p = g.panels[k];
@@ -448,6 +453,16 @@
                 p.mat.color.setHex(review ? PANEL_COLOR.review : PANEL_COLOR.normal);
                 layoutText(p.glyphs, String(answers[k]), p.x, PANEL_Y, 0.2, 1.75, 0.02);
             }
+        }
+
+        /** とおりすぎた ゲートを すぐ けす（つぎの ゲートが よく 見える ように）。
+            keepCorrect：まちがえた ときは 正しい（みどりの）パネル だけ のこす */
+        function passGate(g, keepCorrect) {
+            g.postL.visible = g.postR.visible = g.banner.visible = g.bannerBack.visible = g.label.visible = false;
+            for (const m of g.qGlyphs) m.visible = false;
+            for (const m of g.qGlyphsW) m.visible = false;
+            for (const d of g.dividers) d.visible = false;
+            g.panels.forEach((p, k) => { if (!(keepCorrect && k === g.correct)) setPanelVisible(p, false); });
         }
 
         function hideGate(g) {
@@ -557,8 +572,8 @@
                 if (!g.active) continue;
                 g.z += dz;
                 g.group.position.z = g.z;
-                /* とおりすぎた ゲートは ランナーの すこし うしろで けす（大きな 板が 画面を ふさがない ように） */
-                g.group.visible = g.z < (g.resolved ? 2.5 : camDist - 2.5);
+                /* カメラの すぐ 前まで きたら けす（とおりすぎた ゲートは passGate で ほとんど けして ある） */
+                g.group.visible = g.z < camDist - 2.5;
             }
 
             /* ランナー */
@@ -715,7 +730,7 @@
             get lane() { return run.lane; },
             get laneCount() { return run.laneXs.length; },
             setLane(i) { run.lane = Math.max(0, Math.min(run.laneXs.length - 1, i)); },
-            setLanes, assignGate, hideGate, breakPanel, showCorrect, crash, step, render, resize, reset, setLite,
+            setLanes, assignGate, hideGate, passGate, breakPanel, showCorrect, crash, step, render, resize, reset, setLite,
             refreshGlyphs, warmUp,
             get pixelRatio() { return ratio; },
         };
