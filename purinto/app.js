@@ -36,7 +36,14 @@
     };
     const aw = Object.assign(AW.defaults(), store.get('purinto-award', {}), { names: store.get('purinto-award-names', '', true) });
     const find = Object.assign({ q: '', purpose: '', subject: '', grade: '', month: '' }, store.get('purinto-find', {}), { q: '' });
-    let homeScroll = 0;
+    let homeScroll = 0, backTo = '';
+
+    /* トップ画面の まとまり（finder.js の 目的を 3つに わける） */
+    const TOP_GROUPS = [
+        { k: 'print', icon: '📝', label: 'プリント', sub: 'もんだい・あそび・作文・パズル', ps: ['asobu', 'kuku', 'kaku', 'atama', 'e', 'bingo'] },
+        { k: 'card', icon: '🌸', label: 'カード', sub: 'めあて・行事・けんてい・学級づくり', ps: ['meate', 'gyoji', 'challenge', 'gakkyu'] },
+        { k: 'award', icon: '🏆', label: '賞状', sub: 'かわいい・かっこいい・カラー／白黒・なまえ入り', ps: ['shou'] },
+    ];
 
     /* めあてカードの せってい（meate/core.js の S） */
     (function loadCardOpts() {
@@ -59,6 +66,11 @@
     function readHash() {
         const raw = location.hash.slice(1);
         const h = new URLSearchParams(raw);
+        if (h.has('list')) {
+            const k = h.get('list');
+            find.purpose = F.purposeOf(k) ? k : '';
+            return 'list';
+        }
         if (h.get('p')) {
             const e = SH.CATALOG.find(c => c.id === h.get('p'));
             if (!e) return null;
@@ -122,12 +134,15 @@
 
     function renderPurposes() {
         const all = [{ k: '', icon: '✨', label: 'ぜんぶ', sub: '' }, ...F.PURPOSES];
-        $('purposes').innerHTML = all.map(p => {
+        $('purposes').innerHTML = `<button type="button" class="cat cat-top" id="toTop"><span class="cat-ic">🏠</span><span class="cat-t"><b>トップへ</b></span></button>` + all.map(p => {
             const cnt = p.k ? ITEMS.filter(it => it.purpose === p.k).length : ITEMS.length;
             const on = find.purpose === p.k;
             return `<button type="button" class="cat${on ? ' on' : ''}" data-purpose="${p.k}" aria-pressed="${on}"><span class="cat-ic">${p.icon}</span><span class="cat-t"><b>${esc(p.label)}</b><small>${cnt}</small></span></button>`;
         }).join('');
         emojify($('purposes'));
+        /* スマホの よこ ならびでは、えらんだ ものが 見える ように */
+        const on = $('purposes').querySelector('.cat.on');
+        if (on) $('purposes').scrollLeft = Math.max(0, on.offsetLeft - 12);
     }
 
     function renderFilters() {
@@ -217,20 +232,52 @@
         box.querySelectorAll('.thumb[data-th]:not(.filled)').forEach(el => io ? io.observe(el) : fillThumb(el));
     }
 
+    /* いちらんの 目的を かえたら URL も（つくる 画面から もどった とき おなじ ところへ） */
+    const listHash = () => '#list' + (find.purpose ? '=' + find.purpose : '');
+    function setPurpose(k) {
+        find.purpose = k;
+        history.replaceState(null, '', listHash());
+        backTo = location.hash;
+        saveFind(); renderPurposes(); renderResults();
+        window.scrollTo(0, 0);
+    }
+
+    /* ================= トップ 画面 ================= */
+    function renderTop() {
+        $('topGroups').innerHTML = TOP_GROUPS.map(g => {
+            const cnt = ITEMS.filter(it => g.ps.includes(it.purpose)).length;
+            /* 賞状は しゅるいが すくないので、それぞれを じかに ひらく */
+            const btns = g.k === 'award' ? ITEMS.filter(it => it.purpose === 'shou').map(it =>
+                `<a class="tpu" href="${it.href}"><span class="tpu-ic">${it.icon}</span><span class="tpu-t"><b>${esc(noEmoji(it.title))}</b><small>${esc(noEmoji(it.desc))}</small></span></a>`).join('') : g.ps.map(k => {
+                const p = F.purposeOf(k), n = ITEMS.filter(it => it.purpose === k).length;
+                return `<a class="tpu" href="#list=${k}"><span class="tpu-ic">${p.icon}</span><span class="tpu-t"><b>${esc(p.label)}</b><small>${esc(p.sub)}</small></span><span class="tpu-n">${n}</span></a>`;
+            }).join('');
+            return `<section class="tgroup tgr-${g.k}"><h3><span class="tgr-ic">${g.icon}</span>${esc(g.label)}<small>${esc(g.sub)}${g.k === 'award' ? '' : `・${cnt}しゅるい`}</small></h3><div class="tpus">${btns}</div></section>`;
+        }).join('');
+        const rec = F.forMonth(ITEMS, NOW_MONTH).slice(0, 6);
+        $('topRec').innerHTML = rec.length ? `<h3>🌟 ${NOW_MONTH}月の おすすめ</h3><div class="ftiles">${rec.map(tile).join('')}</div>` : '';
+        $('topRec').hidden = !rec.length;
+        $('qTop').value = '';
+        emojify($('topScr'));
+        watchThumbs($('topRec'));
+    }
+
     function initHome() {
+        $('topSearch').addEventListener('submit', e => {
+            e.preventDefault();
+            const q = $('qTop').value.trim();
+            find.q = q; $('q').value = q;
+            find.purpose = '';
+            location.hash = 'list';
+        });
         $('purposes').addEventListener('click', e => {
+            if (e.target.closest('#toTop')) { location.hash = ''; return; }
             const b = e.target.closest('[data-purpose]');
-            if (!b) return;
-            find.purpose = b.dataset.purpose;
-            saveFind(); renderPurposes(); renderResults();
-            $('home').scrollIntoView({ block: 'start' });
+            if (b) setPurpose(b.dataset.purpose);
         });
         $('results').addEventListener('click', e => {
             const b = e.target.closest('button[data-purpose]');
-            if (!b) return;
-            find.purpose = b.dataset.purpose;
-            saveFind(); renderPurposes(); renderResults();
-            window.scrollTo(0, 0);
+            if (b) setPurpose(b.dataset.purpose);
         });
         $('fGrade').addEventListener('click', e => {
             const b = e.target.closest('[data-grade]');
@@ -243,7 +290,7 @@
         $('q').addEventListener('input', () => {
             find.q = $('q').value;
             if (!$('home').hidden) renderResults();
-            else if (find.q.trim()) location.hash = '';
+            else if (find.q.trim()) { find.purpose = ''; location.hash = 'list'; }
         });
     }
 
@@ -561,28 +608,40 @@
     }
 
     /* ================= きりかえ ================= */
+    /** トップ（# なし）・いちらん（#list=目的）・つくる 画面（#p= #c= #a=） */
     function route() {
         const kind = readHash();
-        const wasHome = !$('home').hidden;
-        if (wasHome && kind) homeScroll = window.scrollY;
-        st.kind = kind;
-        if (kind) {
+        const view = kind === 'list' ? 'list' : kind ? 'editor' : 'top';
+        const was = document.body.dataset.view;
+        if (was === 'list' && view === 'editor') homeScroll = window.scrollY;
+        if (view !== 'editor') backTo = location.hash;
+        document.body.dataset.view = view;
+        $('topScr').hidden = view !== 'top';
+        $('home').hidden = view !== 'list';
+        $('editor').hidden = view !== 'editor';
+        if (view === 'editor') {
+            st.kind = kind;
             openEditor();
             window.scrollTo(0, 0);
-        } else {
-            $('editor').hidden = true;
-            $('home').hidden = false;
-            document.title = 'プリント＆カード工房';
+            return;
+        }
+        st.kind = null;
+        document.title = 'プリント＆カード工房';
+        if (view === 'list') {
             $('q').value = find.q;
             renderHome();
-            window.scrollTo(0, wasHome ? window.scrollY : homeScroll);
+            window.scrollTo(0, was === 'editor' ? homeScroll : 0);
+        } else {
+            find.q = ''; $('q').value = '';
+            renderTop();
+            window.scrollTo(0, 0);
         }
     }
 
     function init() {
         initHome();
-        $('back').onclick = () => { location.hash = ''; };
-        $('logoLink').onclick = e => { e.preventDefault(); find.q = ''; $('q').value = ''; location.hash = ''; if (!$('home').hidden) renderResults(); };
+        $('back').onclick = () => { location.hash = backTo || ''; };
+        $('logoLink').onclick = e => { e.preventDefault(); find.q = ''; $('q').value = ''; if (location.hash) location.hash = ''; else route(); };
         $('copies').onchange = () => { st.copies = +$('copies').value || 1; if (st.kind === 'sheet') render(); else writeHash(); };
         $('withAnswer').onchange = () => { st.answer = $('withAnswer').checked; render(); };
         $('btnPrint').onclick = () => {
