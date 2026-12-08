@@ -33,6 +33,7 @@ const ATELIER_CARDS = {
   ],
   nawa: [
     { grade: 'low', file: 'muse-nawa', name: 'なわとび チャレンジ' },
+    { grade: 'low', file: 'muse-naganawa', name: 'ながなわ チャレンジ' },
   ],
   g3: [
     { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
