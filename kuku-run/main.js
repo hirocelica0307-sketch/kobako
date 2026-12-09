@@ -41,6 +41,21 @@
     function setScreen(s) {
         scr = s;
         document.body.dataset.scr = s === 'count' ? 'play' : s;
+        if (s === 'count' || s === 'play') fitHud();
+    }
+
+    /** 上の 問題の 字を 地平線より 上に おさめる（とおくの ゲートに 字が かからない ように） */
+    function fitHud() {
+        if (!world || !world.horizonY) return;
+        const wide = innerWidth > innerHeight * 1.05;
+        document.body.classList.toggle('wide', wide);
+        const qb = $('qbox'), qt = $('qText');
+        const top = qb.getBoundingClientRect().top;
+        if (top <= 0) return;                         /* まだ 表示されて いない */
+        const tagH = wide ? 0 : $('qTag').offsetHeight + 2;
+        const room = world.horizonY - 8 - top - tagH;  /* 字に つかえる 高さ */
+        const maxF = Math.min(84, Math.max(42, innerWidth * 0.13));
+        qt.style.fontSize = Math.round(Math.max(22, Math.min(maxF, room / 1.05))) + 'px';
     }
 
     /* ======================================================================
@@ -184,7 +199,6 @@
             sc.firstChild.textContent = 'せいかい ';
             sc.lastElementChild.textContent = R.correct;
         }
-        $('combo').textContent = R.combo >= 2 ? `${R.combo} れんぞく！` : '';
     }
     function updateSpeedText() {
         const k = Math.round(R.kmh);
@@ -199,8 +213,9 @@
         $('btnR').classList.toggle('on', l === world.laneCount - 1);
     }
 
-    function pop(el, text, color) {
-        el.textContent = text;
+    function pop(el, text, color, sub) {
+        el.firstElementChild.textContent = text;
+        el.lastElementChild.textContent = sub || '';
         el.style.color = color || '';
         el.animate([
             { opacity: 0, transform: 'scale(.6)' },
@@ -250,7 +265,7 @@
             R.maxCombo = Math.max(R.maxCombo, R.combo);
             world.breakPanel(g, lane, true);
             world.passGate(g, false);
-            if (R.missShow <= 0) pop($('praise'), q.review ? 'おぼえたね！' : L.praiseOf(R.combo), q.review ? '#ffd1e3' : '');
+            if (R.missShow <= 0) pop($('praise'), q.review ? 'おぼえたね！' : L.praiseOf(R.combo), q.review ? '#ffd1e3' : '', R.combo >= 2 ? `${R.combo} れんぞく！` : '');
             if (L.isFlash(R.combo)) flash('flash', 0.6, 450);
         } else {
             s.ng++;
@@ -441,7 +456,7 @@
         if (Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1);
     });
 
-    window.addEventListener('resize', () => { if (world) world.resize(); });
+    window.addEventListener('resize', () => { if (world) { world.resize(); fitHud(); } });
 
     /* 字の かたちが 読みこまれたら、ゲートの 字の 絵を 1回だけ かきなおす（はじめの 画面の うちに） */
     if (document.fonts && document.fonts.load && world) {
@@ -452,6 +467,7 @@
     window.KukuRunPeek = () => (R ? {
         scr, lane: world.lane, lanes: world.laneCount,
         gate: curGate ? { a: curGate.q.a, b: curGate.q.b, correct: curGate.correct, z: curGate.z, review: curGate.q.review } : null,
+        rect: curGate ? world.gateRect(curGate) : null,
         combo: R.combo, correct: R.correct, lives: R.lives, kmh: R.kmh, runT: R.runT, pixelRatio: world.pixelRatio,
     } : { scr });
 
