@@ -1,10 +1,10 @@
 /* 九九ラン ── 3D の せかい（Three.js）
-   道・ゲート（問題と こたえの パネル）・ランナー・まわりの 木や ブロック・かけら・スピード線を つくって うごかします。
+   道・ゲート（問題と こたえの パネル）・ランナー・まわりの 木や ブロック・かけらを つくって うごかします。
    ゲームの きまり（正解かどうか・いのち・はやさ）は main.js が きめます。ここは「見せる」だけ。
 
    おもく しない くふう：
    - かげは 計算しない（足もとに まるい かげの 板を おくだけ）。ライトは 2つ・Lambert（かるい 材質）
-   - 木・ブロック・道の 点線・かけら・スピード線は InstancedMesh（なんこ あっても 1回で かく）
+   - 木・ブロック・道の 点線・かけらは InstancedMesh（なんこ あっても 1回で かく）
    - まわりの けしきは グループごと うごかし、うしろへ ぬけた ものだけ 前へ もどす
    - ゲートは 4つを つかいまわす
    - 数字は さいしょに 1まいだけ つくった 字の 絵（0〜9・×・＝・？）を 組みあわせて 出す。
@@ -358,24 +358,6 @@
         const E = new T.Euler();
         const tmpColor = new T.Color();
 
-        /* ---------- スピード線 ---------- */
-        const LINES = 36;
-        const lineMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false });
-        const lines = new T.InstancedMesh(box, lineMat, Math.max(1, LINES));
-        lines.frustumCulled = false;
-        scene.add(lines);
-        const lineState = [];
-        for (let i = 0; i < LINES; i++) lineState.push(resetLine({}, true));
-        function resetLine(l, anywhere) {
-            const ang = Math.random() * Math.PI * 2;
-            const r = rnd(3.5, 9);
-            l.x = Math.cos(ang) * r * 1.4;
-            l.y = 2.5 + Math.sin(ang) * r * 0.8;
-            l.z = anywhere ? rnd(-90, 10) : rnd(-110, -70);
-            l.len = rnd(2.5, 6);
-            return l;
-        }
-
         /* ---------- レーン ---------- */
         function setLanes(n) {
             run.laneXs = [];
@@ -512,7 +494,7 @@
         /* ---------- カメラ ---------- */
         let viewW = 1, viewH = 1, aspect = 1;
         let camDist = 9, camY = 4.4, baseFov = 60;
-        let shake = 0;
+        let shake = 0, horizonY = 0;
         function resize() {
             const r = canvas.getBoundingClientRect();
             viewW = Math.max(1, r.width); viewH = Math.max(1, r.height);
@@ -525,12 +507,16 @@
             const need = run.laneXs[run.laneXs.length - 1] + LANE_W * 0.5 + 0.35;
             camDist = Math.max(8.5, need / (halfH * aspect));
             camY = 3.4 + camDist * 0.22;
+            /* 地平線の 高さ（画面の 上から px）。ゲートは かならず これより 下に うつる
+               （ゲートの いちばん 上も カメラより ひくい）ので、上の 字は これより 上に おさめる */
+            const pitch = Math.atan((camY - 0.9) / (camDist + 12));
+            horizonY = viewH / 2 * (1 - Math.tan(pitch) / halfH);
             camera.aspect = aspect;
             camera.updateProjectionMatrix();
         }
 
         /* ---------- まいフレーム ---------- */
-        let speedNorm = 0;     /* 0〜1（スピード線・カメラの ひろがり） */
+        let speedNorm = 0;     /* 0〜1（カメラの ひろがり） */
         function step(dt, speed, norm) {
             speedNorm = norm || 0;
             const dz = speed * dt;
@@ -626,24 +612,6 @@
                 bits.instanceMatrix.needsUpdate = true;
             }
 
-            /* スピード線 */
-            if (LINES) {
-                const on = speedNorm > 0.45 && !lite;
-                const target = on ? Math.min(0.75, (speedNorm - 0.45) * 2) : 0;
-                lineMat.opacity += (target - lineMat.opacity) * Math.min(1, dt * 4);
-                lines.visible = lineMat.opacity > 0.02;
-                if (lines.visible) {
-                    for (let i = 0; i < LINES; i++) {
-                        const l = lineState[i];
-                        l.z += dz * 2.2 + dt * 30;
-                        if (l.z > 12) resetLine(l, false);
-                        Q.identity(); V.set(l.x + run.x * 0.3, l.y, l.z); S.set(0.05, 0.05, l.len);
-                        M.compose(V, Q, S); lines.setMatrixAt(i, M);
-                    }
-                    lines.instanceMatrix.needsUpdate = true;
-                }
-            }
-
             /* カメラ */
             const fov = baseFov + speedNorm * 8;
             if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -674,16 +642,27 @@
             }
         }
 
+        /** ゲートが 画面の どこに うつって いるか（CSS の px）。カメラの うしろなら null */
+        const PV = new T.Vector3();
+        function gateRect(g) {
+            if (!g || !g.active || g.z > camDist - 1) return null;
+            const half = roadHalf - 0.1;
+            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+            for (const x of [-half, half]) for (const y of [0, BANNER_Y + BANNER_H / 2 + 0.1]) {
+                PV.set(x, y, g.z).project(camera);
+                const sx = (PV.x + 1) / 2 * viewW, sy = (1 - PV.y) / 2 * viewH;
+                x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+            }
+            return { left: x0, top: y0, right: x1, bottom: y1 };
+        }
+
         /** あそぶ まえに ぜんぶの 材質と 字の 絵を じゅんび（はじめて 出る ときに 止まらない ように） */
         function warmUp() {
             const saved = gates.map(g => g.group.visible);
             gates.forEach(g => { g.group.visible = true; g.label.visible = true; });
-            const lv = lines.visible;
-            lines.visible = true;
             renderer.compile(scene, camera);
             if (renderer.initTexture) { renderer.initTexture(atlasTex); renderer.initTexture(labelTex); }
             gates.forEach((g, i) => { g.group.visible = saved[i]; g.label.visible = false; });
-            lines.visible = lv;
         }
 
         /** 字の かたちが 読みこまれたら 字の 絵を かきなおす（はじめの 画面で 1回だけ） */
@@ -711,7 +690,6 @@
             bits.instanceMatrix.needsUpdate = true;
             run.tumble = 0; shake = 0;
             body.rotation.set(0, 0, 0);
-            lineMat.opacity = 0;
         }
 
         function applyLiteCounts() {
@@ -731,8 +709,9 @@
             get laneCount() { return run.laneXs.length; },
             setLane(i) { run.lane = Math.max(0, Math.min(run.laneXs.length - 1, i)); },
             setLanes, assignGate, hideGate, passGate, breakPanel, showCorrect, crash, step, render, resize, reset, setLite,
-            refreshGlyphs, warmUp,
+            refreshGlyphs, warmUp, gateRect,
             get pixelRatio() { return ratio; },
+            get horizonY() { return horizonY; },
         };
     }
 
