@@ -2,7 +2,7 @@
  * ネットに つながる ときは いつも 新しい ものを とりに いき（3びょう まで まつ）、
  * つながらない ときだけ 前に とって おいた ものを 出す。
  * cmaps（日本語などの PDF を 読む ための 表）は つかった ときに とって おく。 */
-var CACHE = "pdf-henshuu-v1";
+var CACHE = "pdf-henshuu-v2";
 var FILES = ["./", "./index.html", "./style.css", "./logic.js", "./app.js", "./manifest.webmanifest",
   "./assets/icons.js", "./lib/pdf.min.js", "./lib/pdf.worker.min.js", "./lib/pdf-lib.min.js",
   "./assets/icon/app-icon-32.png", "./assets/icon/app-icon-192.png", "./assets/icon/app-icon-512.png",

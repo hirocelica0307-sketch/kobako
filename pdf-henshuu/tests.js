@@ -48,13 +48,9 @@ t('Q の おわりは 点と 点の まんなか', near(sp[1][3], 15) && near(sp
 const svg = L.pdfSvgPath([0, 0, 100, 0], vpA4);
 t('PDF の 線：y は さかさ（−842）', svg === 'M 0 -842 L 100 -842', svg);
 
-const wob = [0, 100, 20, 101.5, 40, 99, 60, 100.8, 80, 100];
-t('ほぼ 水平の マーカーは 水平な 直線に', J(L.straighten(wob, 14)) === '[0,100,80,100]', J(L.straighten(wob, 14)));
-const diag = [0, 0, 25, 26, 50, 49, 75, 76, 100, 100];
-t('ななめの まっすぐは 2点の 直線に', J(L.straighten(diag, 14)) === '[0,0,100,100]');
-const curve = [0, 0, 50, 60, 100, 0];
-t('まがった 線は そのまま', J(L.straighten(curve, 14)) === J(curve));
-t('みじかい 線は そのまま', L.straighten([0, 0, 2, 1, 4, 0], 14).length === 6);
+t('ほぼ 水平の マーカーは 水平に', J(L.snapMarker(0, 100, 200, 110)) === '[0,100,200,100]', J(L.snapMarker(0, 100, 200, 110)));
+t('右から 左へ 引いても 水平に', J(L.snapMarker(200, 50, 0, 55)) === '[200,50,0,50]');
+t('ななめの マーカーは そのまま', J(L.snapMarker(0, 0, 100, 100)) === '[0,0,100,100]');
 
 /* ---------- あたり判定・かこみ ---------- */
 const pen = { type: 'pen', width: 4, pts: [0, 0, 100, 0] };
@@ -87,6 +83,29 @@ const pl90 = L.textImagePlacement({ x: 100, y: 100, angle: 90 }, 50, 20, vpA4);
 t('90度 まわした 文字の 画像は −90度', near(pl90.x, 80) && near(pl90.y, 742) && near(pl90.rotate, -90), J(pl90));
 const plR = L.textImagePlacement({ x: 30, y: 40, angle: 0 }, 50, 20, vp90);
 t('Rotate 90 の ページでは 画像も 90度', near(plR.rotate, 90) && near(plR.x, 60) && near(plR.y, 30), J(plR));
+
+const img = { type: 'image', x: 10, y: 10, w: 100, h: 50, angle: 0 };
+t('画像の 中は あたる', L.hitTest(img, 60, 30, 0) && !L.hitTest(img, 200, 30, 0));
+t('画像を うごかす', L.moveAnnot(img, 5, 5).x === 15);
+t('画像の かこみ', J(L.bbox(img)) === J({ x0: 10, y0: 10, x1: 110, y1: 60 }));
+t('ペンは 画像より 上で えらばれる', L.pickAnnot([img, { type: 'pen', width: 4, pts: [0, 30, 200, 30] }], 60, 30, 0) === 1);
+t('画像は マーカーより 上で えらばれる', L.pickAnnot([{ type: 'marker', width: 14, pts: [0, 30, 200, 30] }, img], 60, 30, 0) === 1);
+const plI = L.rectPlacement(img, 100, 50, vpA4);
+t('画像の 位置：左下を PDF の 座標で', near(plI.x, 10) && near(plI.y, 782) && near(plI.width, 100), J(plI));
+
+/* ---------- はりつけた 文字の 行わけ ---------- */
+const mw = s => Array.from(s).length * 10;
+t('みじかい 文は そのまま', L.wrapText('あいう', 100, mw) === 'あいう');
+t('日本語は 文字で 行わけ', L.wrapText('あいうえおかきくけこさし', 50, mw) === 'あいうえお\nかきくけこ\nさし', J(L.wrapText('あいうえおかきくけこさし', 50, mw)));
+t('英語は 空白で 行わけ', L.wrapText('hello world foo', 80, mw) === 'hello\nworld\nfoo', J(L.wrapText('hello world foo', 80, mw)));
+t('改行は のこす', L.wrapText('a\r\nb', 100, mw) === 'a\nb');
+
+/* ---------- ページの ならびかえ ---------- */
+t('うしろへ うつす', J(L.moveItem([1, 2, 3, 4], 0, 3)) === '[2,3,1,4]');
+t('さいごへ うつす', J(L.moveItem([1, 2, 3, 4], 1, 4)) === '[1,3,4,2]');
+t('まえへ うつす', J(L.moveItem([1, 2, 3, 4], 3, 0)) === '[4,1,2,3]');
+t('おなじ ところ', J(L.moveItem([1, 2, 3], 1, 1)) === '[1,2,3]' && J(L.moveItem([1, 2, 3], 1, 2)) === '[1,2,3]');
+t('入る すきま', L.insertIndex([10, 30, 50], 5) === 0 && L.insertIndex([10, 30, 50], 31) === 2 && L.insertIndex([10, 30, 50], 99) === 3);
 
 /* ---------- もどす・やり直す ---------- */
 const H = new L.History(3);

@@ -96,14 +96,23 @@ button:disabled { cursor: default; opacity: .4; }
 .sz[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
 .hint { color: #6b7280; }
 .undo { display: flex; gap: 4px; margin-left: auto; }
+.undo .btn { min-height: 44px; }
 
 .body { flex: 1; min-height: 0; display: flex; }
 .side { width: 200px; flex: none; display: flex; flex-direction: column; background: #f9fafb; border-right: 1px solid var(--line); }
 .side-head { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 8px; font-size: 14px; }
 .side-head span { font-size: 12px; color: var(--sub); }
+.side-actions { display: flex; flex-direction: column; gap: 6px; padding: 0 16px 6px; }
+.side-actions .btn { justify-content: flex-start; }
+.side-hint { padding: 2px 16px 6px; font-size: 11.5px; color: #6b7280; }
+.thumbs { position: relative; }
+.thumb.dragging { opacity: .35; }
+.drop-bar { position: absolute; z-index: 3; background: var(--accent); border-radius: 2px; pointer-events: none; }
+.drag-ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .85; box-shadow: 0 8px 20px rgba(0, 0, 0, .3); background: #fff; transform: translate(-50%, -50%); }
 .thumbs { flex: 1; overflow-y: auto; padding: 6px 16px 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
 .thumb { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .thumb-pic {
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
   display: flex; align-items: center; justify-content: center; padding: 0;
   width: 150px; height: 150px; border: none; background: transparent; border-radius: 6px;
 }
@@ -128,6 +137,7 @@ button:disabled { cursor: default; opacity: .4; }
 .page .c-ink.cur-move { cursor: move; }
 .page .c-ink.cur-grab { cursor: grab; }
 .page .c-ink.cur-eraser { cursor: cell; }
+.page .c-ink.cur-resize { cursor: nwse-resize; }
 
 .texted {
   position: absolute; z-index: 5; margin: 0; padding: 0; border: 0;
@@ -170,7 +180,10 @@ button:disabled { cursor: default; opacity: .4; }
   .tool { min-width: 52px; }
   .body { flex-direction: column-reverse; }
   .side { width: auto; height: 128px; border-right: 0; border-top: 1px solid var(--line); }
-  .side-head { display: none; }
+  .side-head, .side-hint { display: none; }
+  .side { flex-direction: row; }
+  .side-actions { justify-content: center; padding: 8px 0 8px 10px; }
+  .side-actions .btn { padding: 0 8px; font-size: 12px; }
   .thumbs { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 8px 12px; gap: 10px; align-items: flex-start; }
   .thumb-pic { width: 76px; height: 76px; }
   .thumb-row .icbtn { width: 28px; height: 28px; }
