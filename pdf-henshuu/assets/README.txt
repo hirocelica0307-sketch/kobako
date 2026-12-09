@@ -21,9 +21,10 @@ PDFエディタ ― つかって いる 素材（assets/）
              （Iconify の コレクション情報 info.json の license が MIT で ある ことを 確認）
    もとの プロジェクト: https://github.com/phosphor-icons/core（LICENSE: MIT）
    つかって いる アイコン: cursor / text-t / highlighter / pen-nib / eraser / arrow-u-up-left / arrow-u-up-right /
-     arrow-clockwise / trash / download-simple / folder-open / file-pdf / upload-simple / minus / plus / arrows-out-line-horizontal
+     arrow-clockwise / trash / download-simple / folder-open / file-pdf / upload-simple / minus / plus / arrows-out-line-horizontal /
+     clipboard-text / copy / file-plus / file-arrow-up
    つかう ところ: ツール（選択・テキスト・マーカー・ペン・消しゴム）・元に戻す／やり直し・ページの 回転／削除・
-     保存・開く・ズーム の ボタン、はじめの 画面の 説明
+     保存・開く・ズーム・貼り付け・コピー・白紙ページを追加・PDFを追加 の ボタン、はじめの 画面の 説明
 
 3. 自分で えがいて いる もの（素材では ありません）
    利用者が かいた ペンの 線・マーカー・文字、えらんだ ときの 点線の かこみ は、編集の 機能 なので

@@ -88,25 +88,17 @@
     return Math.sqrt(qx * qx + qy * qy);
   }
 
-  /* マーカー：ほぼ まっすぐ なら まっすぐに、ほぼ 水平 なら 水平に そろえる */
-  function straighten(pts, width) {
-    const n = pts.length / 2;
-    if (n < 3) return pts.slice();
-    const x1 = pts[0], y1 = pts[1], x2 = pts[n * 2 - 2], y2 = pts[n * 2 - 1];
-    const len = Math.hypot(x2 - x1, y2 - y1);
-    if (len < width) return pts.slice();
-    const tol = Math.max(width * 0.6, 4);
-    for (let i = 1; i < n - 1; i++) {
-      if (distToSeg(pts[i * 2], pts[i * 2 + 1], x1, y1, x2, y2) > tol) return pts.slice();
-    }
+  /* マーカー：まっすぐな 線だけ。ほぼ 水平（±6度）なら 水平に そろえる */
+  function snapMarker(x1, y1, x2, y2) {
     const ang = Math.abs(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI);
-    if (ang < 5 || ang > 175) { const y = (y1 + y2) / 2; return [x1, y, x2, y]; }
+    if (ang < 6 || ang > 174) return [x1, y1, x2, y1];
     return [x1, y1, x2, y2];
   }
 
   /* ---------- 書きこみの かこみ・あたり判定・うごかす ---------- */
-  /* 文字の 四すみ（もとの座標）。a.w・a.h は はかった 幅・高さ */
-  function textCorners(a) {
+  /* 文字・画像の 四すみ（もとの座標）。a.x・a.y が 左上、a.w・a.h が 幅・高さ、a.angle だけ まわす */
+  const isRect = a => a.type === 'text' || a.type === 'image';
+  function rectCorners(a) {
     const w = a.w || 0, h = a.h || 0;
     return [[0, 0], [w, 0], [w, h], [0, h]].map(p => {
       const r = rotVec(a.angle || 0, p[0], p[1]);
@@ -116,8 +108,8 @@
 
   function bbox(a) {
     let xs, ys, pad = 0;
-    if (a.type === 'text') {
-      const c = textCorners(a);
+    if (isRect(a)) {
+      const c = rectCorners(a);
       xs = c.map(p => p[0]); ys = c.map(p => p[1]);
     } else {
       xs = []; ys = [];
@@ -130,8 +122,8 @@
 
   function hitTest(a, x, y, tol) {
     tol = tol || 0;
-    if (a.type === 'text') {
-      // 文字の むきに もどして 四角の 中か しらべる
+    if (isRect(a)) {
+      // 文字・画像の むきに もどして 四角の 中か しらべる
       const r = rotVec(-(a.angle || 0), x - a.x, y - a.y);
       return r[0] >= -tol && r[0] <= (a.w || 0) + tol && r[1] >= -tol && r[1] <= (a.h || 0) + tol;
     }
@@ -145,14 +137,14 @@
 
   function moveAnnot(a, dx, dy) {
     const b = Object.assign({}, a);
-    if (a.type === 'text') { b.x = a.x + dx; b.y = a.y + dy; }
+    if (isRect(a)) { b.x = a.x + dx; b.y = a.y + dy; }
     else b.pts = a.pts.map((v, i) => v + (i % 2 ? dy : dx));
     return b;
   }
 
-  /* 上に かいた ものから じゅんに しらべ、あたった ものの 番号（なければ −1）。文字 → ペン → マーカー の じゅん */
+  /* 上に かいた ものから じゅんに しらべ、あたった ものの 番号（なければ −1）。文字 → ペン → 画像 → マーカー の じゅん */
   function pickAnnot(annots, x, y, tol) {
-    const order = ['text', 'pen', 'marker'];
+    const order = ['text', 'pen', 'image', 'marker'];
     for (const type of order) {
       for (let i = annots.length - 1; i >= 0; i--) {
         if (annots[i].type === type && hitTest(annots[i], x, y, tol)) return i;
@@ -170,9 +162,9 @@
     return { w: w, h: lines.length * size * TEXT_LINE, lines: lines };
   }
 
-  /* 文字を 画像に して 置く ときの 位置（pdf-lib の drawImage に わたす もの）
+  /* 文字（を 画像に した もの）や 画像を 置く ときの 位置（pdf-lib の drawImage に わたす もの）
    * imgW・imgH は もとの座標での 画像の 大きさ。画像の 左下を 起点に、角度は 反時計まわり（度） */
-  function textImagePlacement(a, imgW, imgH, vpT) {
+  function rectPlacement(a, imgW, imgH, vpT) {
     const bl = rotVec(a.angle || 0, 0, imgH), br = rotVec(a.angle || 0, imgW, imgH);
     const p0 = toPdfPoint(vpT, a.x + bl[0], a.y + bl[1]);
     const p1 = toPdfPoint(vpT, a.x + br[0], a.y + br[1]);
@@ -180,6 +172,43 @@
     deg = Math.round(deg * 1000) / 1000;
     if (Object.is(deg, -0)) deg = 0;
     return { x: p0[0], y: p0[1], width: imgW, height: imgH, rotate: deg };
+  }
+
+  /* はりつけた 文字を、幅 maxW を こえない ように 行を わける（英語は できるだけ 空白で わける） */
+  function wrapText(text, maxW, measure) {
+    const out = [];
+    for (const para of String(text).replace(/\r\n?/g, '\n').split('\n')) {
+      let line = '';
+      for (const ch of Array.from(para)) {
+        if (line && measure(line + ch) > maxW) {
+          const sp = line.lastIndexOf(' ');
+          if (/\S/.test(ch) && sp > 0 && sp < line.length - 1 && /^[\x21-\x7e]+$/.test(line.slice(sp + 1))) {
+            out.push(line.slice(0, sp));
+            line = line.slice(sp + 1) + ch;
+          } else {
+            out.push(line);
+            line = ch === ' ' ? '' : ch;
+          }
+        } else line += ch;
+      }
+      out.push(line);
+    }
+    return out.join('\n');
+  }
+
+  /* ---------- ページの ならびかえ ---------- */
+  /* from 番目を、もとの ならびで to 番目の すきま（0〜length）へ うつした あたらしい 配列 */
+  function moveItem(arr, from, to) {
+    const out = arr.slice();
+    const [x] = out.splice(from, 1);
+    out.splice(to > from ? to - 1 : to, 0, x);
+    return out;
+  }
+  /* ならんだ ものの まんなかの 位置（centers）と ゆびの 位置から、入る すきまの 番号 */
+  function insertIndex(centers, pos) {
+    let i = 0;
+    while (i < centers.length && centers[i] < pos) i++;
+    return i;
   }
 
   /* ---------- もどす・やり直す ---------- */
@@ -217,9 +246,10 @@
 
   return {
     apply, invert, multiply, normRot, displayMatrix, displaySize, toPdfPoint, rotVec,
-    smoothPath, pdfSvgPath, distToSeg, straighten,
-    textCorners, bbox, hitTest, moveAnnot, pickAnnot,
-    TEXT_LINE, measureText, textImagePlacement,
+    smoothPath, pdfSvgPath, distToSeg, snapMarker,
+    rectCorners, textCorners: rectCorners, bbox, hitTest, moveAnnot, pickAnnot,
+    TEXT_LINE, measureText, wrapText, rectPlacement, textImagePlacement: rectPlacement,
+    moveItem, insertIndex,
     History, savedName, hexToRgb01
   };
 });
