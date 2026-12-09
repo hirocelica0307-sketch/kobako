@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDFエディタ</title>
+<meta name="description" content="PDFに 文字を 入れる・ペンで 書く・マーカーで 色を ぬる・ページを 消す／回す。ファイルは ブラウザの 中だけで 処理します。">
+<link rel="icon" href="assets/icon/app-icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="assets/icon/app-icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="assets/icon/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== はじめの 画面 ===== -->
+<div id="start" class="start">
+  <header class="bar head">
+    <div class="brand"><img src="assets/icon/app-icon-192.png" alt="" width="32" height="32"><span>PDFエディタ</span></div>
+  </header>
+  <main class="start-main">
+    <h1>PDFに書き込む・塗る・ページを消す</h1>
+    <p class="lead">登録不要。ファイルはブラウザの中だけで処理され、外部に送信されません。</p>
+    <div id="drop" class="drop">
+      <div class="drop-ic"><span class="ic" data-ic="upload-simple"></span></div>
+      <div class="drop-title">ここにPDFをドラッグ＆ドロップ</div>
+      <div class="drop-or">または</div>
+      <button type="button" class="btn primary big" id="b-pick"><span class="ic" data-ic="folder-open"></span>PDFファイルを選択</button>
+      <div class="drop-note">対応形式：PDF（.pdf）</div>
+    </div>
+    <div class="features">
+      <div class="feat"><span class="ic" data-ic="text-t"></span><b>テキストを入力</b><span>好きな位置に文字を置き、色や大きさを変えられます。</span></div>
+      <div class="feat"><span class="ic" data-ic="pen-nib"></span><b>ペン・マーカー</b><span>手書きで書き込んだり、大事な所に色を塗れます。</span></div>
+      <div class="feat"><span class="ic" data-ic="trash"></span><b>ページの削除・回転</b><span>不要なページを消したり、向きを直せます。</span></div>
+    </div>
+  </main>
+</div>
+
+<!-- ===== 編集の 画面 ===== -->
+<div id="editor" class="editor" hidden>
+  <header class="bar head">
+    <div class="brand"><img src="assets/icon/app-icon-192.png" alt="" width="32" height="32"><span>PDFエディタ</span></div>
+    <div class="fname" id="fname"><span class="ic" data-ic="file-pdf"></span><span id="fname-text"></span></div>
+    <div class="grow"></div>
+    <button type="button" class="btn" id="b-open"><span class="ic" data-ic="folder-open"></span><span><span class="wide">別のPDFを</span>開く</span></button>
+    <button type="button" class="btn primary" id="b-save"><span class="ic" data-ic="download-simple"></span><span>保存<span class="wide">（ダウンロード）</span></span></button>
+  </header>
+
+  <div class="bar toolbar" role="toolbar" aria-label="編集ツール">
+    <div class="tools" id="tools">
+      <button type="button" class="tool" data-tool="select" title="選択（V）"><span class="ic" data-ic="cursor"></span>選択</button>
+      <button type="button" class="tool" data-tool="text" title="テキスト（T）"><span class="ic" data-ic="text-t"></span>テキスト</button>
+      <button type="button" class="tool" data-tool="marker" title="マーカー（M）"><span class="ic" data-ic="highlighter"></span>マーカー</button>
+      <button type="button" class="tool" data-tool="pen" title="ペン（P）"><span class="ic" data-ic="pen-nib"></span>ペン</button>
+      <button type="button" class="tool" data-tool="eraser" title="消しゴム（E）"><span class="ic" data-ic="eraser"></span>消しゴム</button>
+    </div>
+    <div class="sep"></div>
+    <div class="opts">
+      <span class="opt-lbl" id="lbl-color">色</span>
+      <div class="swatches" id="swatches"></div>
+      <span class="opt-lbl" id="lbl-size">太さ</span>
+      <div class="sizes" id="sizes"></div>
+      <span class="hint" id="hint"></span>
+    </div>
+    <div class="undo">
+      <button type="button" class="icbtn" id="b-undo" aria-label="元に戻す" title="元に戻す（Ctrl+Z）"><span class="ic" data-ic="arrow-u-up-left"></span></button>
+      <button type="button" class="icbtn" id="b-redo" aria-label="やり直し" title="やり直し（Ctrl+Y）"><span class="ic" data-ic="arrow-u-up-right"></span></button>
+    </div>
+  </div>
+
+  <div class="body">
+    <aside class="side" aria-label="ページ一覧">
+      <div class="side-head"><b>ページ</b><span id="page-total"></span></div>
+      <div class="thumbs" id="thumbs"></div>
+    </aside>
+    <main class="viewer">
+      <div class="scroller" id="scroller">
+        <div class="pages" id="pages"></div>
+        <div class="selbar" id="selbar" hidden>
+          <button type="button" id="b-sel-edit"><span class="ic" data-ic="text-t"></span>文字を直す</button>
+          <button type="button" id="b-sel-del"><span class="ic" data-ic="trash"></span>削除</button>
+        </div>
+        <textarea id="texted" class="texted" spellcheck="false" autocomplete="off" hidden aria-label="テキストの入力"></textarea>
+      </div>
+      <footer class="bar foot">
+        <span id="page-pos"></span>
+        <div class="zoom">
+          <button type="button" class="icbtn sm" id="b-zout" aria-label="縮小"><span class="ic" data-ic="minus"></span></button>
+          <span id="zoom-val">100%</span>
+          <button type="button" class="icbtn sm" id="b-zin" aria-label="拡大"><span class="ic" data-ic="plus"></span></button>
+          <button type="button" class="btn sm" id="b-zfit" aria-label="幅に合わせる" title="幅に合わせる"><span class="ic" data-ic="arrows-out-line-horizontal"></span><span class="wide">幅に合わせる</span></button>
+        </div>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<input type="file" id="file" accept="application/pdf,.pdf" hidden>
+<div class="dropcover" id="dropcover" hidden><div>ここにPDFをはなすと開きます</div></div>
+<div class="busy" id="busy" hidden><div class="busy-box"><div class="spin"></div><span id="busy-text">読み込み中…</span></div></div>
+<div class="toast" id="toast" hidden><span id="toast-text"></span><button type="button" id="toast-btn" hidden></button></div>
+
+<script src="assets/icons.js"></script>
+<script src="logic.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
+<script type="module" src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+</body>
+</html>

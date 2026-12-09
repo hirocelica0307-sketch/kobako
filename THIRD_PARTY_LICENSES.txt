@@ -11,6 +11,7 @@ Microsoft Fluent Emoji（3D）
                 各アプリの assets/app-icon.png・app-icon-180.png（ブラウザの タブ・ホーム画面の アイコン）
                 timer/assets/icon/（タイマー・ストップウォッチ の アイコン：Stopwatch）
                 free-board/assets/icon/（フリーボード の アイコン：Crayon）
+                pdf-henshuu/assets/icon/（PDFエディタ の アイコン：Memo）
                 kujibiki/assets/emoji/（くじびき ひろば の メニュー・けっか・導火線の 火・ドカン などの 絵）
                 sokudoku/assets/icon/（速読ラボ の アイコン：Open book）
                 mainichi-kyouyou/assets/genre/・emoji/・icon/（毎日教養 の ジャンルの 絵・ふくろう・アイコン）
@@ -52,6 +53,7 @@ Phosphor Icons（duotone・fill・regular）
                 hyoka-note/assets/icons/（評価ノート の ロゴ・ボタンの アイコン。duotone。index.html に 埋めこみ）
                 kujibiki/assets/icons.js（くじびき ひろば の ボタンの アイコン。fill）
                 sokudoku/assets/icons.js（速読ラボ の ボタン・メニューの アイコン。regular）
+                pdf-henshuu/assets/icons.js（PDFエディタ の ボタンの アイコン。regular）
                 mainichi-kyouyou/assets/icons.js（毎日教養 の ボタン・タブの アイコン。regular と fill）
                 shugo-ninja/assets/icons.js（ことばにんじゃ道場 の ボタンの アイコン。duotone）
                 ikimono-zukan/assets/icons.js（いきもの ひみつずかん の ボタンの アイコン。duotone）
@@ -332,6 +334,86 @@ QR Code Generator for JavaScript（qrcode-generator 1.4.4）
 MIT License
 
 Copyright (c) 2009 Kazuhiko Arase
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+================================================================
+PDF.js（pdfjs-dist 6.5.438）
+  つかう ところ: pdf-henshuu/lib/pdf.min.js・pdf.worker.min.js（もとの 名前は pdf.min.mjs・pdf.worker.min.mjs）（PDFエディタ の PDF の 表示）
+  入手もと: npm の pdfjs-dist https://www.npmjs.com/package/pdfjs-dist
+            もとの プロジェクト https://github.com/mozilla/pdf.js
+  ライセンス: Apache License 2.0（package.json の "license": "Apache-2.0" と LICENSE ファイルで 確認）
+  ライセンスの 全文は 上の Material Design Icons の 項目に ある Apache License 2.0 と おなじ です
+  （pdf-henshuu/lib/LICENSE-pdfjs.txt にも 置いて います）。
+  Copyright 2024 Mozilla Foundation
+================================================================
+Adobe の CMap（PDF.js に ついて くる cmaps）
+  つかう ところ: pdf-henshuu/lib/cmaps/（PDFエディタ で 日本語などの PDF の 文字を 正しく 表示する ための 表）
+  入手もと: npm の pdfjs-dist 6.5.438 の cmaps/ フォルダー
+  ライセンス: 3条項 BSD ライセンス（cmaps/LICENSE ファイルで 確認。pdf-henshuu/lib/cmaps/LICENSE にも 置いて います）
+================================================================
+-----------------------------------------------------------
+Copyright 1990-2009 Adobe Systems Incorporated.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or
+without modification, are permitted provided that the
+following conditions are met:
+
+Redistributions of source code must retain the above
+copyright notice, this list of conditions and the following
+disclaimer.
+
+Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following
+disclaimer in the documentation and/or other materials
+provided with the distribution. 
+
+Neither the name of Adobe Systems Incorporated nor the names
+of its contributors may be used to endorse or promote
+products derived from this software without specific prior
+written permission. 
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND
+CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES,
+INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-----------------------------------------------------------
+================================================================
+pdf-lib（1.17.1）
+  つかう ところ: pdf-henshuu/lib/pdf-lib.min.js（PDFエディタ の 保存：ページの 削除・回転、書き込みを PDF に 入れる）
+  入手もと: npm の pdf-lib 1.17.1 https://www.npmjs.com/package/pdf-lib
+            もとの プロジェクト https://github.com/Hopding/pdf-lib
+  ライセンス: MIT License（package.json の "license": "MIT" と LICENSE.md で 確認。pdf-henshuu/lib/LICENSE-pdf-lib.txt にも 置いて います）
+  pdf-lib.min.js の 中に いっしょに 入って いる 小さな ライブラリ（pako など）の 表記は、ファイルの 中に その まま のこして います。
+================================================================
+MIT License
+
+Copyright (c) 2019 Andrew Dillon
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
