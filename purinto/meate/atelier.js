@@ -9,6 +9,7 @@ const ATELIER_CARDS = {
     { grade: 'low', file: 'muse-niji', name: 'にじいろ すべりだい' },
     { grade: 'low', file: 'muse-densha', name: 'じこしょうかい でんしゃ' },
     { grade: 'low', file: 'muse-kanransha', name: 'かんらんしゃ' },
+    { grade: 'low', file: 'muse-treehouse', name: 'ツリーハウス' },
   ],
   g1: [
     { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
