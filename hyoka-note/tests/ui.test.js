@@ -821,10 +821,21 @@ test('成績一覧(教科ごと)の評価タブ:テストの合計得点率・�
   assert.equal(exp.cols[0], '知t');
   assert.deepEqual(exp.cols.filter(c => c[0] === '主'), exp.cols.indexOf('主') >= 0 ? ['主'] : []);   // 主体はテストの欄を出さない
   const row = page.locator('table.evtbl tr').nth(2 + exp.i);
+  // 1つの観点は2マス:[テストの合計得点率・日々の記録の平均] [仮 │ 最終評価]
   const cells = await row.locator('td.evcell').allTextContents();
   const pct = o => (Math.round(o.raw / o.max * 1000) / 10) + '%';
-  assert.ok(cells[0].includes(pct(exp.chi)) && cells[0].includes(`${exp.chi.raw}/${exp.chi.max}点`), cells[0]);
-  if (exp.dChi != null) assert.ok(cells[1].includes((Math.round(exp.dChi * 100) / 100).toFixed(2)), cells[1]);
+  assert.ok(cells[0].includes(pct(exp.chi)), cells[0]);
+  assert.match(await row.locator('td.evmat').first().locator('.evl').first().getAttribute('title'), new RegExp(`${exp.chi.raw}/${exp.chi.max}点`));
+  if (exp.dChi != null) assert.ok(cells[0].includes((Math.round(exp.dChi * 100) / 100).toFixed(2)), cells[0]);
+  // 1人の3つの観点が、横にスクロールしなくても見える(1280・1024・縦向きのタブレット)
+  for (const [w, h] of [[1280, 860], [1024, 768], [820, 1180]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(250);
+    const o = await page.evaluate(() => { const wr = document.querySelector('#app .tblwrap'); return [wr.scrollWidth, wr.clientWidth, parseFloat(wr.style.maxHeight), innerHeight - wr.getBoundingClientRect().top]; });
+    assert.ok(o[0] <= o[1], `${w}px:横にはみ出す ${o}`);
+    assert.ok(Math.abs(o[2] - Math.max(320, o[3] - 10)) < 2, `${w}px:表の高さが画面の下まで ${o}`);
+  }
+  await page.setViewportSize({ width: 1280, height: 860 });
   // 最終評価:仮と違うものを押すと、メモなしでそのまま保存
   const other = exp.prov === 'A' ? 'B' : 'A';
   const fin = () => page.locator('table.evtbl tr').nth(2 + exp.i).locator('.finbtns').first();
@@ -848,7 +859,7 @@ test('成績一覧(教科ごと)の評価タブ:テストの合計得点率・�
   await fin().locator('.finbtn', { hasText: exp.prov }).click();
   await page.getByText(`仮の評価(${exp.prov})がそのまま最終評価になっています`).waitFor();
   // 内訳の画面からも、メモなしで変えられる
-  await page.locator('table.evtbl tr').nth(2 + exp.i).locator('td.evprov').first().click();
+  await page.locator('table.evtbl tr').nth(2 + exp.i).locator('.evprov').first().click();
   await page.getByText('の評価の内訳です').waitFor();
   await page.locator('#modalwrap .stepbtn.' + other).click();
   await btn(page, 'この最終評価で保存').click();
@@ -897,6 +908,22 @@ test('成績一覧(教科ごと)の評価タブ:テストの合計得点率・�
   const out = world.active.sheets.find(s => s.name.indexOf('出力_テスト別一覧') === 0).dump();
   const flat = out.map(r => r.join('|')).join('\n');
   assert.match(flat, /評価\(年間\)/); assert.match(flat, /テスト得点率%/); assert.match(flat, /日々の平均/); assert.match(flat, /最終評価/);
+  // 表を大きく:上のメニューと説明をしまう。この端末で覚えておく
+  const topBefore = await page.evaluate(() => document.querySelector('#app .tblwrap').getBoundingClientRect().top);
+  await btn(page, '表を大きく').click();
+  assert.equal(await btn(page, '観点別評価').count(), 0);
+  assert.equal(await page.locator('#cvA').count(), 0);
+  const topBig = await page.evaluate(() => document.querySelector('#app .tblwrap').getBoundingClientRect().top);
+  assert.ok(topBig < topBefore - 60, `${topBefore} → ${topBig}`);
+  await page.selectOption('select.termsel', '1学期');
+  assert.equal(await page.evaluate(() => LV.term), '1学期');
+  await page.selectOption('select.termsel', '年間');
+  await page.getByLabel(/要見直しの子だけ/).check();
+  await page.getByLabel(/要見直しの子だけ/).uncheck();
+  assert.equal(await page.evaluate(() => localStorage.getItem('hn_big')), '1');
+  await btn(page, '元の表示に戻す').click();
+  await btn(page, '観点別評価').waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('hn_big')), '0');
   // 最終評価をコピー:教科が選ばれた状態で開く
   await btn(page, '最終評価をコピー').click();
   assert.equal(await page.inputValue('#pcSubj'), await page.evaluate(() => LV.subj));
@@ -927,7 +954,7 @@ test('成績一覧(教科ごと)の評価タブ:テストの合計得点率・�
   assert.equal(await page.locator('#cvA').count(), 0);
   const r0 = await page.locator('table.evtbl tr').nth(2).locator('td.evcell').allTextContents();
   assert.ok(r0[0].includes('3.00'), r0[0]);           // 知:A → 3.00
-  assert.ok(r0[3].includes('2.00'), r0[3]);           // 主:B → 2.00
+  assert.ok(r0[2].includes('2.00'), r0[2]);           // 主:B → 2.00
   const tFin = page.locator('table.evtbl tr').nth(2).locator('.finbtns').first();
   assert.equal(await tFin.locator('.finbtn.prov').textContent(), 'A');
   await tFin.locator('.finbtn', { hasText: 'B' }).click();

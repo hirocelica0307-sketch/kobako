@@ -35,6 +35,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--ai);box-shadow:0 0 0 
 #hdr .brand .ic{width:28px;height:28px}
 #hdr .brand b{font-size:17px;letter-spacing:.06em;color:var(--ink);white-space:nowrap}
 #app{max-width:1220px;margin:0 auto;padding:20px 20px 90px}
+#app.wide{max-width:none;padding:12px 14px 24px}
+body.listview .foot{display:none}
+#app.wide .panel{padding:10px!important}
+#app.wide>.bar{margin-bottom:8px}
 #clsChip{font-size:13px;font-weight:700;color:var(--ai);background:var(--ai-s);border-radius:6px;padding:3px 10px;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
 #clsChip:empty{display:none}
@@ -177,10 +181,36 @@ th.stickL{z-index:6}
 .evcell.first{border-left:2px solid var(--ai)}
 .evcell .pct{font-weight:800;font-size:14px}
 .evcell .brk{font-size:10.5px;color:var(--sub);display:block;margin-top:2px}
-.evcell.evprov{cursor:pointer;text-align:center;min-width:52px}
 .evcell.rev{background:var(--rev)}
-.finbtns{display:flex;gap:4px}
-.finbtn{font:inherit;font-weight:800;font-size:14px;width:34px;height:32px;border-radius:7px;border:1px solid var(--line);background:#fff;color:#A3A8AE;cursor:pointer;padding:0}
+.evmat{min-width:0;padding:3px 6px!important}
+.evl{display:grid;grid-template-columns:18px 44px auto;gap:4px;align-items:center;font-size:11px;line-height:1.75;font-variant-numeric:tabular-nums}
+.evl .src{display:flex;justify-content:center;padding:0}
+.evl b{font-size:13.5px;text-align:right;white-space:nowrap}
+.evs{color:var(--sub);font-size:10px;white-space:nowrap;letter-spacing:-.02em}
+.evbl{color:var(--shu);font-weight:700;margin-left:3px}
+.evfin{padding:3px 6px!important}
+.evrow{display:flex;align-items:center;gap:6px}
+.evprov{position:relative;display:inline-flex;align-items:center;cursor:pointer;min-width:26px;padding-right:6px;border-right:1px dotted #C6CABE}
+.evprov .revmark{position:absolute;top:-7px;right:-2px;transform:scale(.82);transform-origin:top right}
+.evst{display:block;font-size:10px;color:var(--sub);line-height:1.3;margin-top:1px;text-align:right}
+.evst.stale{color:var(--shu)}
+.evcnt{display:flex;flex-direction:column;gap:3px}
+/* 縦向きのタブレットなど:件数の内訳を隠し、ボタンを少し小さくして、3つの観点が横に収まるようにする */
+@media (max-width:940px){
+  .evtbl .evs{display:none}
+  .evtbl .evl{grid-template-columns:18px auto}
+  .evtbl th.sumhead{font-size:10.5px!important;padding:4px 3px}
+  .evtbl .finbtn{width:26px;height:30px;font-size:13px}
+  .evtbl .finbtns{gap:2px}
+  .evtbl td.stickL{padding:7px 6px}
+  .evtbl .evfin{padding:3px 4px!important}
+  .evtbl .evmat{padding:3px 4px!important}
+  .evtbl .cnt{padding:1px 3px}
+  #app.wide{padding:10px 8px 20px}
+}
+.evcnt .cntline{justify-content:flex-start}
+.finbtns{display:flex;gap:3px}
+.finbtn{font:inherit;font-weight:800;font-size:14px;width:29px;height:30px;border-radius:7px;border:1px solid var(--line);background:#fff;color:#A3A8AE;cursor:pointer;padding:0}
 .finbtn.prov{border:1.5px dashed #8E958A;color:var(--ink)}
 .finbtn.on.A{background:var(--gA-s);border-color:var(--gA-b);color:var(--gA)}
 .finbtn.on.B{background:#ECEEE8;border-color:#8E958A;color:var(--ink)}
@@ -1239,6 +1269,8 @@ function render(){
   // 同じ画面を描きなおすときは、表のスクロール位置をそのまま残す(入力中に表が動かない)
   const sig = S.view + '|' + (S.arg||'');
   const wraps = sig===LAST_SIG ? [...document.querySelectorAll('#app .tblwrap')].map(w=>[w.scrollTop, w.scrollLeft]) : null;
+  $('app').classList.toggle('wide', S.view==='list');
+  document.body.classList.toggle('listview', S.view==='list');   // 一覧では下の帯を出さない(表を画面いっぱいに)
   $('app').innerHTML = (views[S.view]||vHome)();
   if (wraps) document.querySelectorAll('#app .tblwrap').forEach((w,i)=>{ if (wraps[i]){ w.scrollTop = wraps[i][0]; w.scrollLeft = wraps[i][1]; } });
   LAST_SIG = S.view + '|' + (S.arg||'');
@@ -2516,7 +2548,11 @@ document.addEventListener('keydown', e=>{
 
 /* ================= 成績一覧 ================= */
 let LV = { tab:'kai', term:'年間', show:'eval', kind:'テスト', subj:null, revOnly:false,
-           kans:{'知':true,'思':true,'主':true}, undoneTestOnly:true, undoneBy:'test' };
+           kans:{'知':true,'思':true,'主':true}, undoneTestOnly:true, undoneBy:'test', big:prefBig() };
+// 「表を大きく」:上のメニューや説明をしまって、表を画面いっぱいに見せる(この端末で覚えておく)
+function prefBig(){ try { return localStorage.getItem('hn_big')==='1'; } catch(e){ return false; } }
+function setBig(v){ LV.big = !!v; try { localStorage.setItem('hn_big', v?'1':'0'); } catch(e){} render(); }
+function isBig(){ return LV.big && LV.tab==='kai' && subjectsWithOpps().length>0; }
 
 function vList(){
   if (S.arg==='undone'){ LV.tab='undone'; S.arg=null; }
@@ -2529,22 +2565,28 @@ function vList(){
   const subs = subjectsWithOpps();
   if (subs.length && !subs.find(s2=>s2['教科ID']===LV.subj)) LV.subj = subs[0]['教科ID'];
   const uk = LV.subj ? usedKans(LV.subj, LV.term) : [];
+  const big = isBig();
+  const termSeg = `<div class="seg">${['年間'].concat(TERMS).map(t=>`<button class="${LV.term===t?'on':''}" onclick="LV.term='${t}';render()">${t}</button>`).join('')}</div>`;
   return `
-    <div class="bar">
+    ${big ? '' : `<div class="bar">
       <button class="btn sec sm" onclick="go('home')">‹ 戻る</button>
       <div class="seg">${tabs.map(t=>`<button class="${LV.tab===t[0]?'on':''}" onclick="LV.tab='${t[0]}';render()">${t[1]}</button>`).join('')}</div>
       <span class="grow"></span>
-      <div class="seg">${['年間'].concat(TERMS).map(t=>`<button class="${LV.term===t?'on':''}" onclick="LV.term='${t}';render()">${t}</button>`).join('')}</div>
-    </div>
+      ${termSeg}
+    </div>`}
     ${LV.tab==='kai' && subs.length ? `<div class="bar">
+        ${big ? `<button class="btn sec sm" onclick="go('home')" aria-label="戻る">‹</button>` : ''}
         <select class="subjsel" aria-label="教科" onchange="LV.subj=this.value;render()">${subs.map(s2=>`<option value="${esc(s2['教科ID'])}" ${s2['教科ID']===LV.subj?'selected':''}>${esc(s2['教科名'])}</option>`).join('')}</select>
         <div class="seg kindtabs">${[['テスト','テスト'],['見取り','日々の記録'],['評価','評価']].map(t=>
           `<button class="${LV.kind===t[0]?'on':''}" onclick="LV.kind='${t[0]}';render()">${t[1]}</button>`).join('')}</div>
         <span class="row" style="gap:9px">${uk.map(k=>`<label class="lbl-inline" style="color:var(--sub)">
           <input type="checkbox" ${LV.kans[k]!==false?'checked':''} onchange="LV.kans['${k}']=this.checked;render()">${KAN_SHORT[k]}</label>`).join('')}</span>
+        ${big && LV.kind==='評価' ? `<label class="lbl-inline"><input type="checkbox" ${LV.revOnly?'checked':''} onchange="LV.revOnly=this.checked;render()">要見直しの子だけ</label>` : ''}
         <span class="grow"></span>
-        ${LV.kind==='評価' ? `<button class="btn sec sm" onclick="openPaste(LV.subj)">最終評価をコピー</button>` : ''}
-        <button class="btn pri sm" onclick="${LV.kind==='評価'?'exportEval()':'exportKai()'}">${ic('file-xls')}Excel出力</button></div>` : ''}
+        ${big ? `<select class="termsel" aria-label="学期" onchange="LV.term=this.value;render()">${['年間'].concat(TERMS).map(t=>`<option ${LV.term===t?'selected':''}>${t}</option>`).join('')}</select>` : ''}
+        <button class="btn sec sm" onclick="setBig(${big?'false':'true'})">${big ? '元の表示に戻す' : '表を大きく'}</button>
+        ${!big && LV.kind==='評価' ? `<button class="btn sec sm" onclick="openPaste(LV.subj)">最終評価をコピー</button>` : ''}
+        ${big ? '' : `<button class="btn pri sm" onclick="${LV.kind==='評価'?'exportEval()':'exportKai()'}">${ic('file-xls')}Excel出力</button>`}</div>` : ''}
     ${LV.tab==='kanten' ? `<div class="bar">
         <div class="seg">
           <button class="${LV.show==='eval'?'on':''}" onclick="LV.show='eval';render()">平均と評価</button>
@@ -2560,7 +2602,17 @@ function vList(){
 }
 // 見出しが何段あっても、スクロールしたときに重ならないように位置を合わせる
 // (大きさを読むのを先にまとめ、あとから書く。読み書きを交互にすると、表が大きいときにとても遅くなる)
+// 一覧の表は、画面の下の端まで広げる(ページ全体ではなく表の中だけがスクロールする)
+function fitTables(){
+  if (S.view!=='list') return;
+  document.querySelectorAll('#app .tblwrap').forEach(w=>{
+    const top = w.getBoundingClientRect().top + window.scrollY;
+    w.style.maxHeight = Math.max(320, window.innerHeight - top - 10) + 'px';
+  });
+}
+window.addEventListener('resize', ()=>{ clearTimeout(window.__fitT); window.__fitT = setTimeout(fitTables, 120); });
 function afterList(){
+  fitTables();
   const tables = [...document.querySelectorAll('#app table.gridtbl')].map(t=>{
     const heads = [];
     for (const tr of t.rows){ if (tr.querySelector('td')) break; heads.push(tr); }
@@ -2748,7 +2800,7 @@ function kaiTable(){
       }).join('')}
     </tr>
   </table></div>
-  <p class="sub" style="margin-top:10px">${test ? `テストは 点数 → 得点率 → 換算(${rulesNow().convA}%以上=A・${rulesNow().convB}%以上=B) の順。点数はそのまま残ります ・ ` : '日々の記録は A=3・B=2・C=1。×2 は重み ・ '}テスト名をタップすると入力画面へ ・ 名前をタップで個人シート ・ 最終評価は「評価」タブで決めます</p></div>`;
+  ${isBig() ? '' : `<p class="sub" style="margin-top:10px">${test ? `テストは 点数 → 得点率 → 換算(${rulesNow().convA}%以上=A・${rulesNow().convB}%以上=B) の順。点数はそのまま残ります ・ ` : '日々の記録は A=3・B=2・C=1。×2 は重み ・ '}テスト名をタップすると入力画面へ ・ 名前をタップで個人シート ・ 最終評価は「評価」タブで決めます ・ 「表を大きく」で上のメニューをしまえます</p>`}</div>`;
 }
 
 /* --- 教科ごと「評価」:観点ごとに テストの合計得点率 → 日々の記録の平均 → 仮の評価 → 最終評価(A・B・C ボタン) --- */
@@ -2773,40 +2825,41 @@ function evalTable(){
   const noTest = !EC.cols.some(c=>c.t);
   const xOf = (id, k)=>calcStu(id, subjId, term)[k];
   const shown = LV.revOnly ? sts.filter(st=>EC.cols.some(c=>xOf(st['児童ID'], c.k).review)) : sts;
-  const nCol = c=>c.t ? 4 : 3;
   const bl = 'border-left:2px solid var(--ai)';
+  // 1つの観点を2マスにまとめる:[材料(テストの合計得点率・日々の記録の平均)] [仮の評価 → 最終評価]
   const cell = (st, c)=>{
     const id = st['児童ID'], k = c.k;
-    if (!takes(id, subjId)) return `<td class="evcell first nores" colspan="${nCol(c)}" title="この教科の対象外です">—</td>`;
+    if (!takes(id, subjId)) return `<td class="evcell first nores" colspan="2" title="この教科の対象外です">—</td>`;
     const x = xOf(id, k), ov = getOv(id, subjId, k, term), f = finalOf(x, ov);
     const t = c.t ? testSum(id, EC.tests, [k]) : null;
     const d = dailySum(id, subjId, term, k);
-    const tc = !c.t ? '' : `<td class="evcell first">${t.pct==null ? '' : `<span class="pct">${Math.round(t.pct*10)/10}%</span><span class="brk">${t.raw}/${t.max}点 ・ ${t.n}回</span>`}${t.blank ? `<span class="brk" style="color:var(--shu)">未入力 ${t.blank}回</span>` : ''}</td>`;
-    const dc = `<td class="evcell${c.t?'':' first'}">${d.n ? `<span class="pct">${fmtAvg(d.avg)}</span><span class="brk">A${d.c.A}・B${d.c.B}・C${d.c.C} ・ ${d.n}件</span>` : ''}</td>`;
-    const pc = `<td class="evcell evprov${x.review?' rev':''}" onclick="openDecide('${q(id)}','${q(subjId)}','${k}')" title="タップで内訳${x.review?' / 要見直し:'+esc(x.reasons.join(' / ')):''}">
-        <div class="row nowrap" style="gap:4px;justify-content:center">${provBadge(x)}${reviewMark(x)}</div></td>`;
+    const tl = !c.t ? '' : `<div class="evl" title="テストの合計:${t.max ? t.raw+'/'+t.max+'点 ・ '+t.n+'回' : 'まだありません'}${t.blank ? ' ・ 未入力'+t.blank+'回' : ''}">
+        <span class="src ts">テ</span><b>${t.pct==null ? 'ー' : Math.round(t.pct*10)/10+'%'}</b><span class="evs">${t.n ? t.n+'回' : ''}${t.blank ? `<span class="evbl">未${t.blank}</span>` : ''}</span></div>`;
+    const dl = `<div class="evl" title="日々の記録:A${d.c.A}・B${d.c.B}・C${d.c.C} ・ ${d.n}件"><span class="src ms">日</span><b>${d.n ? fmtAvg(d.avg) : 'ー'}</b><span class="evs">${d.n ? `A${d.c.A}·B${d.c.B}·C${d.c.C}` : ''}</span></div>`;
     const stale = ovStale(x, ov);
-    const fc = `<td class="evcell evfin">
+    const st2 = !ov ? '' : stale ? '! 記録が変わった' : '仮から変更'+(ov.reason?' ・ メモ':'');
+    return `<td class="evcell evmat first">${tl}${dl}</td>
+      <td class="evcell evfin${x.review?' rev':''}"><div class="evrow">
+        <span class="evprov" onclick="openDecide('${q(id)}','${q(subjId)}','${k}')" title="仮の評価(タップで内訳・メモ)${x.review?' / 要見直し:'+esc(x.reasons.join(' / ')):''}">${provBadge(x)}${reviewMark(x)}</span>
         <div class="finbtns" role="group" aria-label="${esc(st['名前'])} ${KAN_FULL[k]}の最終評価">${['A','B','C'].map(g=>
-          `<button class="finbtn ${g}${f.g===g?(ov?' on':' prov'):''}" aria-pressed="${f.g===g}" onclick="tapFinal('${q(id)}','${q(subjId)}','${k}','${g}')">${g}</button>`).join('')}</div>
-        <span class="brk" style="text-align:center${stale?';color:var(--shu)':''}"${ov&&ov.reason?` title="${esc(ov.reason)}"`:''}>${!f.g ? '記録なし' : ov ? (stale ? '! 記録が変わった' : '仮から変更'+(ov.reason?' ・ メモ':'')) : '仮のまま'}</span></td>`;
-    return tc + dc + pc + fc;
+          `<button class="finbtn ${g}${f.g===g?(ov?' on':' prov'):''}" aria-pressed="${f.g===g}" onclick="tapFinal('${q(id)}','${q(subjId)}','${k}','${g}')">${g}</button>`).join('')}</div></div>
+        ${st2 ? `<span class="evst${stale?' stale':''}"${ov&&ov.reason?` title="${esc(ov.reason)}"`:''}>${st2}</span>` : ''}</td>`;
   };
   const avgRow = EC.cols.map(c=>{
     const ps = c.t ? sts.map(st=>testSum(st['児童ID'], EC.tests, [c.k]).pct).filter(v=>v!=null) : [];
     const ds = sts.map(st=>dailySum(st['児童ID'], subjId, term, c.k).avg).filter(v=>v!=null);
-    return (c.t ? `<td class="evcell first"><b>${ps.length?Math.round(avg(ps)*10)/10+'%':''}</b></td>` : '') +
-      `<td class="evcell${c.t?'':' first'}"><b>${ds.length?fmtAvg(avg(ds)):''}</b></td><td class="evcell"></td><td class="evcell"></td>`;
+    return `<td class="evcell evmat first">${c.t ? `<div class="evl"><span class="src ts">テ</span><b>${ps.length?Math.round(avg(ps)*10)/10+'%':'ー'}</b></div>` : ''}
+      <div class="evl"><span class="src ms">日</span><b>${ds.length?fmtAvg(avg(ds)):'ー'}</b></div></td><td class="evcell"></td>`;
   }).join('');
   const cntRow = EC.cols.map(c=>{
     const rs = sts.filter(st=>takes(st['児童ID'], subjId));
-    return `<td class="evcell first" colspan="${c.t?2:1}"></td>` +
-      `<td class="evcell">${countCell(rs.map(st=>xOf(st['児童ID'], c.k).grade))}</td>` +
-      `<td class="evcell">${countCell(rs.map(st=>{ const x = xOf(st['児童ID'], c.k); return finalOf(x, getOv(st['児童ID'], subjId, c.k, term)).g; }))}</td>`;
+    return `<td class="evcell first sub" style="font-size:11.5px;font-weight:700">仮<br>最終</td>` +
+      `<td class="evcell"><div class="evcnt">${countCell(rs.map(st=>xOf(st['児童ID'], c.k).grade))}${countCell(rs.map(st=>{ const x = xOf(st['児童ID'], c.k); return finalOf(x, getOv(st['児童ID'], subjId, c.k, term)).g; }))}</div></td>`;
   }).join('');
   const nRev = sts.filter(st=>EC.cols.some(c=>xOf(st['児童ID'], c.k).review)).length;
+  const big = isBig();
   return `<div class="panel" style="padding:13px">
-    <div class="row" style="gap:10px;margin-bottom:10px;flex-wrap:wrap">
+    ${big ? '' : `<div class="row" style="gap:10px;margin-bottom:10px;flex-wrap:wrap">
       <label class="lbl-inline"><input type="checkbox" ${LV.revOnly?'checked':''} onchange="LV.revOnly=this.checked;render()">要見直しの子だけ(${nRev}人)</label>
       <span class="sub" style="font-size:12px">集計:${METHOD_LABEL[R.method]} <span class="jump" onclick="go('settings','rule')">変える</span></span>
       <span class="grow"></span>
@@ -2814,29 +2867,29 @@ function evalTable(){
         A <input id="cvA" type="number" inputmode="decimal" aria-label="Aにする得点率" value="${R.convA}" step="1">%以上
         B <input id="cvB" type="number" inputmode="decimal" aria-label="Bにする得点率" value="${R.convB}" step="1">%以上
         <button class="btn sec sm" onclick="saveConv()">基準を保存</button></div>`}
-    </div>
-    ${noTest ? `<p class="notice" style="margin-bottom:10px">${esc(sname)}は${term==='年間'?'':term+'の'}テストがないので、日々の記録の平均から仮の評価を出しています(平均 ${R.gradeA}以上=A・${R.gradeB}以上=B)。</p>` : ''}
+    </div>`}
+    ${noTest && !big ? `<p class="notice" style="margin-bottom:10px">${esc(sname)}は${term==='年間'?'':term+'の'}テストがないので、日々の記録の平均から仮の評価を出しています(平均 ${R.gradeA}以上=A・${R.gradeB}以上=B)。</p>` : ''}
     <div class="tblwrap"><table class="gridtbl evtbl">
     <tr>
       <th rowspan="2" class="stickL" style="left:0;width:36px">番号</th>
-      <th rowspan="2" class="stickL stickEdge" style="left:56px;min-width:110px">名前</th>
-      ${EC.cols.map(c=>`<th colspan="${nCol(c)}" class="sumhead" style="text-align:center;${bl}">${KAN_FULL[c.k]}</th>`).join('')}
+      <th rowspan="2" class="stickL stickEdge" style="left:56px;min-width:84px">名前</th>
+      ${EC.cols.map(c=>`<th colspan="2" class="sumhead" style="text-align:center;${bl}">${KAN_FULL[c.k]}</th>`).join('')}
     </tr>
-    <tr>${EC.cols.map(c=>(c.t?`<th class="sumhead" style="text-align:center;${bl}">テストの合計<br>得点率</th>`:'') +
-        `<th class="sumhead" style="text-align:center;${c.t?'':bl}">日々の記録<br>の平均</th><th class="sumhead" style="text-align:center">仮の<br>評価</th><th class="sumhead" style="text-align:center">最終評価</th>`).join('')}</tr>
+    <tr>${EC.cols.map(c=>`<th class="sumhead" style="text-align:center;${bl};font-weight:400;font-size:11.5px">${c.t?'テ:合計得点率<br>日:記録の平均':'日:記録の平均'}</th>`+
+        `<th class="sumhead" style="text-align:center;font-weight:400;font-size:11.5px">仮 │ 最終評価</th>`).join('')}</tr>
     ${shown.map(st=>`<tr>
       <td class="sub stickL" style="left:0;width:36px">${esc(st['出席番号'])}</td>
       <td class="stickL stickEdge" style="left:56px"><span class="jump" onclick="go('person','${q(st['児童ID'])}')">${esc(st['名前'])}</span></td>
       ${EC.cols.map(c=>cell(st, c)).join('')}
     </tr>`).join('')}
-    ${shown.length ? '' : `<tr><td class="stickL" style="left:0"></td><td class="stickL stickEdge sub" style="left:56px">要見直しの子はいません</td>${EC.cols.map(c=>`<td colspan="${nCol(c)}"></td>`).join('')}</tr>`}
+    ${shown.length ? '' : `<tr><td class="stickL" style="left:0"></td><td class="stickL stickEdge sub" style="left:56px">要見直しの子はいません</td>${EC.cols.map(c=>`<td colspan="2"></td>`).join('')}</tr>`}
     <tr class="avgline"><td class="stickL" style="left:0"></td><td class="stickL stickEdge" style="left:56px">クラス平均</td>${avgRow}</tr>
-    <tr class="cntrow"><td class="stickL" style="left:0"></td><td class="stickL stickEdge" style="left:56px">人数(仮 / 最終)</td>${cntRow}</tr>
+    <tr class="cntrow"><td class="stickL" style="left:0"></td><td class="stickL stickEdge" style="left:56px">人数</td>${cntRow}</tr>
   </table></div>
-  <p class="sub" style="margin-top:10px"><b>最終評価</b>は A・B・C を押すだけで保存されます(メモは不要)。押すとすぐに切りかわり、保存はうしろで行います(右上が「保存中…」→「保存済み」)。続けて次の子を押してかまいません。仮の評価と同じなら押さなくてかまいません。選んだものをもう一度押すと「仮の評価のまま」に戻ります。
-    ・ 仮の評価をタップすると内訳が見られ、メモも残せます。
+  ${big ? '' : `<p class="sub" style="margin-top:10px"><b>最終評価</b>は A・B・C を押すだけで保存されます(メモは不要)。押すとすぐに切りかわり、保存はうしろで行います(右上が「保存中…」→「保存済み」)。続けて次の子を押してかまいません。仮の評価と同じなら押さなくてかまいません。選んだものをもう一度押すと「仮の評価のまま」に戻ります。
+    ・ 仮の評価(点線の枠)をタップすると内訳が見られ、メモも残せます。 ・ <span class="src ts">テ</span> はテスト、<span class="src ms">日</span> は日々の記録(A=3・B=2・C=1、うしろは A・B・C の件数)。
     ${noTest ? '' : `・ テストの合計得点率は、その${term==='年間'?'1年間':'学期'}のテストを全部合わせた「合計点 ÷ 合計満点」(欠席・除外は入れない)。`}・ 日々の記録の平均は A=3・B=2・C=1 の重みつき平均。
-    ・ 「観点別評価」タブと同じ評価です。</p></div>`;
+    ・ 「観点別評価」タブと同じ評価です。</p>`}</div>`;
 }
 
 /* --- 観点別(点数 → ％ → 評価 の順) --- */
@@ -3868,7 +3921,9 @@ const GUIDE = [
         <br>・<b>日々の記録</b>:記録を1回ずつ、A・B・C と重みで。
         <br>・<b>評価</b>:観点ごとに <b>テストの合計得点率</b>(その学期・年間のテストを全部合わせた「合計点 ÷ 合計満点」。欠席・除外は入れない)、<b>日々の記録の平均</b>(A=3・B=2・C=1、内訳の件数つき)、<b>仮の評価</b>、<b>最終評価</b>(A・B・C ボタン)が並びます。最終評価はここで決めます。
         体育・図工・生活などテストのない教科(観点)は、テストの欄を出さず、日々の記録の平均から決めます。「要見直しの子だけ」で、境目の子にしぼれます。
-        上の <b>「得点率 → A・B・C」</b> で、何%以上を A・B にするかを変えられます(評価のルールと同じ値)。「最終評価をコピー」で校務支援システムなどに貼り付けられます。</li>
+        上の <b>「得点率 → A・B・C」</b> で、何%以上を A・B にするかを変えられます(評価のルールと同じ値)。「最終評価をコピー」で校務支援システムなどに貼り付けられます。
+        <br>評価タブは1つの観点を2マスにまとめてあるので、1人の3つの観点が横にスクロールせずに見られます(<span class="src ts">テ</span>=テストの合計得点率、<span class="src ms">日</span>=日々の記録の平均)。
+        <br><b>「表を大きく」</b>を押すと、上のメニューや説明をしまって、表を画面いっぱいに見せます(この端末で覚えておきます)。「元の表示に戻す」で戻ります。表は画面の下の端まで広がり、表の中だけがスクロールします。</li>
       <li><b>観点別評価</b>:児童ごと・観点ごとに <b>平均と件数</b>、その下に <b>仮の評価 → 最終評価</b>。「要見直し」の子のマスには色が付きます。「内訳」に切りかえると、日々の記録の平均・テストの平均・テストの得点率が見られます。</li>
       <li><b>要見直し</b>:境目にいる子や、テストと日々の記録のずれが大きい子と、手で決めた最終評価の一覧。</li>
       <li><b>未実施</b>:欠席・未入力の子を「テストから」「児童から」の両方向で確認。名前を押すと、その子の入力欄へ直接飛べます。</li>
