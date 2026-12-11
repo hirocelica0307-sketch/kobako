@@ -6,51 +6,25 @@
    ========================================================= */
 const ATELIER_CARDS = {
   jiko: [
-    { grade: 'low', file: 'muse-niji', name: 'にじいろ すべりだい' },
-    { grade: 'low', file: 'muse-densha', name: 'じこしょうかい でんしゃ' },
     { grade: 'low', file: 'muse-kanransha', name: 'かんらんしゃ' },
     { grade: 'low', file: 'muse-treehouse', name: 'ツリーハウス' },
   ],
   g1: [
-    { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
-    { grade: 'low', file: 'muse-kikyu', name: 'ききゅう' },
-    { grade: 'high', file: 'muse-manga', name: 'マンガ風 めあてカード' },
-    { grade: 'low', file: 'muse-himawari', name: 'ひまわり めあてカード' },
-    { grade: 'high', file: 'muse-takara', name: 'たからの ちず' },
     { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
   ],
   g2: [
-    { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
-    { grade: 'low', file: 'muse-kikyu', name: 'ききゅう' },
-    { grade: 'high', file: 'muse-manga', name: 'マンガ風 めあてカード' },
-    { grade: 'low', file: 'muse-himawari', name: 'ひまわり めあてカード' },
-    { grade: 'high', file: 'muse-takara', name: 'たからの ちず' },
     { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
   ],
   undo: [
-    { grade: 'low', file: 'muse-kakekko', name: 'かけっこ ゴール' },
-    { grade: 'low', file: 'muse-tamaire', name: 'たまいれ' },
   ],
   ongaku: [
-    { grade: 'low', file: 'muse-happyou', name: 'ステージの 主役' },
-    { grade: 'high', file: 'muse-ohanashi', name: 'おはなしの せかい' },
   ],
   nawa: [
-    { grade: 'low', file: 'muse-nawa', name: 'なわとび チャレンジ' },
-    { grade: 'low', file: 'muse-naganawa', name: 'ながなわ チャレンジ' },
   ],
   g3: [
-    { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
-    { grade: 'low', file: 'muse-kikyu', name: 'ききゅう' },
-    { grade: 'high', file: 'muse-manga', name: 'マンガ風 めあてカード' },
-    { grade: 'low', file: 'muse-himawari', name: 'ひまわり めあてカード' },
-    { grade: 'high', file: 'muse-takara', name: 'たからの ちず' },
     { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
   ],
   kakari: [
-    { grade: 'low', file: 'muse-kakari', name: '手で さし出す 係カード' },
-    { grade: 'low', file: 'muse-yuubin', name: 'ゆうびんやさん 係カード' },
-    { grade: 'high', file: 'muse-tosho', name: 'としょ係 係カード' },
   ],
 };
 
