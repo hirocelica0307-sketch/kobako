@@ -141,7 +141,7 @@ test('元の版のデータをそのまま読める(合言葉もそのまま)', 
   assert.equal(b.subjects.find(s => s['教科名'] === '家庭')['有効'], '0');
   // 古い「間違えた回数」は片づく
   assert.equal(world.props['auth_fail'], undefined);
-  assert.equal(world.props['hyokanote_setup_v4'], '1');
+  assert.equal(world.props['hyokanote_setup_v5'], '1');
   // 行番号は送らない
   assert.equal(JSON.stringify(b).indexOf('_row'), -1);
 });
@@ -150,7 +150,7 @@ test('移行は何度走っても同じ結果になる', () => {
   const { srv, world } = fromOld();
   const tk = ok(srv.call('login', { pin: '1234' })).token;
   const b1 = ok(srv.call('bundle', {}, tk));
-  delete world.props['hyokanote_setup_v4'];
+  delete world.props['hyokanote_setup_v5'];
   const b2 = ok(srv.call('bundle', {}, tk));
   assert.deepEqual(b2.exempt.map(r => r['キー']), b1.exempt.map(r => r['キー']));
   assert.equal(b2.shoken.length, b1.shoken.length);
@@ -202,7 +202,7 @@ test('切りかえ:移行は何度走っても、点を2回直したりしない
   const rows = sh.dump();
   const i = rows.findIndex(r => r[4] === 'ノート');
   sh.getRange(i + 1, 9).setValue(JSON.stringify([{ k: '主', max: 100 }]));
-  delete world.props['hyokanote_setup_v4'];
+  delete world.props['hyokanote_setup_v5'];
   const b2 = ok(srv.call('bundle', {}, tk));
   assert.deepEqual(b2.recs.map(r => r.join()).sort(), b1.recs.map(r => r.join()).sort());
   assert.equal(JSON.parse(oppByName(b2, 'ノート')['観点構成'])[0].max, 3);
@@ -216,11 +216,11 @@ test('切りかえ:バックアップが作れなければ、移行しないで�
   world.SpreadsheetApp.create = () => { throw new Error('ドライブがいっぱいです'); };
   const r = srv.call('authState');
   assert.equal(r.ok, false); assert.match(r.error, /バックアップを作れなかった/);
-  assert.equal(world.props['hyokanote_setup_v4'], undefined);
+  assert.equal(world.props['hyokanote_setup_v5'], undefined);
   assert.ok(world.active.getSheetByName('記録').dump().some(x => x[5] === '90'));   // 見取りの点はそのまま
   world.SpreadsheetApp.create = real;
   assert.equal(srv.call('authState').ok, true);
-  assert.equal(world.props['hyokanote_setup_v4'], '1');
+  assert.equal(world.props['hyokanote_setup_v5'], '1');
 });
 
 test('新しく始めたクラスでは、移行前のバックアップは作らない', () => {
@@ -477,7 +477,131 @@ test('元の版の20点満点の見取りも、教科の A閾値・B閾値の割
   assert.ok(JSON.parse(b.opps.find(o => o['機会ID'] === 'o20pt')['観点構成']).every(f => f.max === 3));
   // もう一度開いても、二重に直さない
   const srv2 = loadServer(world, CODE);
-  world.props['hyokanote_setup_v4'] = '';
+  world.props['hyokanote_setup_v5'] = '';
   const b2 = ok(srv2.call('bundle', {}, ok(srv2.call('login', { pin: '1234' })).token));
   assert.deepEqual(b2.recs.filter(r => r[0].startsWith('o20pt')), b.recs.filter(r => r[0].startsWith('o20pt')));
+});
+
+/* ---------------- 行動の記録 ---------------- */
+test('行動の記録:前の版(v4)から開くと、先にバックアップを取ってからシートを足す。これまでのデータはそのまま', () => {
+  const { C, world, srv, tk } = ready();
+  const b0 = C('bundle');
+  const o = C('saveOpp', { subjectId: b0.subjects[0]['教科ID'], unitId: '', name: 't', type: 'テスト', term: '1学期', kanten: JSON.stringify([{ k: '知', max: 10 }]) });
+  C('saveRecords', { records: [{ oppId: o.id, stuId: b0.students[0]['児童ID'], kan: '知', raw: '9', max: '10' }] });
+  // 前の版の状態にもどす(新しいシートがなく、v4 で設定ずみ)
+  ['行動メモ', '行動の記録'].forEach(n => world.active.deleteSheet(world.active.getSheetByName(n)));
+  delete world.props['hyokanote_setup_v5'];
+  world.props['hyokanote_setup_v4'] = '1';
+  const before = Object.values(world.books).filter(x => /_移行前$/.test(x.name)).length;
+  const b = ok(srv.call('bundle', {}, tk));
+  const pre = Object.values(world.books).filter(x => /_移行前$/.test(x.name));
+  assert.equal(pre.length, before + 1);
+  assert.equal(pre[pre.length - 1].getSheetByName('行動メモ'), null);   // 控えは足す前の形
+  assert.ok(world.active.getSheetByName('行動メモ'));
+  assert.ok(world.active.getSheetByName('行動の記録'));
+  assert.deepEqual(b.komemo, []); assert.deepEqual(b.komark, []);
+  assert.equal(b.students.length, 4);
+  assert.equal(b.recs.length, 1); assert.equal(b.recs[0][1], '9');
+  assert.equal(world.props['hyokanote_setup_v5'], '1');
+});
+
+test('行動の記録:メモを何人かまとめて保存・書き直し・消す', () => {
+  const { C } = ready();
+  const s = C('bundle').students.map(x => x['児童ID']);
+  const r = C('saveKoMemo', { stuIds: [s[0], s[2], 'うそのID'], item: 'k08', term: '2学期', date: '2026-12-11', text: '  友達を遊びに誘った\r\n2行目  ' });
+  assert.equal(r.ids.length, 2);
+  let b = C('bundle');
+  assert.equal(b.komemo.length, 2);
+  const m0 = b.komemo.find(x => x['児童ID'] === s[0]);
+  assert.equal(m0['本文'], '友達を遊びに誘った\n2行目');
+  assert.equal(m0['項目'], 'k08'); assert.equal(m0['学期'], '2学期'); assert.equal(m0['日付'], '2026-12-11');
+  // 書き直し(項目・学期も変えられる)
+  const r2 = C('saveKoMemo', { id: m0['メモID'], item: 'k02', term: '3学期', date: '2027-01-15', text: 'あいさつ' });
+  assert.ok(r2.at);
+  b = C('bundle');
+  const m1 = b.komemo.find(x => x['メモID'] === m0['メモID']);
+  assert.deepEqual([m1['項目'], m1['学期'], m1['日付'], m1['本文']], ['k02', '3学期', '2027-01-15', 'あいさつ']);
+  assert.equal(b.komemo.length, 2);
+  C('deleteKoMemo', { id: m0['メモID'] });
+  assert.equal(C('bundle').komemo.length, 1);
+});
+
+test('行動の記録:おかしなメモははねる', () => {
+  const { srv, tk, C } = ready();
+  const s = C('bundle').students.map(x => x['児童ID']);
+  const bad = (p, re) => { const r = srv.call('saveKoMemo', p, tk); assert.equal(r.ok, false, JSON.stringify(p)); assert.match(r.error, re); };
+  const base = { stuIds: [s[0]], item: 'k01', term: '1学期', date: '2026-05-01', text: 'ok' };
+  bad(Object.assign({}, base, { item: 'k13' }), /項目/);
+  bad(Object.assign({}, base, { term: '4学期' }), /学期/);
+  bad(Object.assign({}, base, { term: '年間' }), /学期を選んで/);
+  bad(Object.assign({}, base, { date: '5/1' }), /日付/);
+  bad(Object.assign({}, base, { text: '   ' }), /メモを書いて/);
+  bad(Object.assign({}, base, { text: 'あ'.repeat(401) }), /400字/);
+  bad(Object.assign({}, base, { stuIds: ['うそ'] }), /児童を選んで/);
+  bad({ id: 'm_none', item: 'k01', term: '1学期', date: '2026-05-01', text: 'x' }, /見つかりません/);
+  assert.equal(C('bundle').komemo.length, 0);
+  // 通行証がないと書けない
+  assert.equal(srv.call('saveKoMemo', base).auth, true);
+  assert.equal(srv.call('saveKoMarks', { marks: [] }).auth, true);
+});
+
+test('行動の記録:○をつける・外す。同じマスは最後のものだけ。消した子の分は書かない', () => {
+  const { C, srv, tk } = ready();
+  const s = C('bundle').students.map(x => x['児童ID']);
+  const M = (i, item, term, val) => ({ stuId: s[i], item, term, val });
+  let r = C('saveKoMarks', { marks: [M(0, 'k01', '1学期', '○'), M(1, 'k01', '1学期', '○'), M(0, 'k12', '年間', '○'),
+                                      M(2, 'k05', '2学期', '○'), M(2, 'k05', '2学期', ''), { stuId: 'うそ', item: 'k01', term: '1学期', val: '○' }] });
+  assert.deepEqual(r, { added: 3, removed: 0 });
+  let b = C('bundle');
+  assert.deepEqual(b.komark.map(x => x['キー']).sort(), [s[0] + '|k01|1学期', s[0] + '|k12|年間', s[1] + '|k01|1学期'].sort());
+  assert.ok(b.komark.every(x => x['値'] === '○'));
+  // 2回つけても1行のまま。外すと消える
+  r = C('saveKoMarks', { marks: [M(0, 'k01', '1学期', '○'), M(1, 'k01', '1学期', '')] });
+  assert.deepEqual(r, { added: 0, removed: 1 });
+  assert.equal(C('bundle').komark.length, 2);
+  const bad = srv.call('saveKoMarks', { marks: [M(0, 'k01', '1学期', '◎')] }, tk);
+  assert.equal(bad.ok, false);
+  assert.equal(srv.call('saveKoMarks', { marks: [M(0, 'x', '1学期', '○')] }, tk).ok, false);
+});
+
+test('行動の記録:児童を消すとその子のメモと○も消える。記録だけ消す・すべて消すでも消える', () => {
+  const { C } = ready();
+  const s = C('bundle').students.map(x => x['児童ID']);
+  C('saveKoMemo', { stuIds: [s[0], s[1]], item: 'k03', term: '1学期', date: '2026-06-01', text: '整とん' });
+  C('saveKoMarks', { marks: [{ stuId: s[0], item: 'k03', term: '1学期', val: '○' }, { stuId: s[1], item: 'k03', term: '1学期', val: '○' }] });
+  C('deleteStudent', { id: s[0] });
+  let b = C('bundle');
+  assert.deepEqual(b.komemo.map(x => x['児童ID']), [s[1]]);
+  assert.deepEqual(b.komark.map(x => x['児童ID']), [s[1]]);
+  C('clearRecords');
+  b = C('bundle');
+  assert.equal(b.komemo.length, 0); assert.equal(b.komark.length, 0);
+  assert.equal(b.students.length, 3);
+  C('saveKoMemo', { stuIds: [s[1]], item: 'k03', term: '1学期', date: '2026-06-01', text: 'x' });
+  C('resetAll');
+  C('setupClass', { name: '新', nendo: '' });
+  b = C('bundle');
+  assert.equal(b.komemo.length, 0);
+});
+
+test('行動の記録:バックアップに入り、読み込むと元に戻る。Excel出力もできる', () => {
+  const { C, world } = ready();
+  const s = C('bundle').students.map(x => x['児童ID']);
+  C('saveKoMemo', { stuIds: [s[0]], item: 'k07', term: '1学期', date: '2026-07-01', text: '=1+1 工夫した' });
+  C('saveKoMarks', { marks: [{ stuId: s[0], item: 'k07', term: '1学期', val: '○' }] });
+  const bk = C('createBackup');
+  C('saveKoMarks', { marks: [{ stuId: s[0], item: 'k07', term: '1学期', val: '' }] });
+  C('saveKoMemo', { stuIds: [s[1]], item: 'k01', term: '1学期', date: '2026-07-02', text: 'あと' });
+  C('restoreBackup', { url: bk.url });
+  const b = C('bundle');
+  assert.equal(b.komemo.length, 1); assert.equal(b.komemo[0]['本文'], '=1+1 工夫した');
+  assert.equal(b.komark.length, 1);
+  const out = C('exportKoudou', { title: '行動の記録', note: 'n', blocks: [
+    { heading: '○の一覧', header: ['番号', '名前', '1. 安全'], rows: [['1', '児童1', '○']] },
+    { heading: 'メモ', header: ['番号', '名前', '項目', '学期', '日付', 'メモ'], rows: [['1', '児童1', '7. 工夫', '1学期', '2026-07-01', '=1+1 工夫した']] }] });
+  assert.match(out.url, /format=xlsx/);
+  const sh = world.active.getSheets().find(x => /^出力_行動の記録/.test(x.name));
+  const row = sh.dump().find(r => r[5] === '=1+1 工夫した');
+  assert.ok(row, 'メモは数式にならず文字のまま');
+  assert.equal(row[0], 1);
 });

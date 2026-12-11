@@ -477,6 +477,174 @@ for (const seed of SEEDS) {
 }
 
 /* ------------------------------------------------------------------ */
+function koRows(world, name) {
+  return world.active.getSheetByName(name).dump().slice(1).filter(r => r[0] !== '');
+}
+test('行動の記録:一覧で○をつけ外し、メモを何人かまとめて書き、書き直し・消し、項目の説明とExcel出力が使える', async () => {
+  const world = createWorld();
+  loadFixture(world, OLD);
+  const { page, errors, ctx } = await openApp(world, { viewport: { width: 1024, height: 768 } });
+  await page.getByText('合言葉を入力してください').waitFor();
+  await typePin(page, '1234');
+  await idle(page);
+  await page.locator('.navbtn', { hasText: '行動の記録' }).click();
+  await page.locator('table.kotbl').waitFor();
+  // 12項目が、様式の順(安全〜約束・きまり)で並ぶ
+  const heads = await page.locator('table.kotbl th.kohd').allTextContents();
+  assert.equal(heads.length, 13);
+  assert.equal(heads[0], '1安全'); assert.equal(heads[11], '12約束・きまり'); assert.equal(heads[12], '○の数');
+  await btn(page, '1学期').click();
+  await noHScroll(page);
+  await shot(page, '80-ko-list', true);
+  // ○をつける → 保存される。もう一度押すと外れる
+  const sts = await page.evaluate(() => allStudents().map(s => s['児童ID']));
+  const cell = (r, c) => page.locator('table.kotbl tr').nth(r + 1).locator('td.kocell').nth(c);
+  await cell(0, 0).locator('.kobtn').click();
+  await cell(1, 0).locator('.kobtn').click();
+  await cell(0, 11).locator('.kobtn').click();
+  assert.equal(await cell(0, 0).locator('.kobtn').textContent(), '○');
+  await saved(page);
+  assert.deepEqual(koRows(world, '行動の記録').map(r => r[0]).sort(), [sts[0] + '|k01|1学期', sts[1] + '|k01|1学期', sts[0] + '|k12|1学期'].sort());
+  assert.equal(await page.locator('table.kotbl tr.cntrow td.kosum').first().textContent(), '2');
+  assert.equal(await page.locator('table.kotbl tr').nth(1).locator('td.kosum').textContent(), '2');
+  await cell(1, 0).locator('.kobtn').click();
+  await saved(page);
+  assert.equal(koRows(world, '行動の記録').length, 2);
+  // 読み込み直しても残る。ほかの学期には出ない
+  await page.evaluate(() => reloadBundle().then(render));
+  assert.equal(await cell(0, 0).locator('.kobtn').textContent(), '○');
+  await btn(page, '2学期').click();
+  assert.equal(await cell(0, 0).locator('.kobtn').textContent(), '');
+  await btn(page, '年間').click();
+  assert.equal(await cell(0, 0).locator('.koterms').textContent(), '1');   // 年間では、○をつけた学期が小さく出る
+  await btn(page, '1学期').click();
+  // 項目名を押すと、趣旨と具体的な姿の例
+  await page.locator('table.kotbl th.kohd').nth(0).click();
+  await page.locator('#modalwrap').getByText('安全に気を付け，時間を守り，物を大切にし', { exact: false }).waitFor();
+  assert.ok(await page.locator('#modalwrap .koul li').count() >= 5);
+  await shot(page, '81-ko-item', true);
+  await btn(page, '閉じる').click();
+
+  // メモを書く:日付から学期が決まる。項目・子どもを選んでも、書きかけのメモは消えない
+  await page.locator('.seg button', { hasText: 'メモを書く' }).click();
+  await page.fill('#kwDate', '2026-10-05');
+  await page.locator('#kwDate').dispatchEvent('change');
+  assert.equal(await page.inputValue('#kwTerm'), '2学期');
+  await page.fill('#kwText', '<b>休み時間</b>に "友達" を誘った');
+  await page.locator('.kochips .chip', { hasText: '8. 仲よく' }).click();
+  assert.equal(await page.inputValue('#kwText'), '<b>休み時間</b>に "友達" を誘った');
+  await page.locator('.kochips.stu .chip').nth(0).click();
+  await page.locator('.kochips.stu .chip').nth(2).click();
+  await page.locator('.kochips.stu .chip').nth(3).click();
+  await page.locator('.kochips.stu .chip').nth(3).click();   // 押し直すと外れる
+  await btn(page, '2人に保存').waitFor();
+  await page.locator('.koexbtn').first().click();             // 例を押すとメモに足される
+  const txt = await page.inputValue('#kwText');
+  assert.ok(txt.startsWith('<b>休み時間</b>に "友達" を誘った。困っている友達に'), txt);
+  await shot(page, '82-ko-write', true);
+  await btn(page, '2人に保存').click();
+  await idle(page);
+  await page.getByText('2人にメモを保存しました').waitFor();
+  let memos = koRows(world, '行動メモ');
+  assert.equal(memos.length, 2);
+  assert.deepEqual(memos.map(r => r[2]).sort(), [sts[0], sts[2]].sort());
+  assert.ok(memos.every(r => r[3] === 'k08' && r[4] === '2学期' && r[5] === '2026-10-05' && r[6] === txt));
+  assert.equal(await page.inputValue('#kwText'), '');
+  assert.equal(await page.inputValue('#kwDate'), '2026-10-05');          // 日付はそのまま(続けて書ける)
+  assert.equal(await page.locator('.kochips.stu .chip.on').count(), 0);
+  // 最近のメモ:文字はそのまま出る(タグとして解釈されない)
+  assert.equal(await page.locator('.komemo .kotext b').count(), 0);
+  await page.locator('.komemo .kotext', { hasText: '<b>休み時間</b>' }).first().waitFor();
+  // 子を選ばない・空のメモは保存しない
+  await btn(page, '保存').click();
+  await page.getByText('見つけた子を選んでください').waitFor();
+
+  // 一覧(2学期):メモの数 → その子のページ(項目の説明が開いている)
+  await page.locator('.seg button', { hasText: '一覧と○' }).click();
+  await btn(page, '2学期').click();
+  await cell(0, 7).locator('.kocnt', { hasText: 'メモ1' }).click();
+  await page.locator('.kostu').waitFor();
+  await page.locator('.kocard').nth(7).locator('.koshushi', { hasText: '身近にいる人々に温かい心で接し' }).waitFor();
+  await shot(page, '83-ko-stu');
+  // 児童ごと:年間の○もつけられる
+  await page.locator('.kocard').nth(7).locator('.kobtn', { hasText: '年' }).click();
+  await saved(page);
+  assert.ok(koRows(world, '行動の記録').some(r => r[0] === sts[0] + '|k08|年間'));
+  // メモを書き直す・消す
+  await page.locator('.kocard').nth(7).getByRole('button', { name: '直す' }).click();
+  await page.fill('#kmText', 'けんかのあと自分から謝った');
+  await btn(page, '書き直す').click();
+  await idle(page);
+  memos = koRows(world, '行動メモ');
+  assert.equal(memos.find(r => r[2] === sts[0])[6], 'けんかのあと自分から謝った');
+  await page.locator('.kocard').nth(7).getByText('けんかのあと自分から謝った').waitFor();
+  await page.locator('.kocard').nth(7).getByRole('button', { name: '直す' }).click();
+  await btn(page, 'このメモを消す').click();
+  await btn(page, '消す').click();
+  await idle(page);
+  assert.equal(koRows(world, '行動メモ').length, 1);
+  // 小窓から新しく書く(学期はいま見ている学期)
+  await page.locator('.kocard').nth(1).getByRole('button', { name: '＋ メモを書く' }).click();
+  await page.fill('#kmText', '自分から先にあいさつした');
+  await btn(page, '保存').click();
+  await idle(page);
+  memos = koRows(world, '行動メモ');
+  assert.equal(memos.length, 2);
+  assert.deepEqual(memos.find(r => r[6] === '自分から先にあいさつした').slice(2, 5), [sts[0], 'k02', '2学期']);
+  // 次の子へ
+  await btn(page, '次の子 ›').click();
+  assert.equal(await page.evaluate(() => KV.stu), sts[1]);
+  await btn(page, '‹ 前の子').click();
+  assert.equal(await page.evaluate(() => KV.stu), sts[0]);
+
+  // 項目の説明:12項目すべて
+  await page.locator('.seg button', { hasText: '項目の説明' }).click();
+  assert.equal(await page.locator('.kogrid .koitem').count(), 12);
+  await page.getByText('約束やきまりを守って生活し，みんなが使うものを大切にする。').waitFor();
+  await page.getByText('十分満足できる状況にあると判断されるとき', { exact: false }).waitFor();
+  await shot(page, '84-ko-items');
+
+  // Excel出力
+  await page.locator('.seg button', { hasText: '一覧と○' }).click();
+  await btn(page, '1学期').click();
+  await btn(page, 'Excel出力').click();
+  await idle(page);
+  await page.getByText('Excelファイルの準備ができました').waitFor();
+  await btn(page, '閉じる').click();
+  const out = world.active.sheets.find(s => s.name.indexOf('出力_行動の記録') === 0).dump();
+  const flat = out.map(r => r.join('|')).join('\n');
+  assert.match(flat, /行動の記録\(1学期\)/);
+  assert.match(flat, /1\. 安全\|2\. あいさつ/);
+  const first = await page.evaluate(() => allStudents()[0]['名前']);
+  const row = out.find(r => r[1] === first);
+  assert.equal(row[2], '○'); assert.equal(row[13], '○'); assert.equal(row[14], 2);
+
+  // 開き直しても○とメモは残っている
+  await page.reload();
+  await idle(page);
+  await page.locator('.navbtn', { hasText: '行動の記録' }).click();
+  await btn(page, '1学期').click();
+  assert.equal(await cell(0, 0).locator('.kobtn').textContent(), '○');
+  await btn(page, '2学期').click();
+  assert.equal(await cell(0, 1).locator('.kocnt').textContent(), 'メモ1');
+  assert.deepEqual(errors, []);
+
+  // スマホの幅:どのタブも横にはみ出さない
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => go('koudou'));
+  for (const tab of ['list', 'write', 'items', 'stu']) {
+    await page.evaluate(t => { KV.stu = allStudents()[0]['児童ID']; koTab(t); }, tab);
+    await noHScroll(page);
+    await shot(page, '85-ko-sp-' + tab, tab === 'list');
+  }
+  await page.evaluate(() => openKoMemo(allStudents()[0]['児童ID'], 'k05'));
+  await noHScroll(page);
+  await shot(page, '86-ko-sp-modal', true);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+/* ------------------------------------------------------------------ */
 test('GAS の外(GitHub など)で開くと、使いかたの案内が出る', async () => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
