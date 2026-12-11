@@ -17,6 +17,7 @@ const ATELIER_CARDS = {
     { grade: 'high', file: 'muse-manga', name: 'マンガ風 めあてカード' },
     { grade: 'low', file: 'muse-himawari', name: 'ひまわり めあてカード' },
     { grade: 'high', file: 'muse-takara', name: 'たからの ちず' },
+    { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
   ],
   g2: [
     { grade: 'low', file: 'muse-kaidan', name: 'かいだんを のぼる 子' },
@@ -24,6 +25,7 @@ const ATELIER_CARDS = {
     { grade: 'high', file: 'muse-manga', name: 'マンガ風 めあてカード' },
     { grade: 'low', file: 'muse-himawari', name: 'ひまわり めあてカード' },
     { grade: 'high', file: 'muse-takara', name: 'たからの ちず' },
+    { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
   ],
   undo: [
     { grade: 'low', file: 'muse-kakekko', name: 'かけっこ ゴール' },
@@ -43,6 +45,7 @@ const ATELIER_CARDS = {
     { grade: 'high', file: 'muse-manga', name: 'マンガ風 めあてカード' },
     { grade: 'low', file: 'muse-himawari', name: 'ひまわり めあてカード' },
     { grade: 'high', file: 'muse-takara', name: 'たからの ちず' },
+    { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
   ],
   kakari: [
     { grade: 'low', file: 'muse-kakari', name: '手で さし出す 係カード' },
