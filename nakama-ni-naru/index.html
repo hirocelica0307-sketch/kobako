@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>なかまに なる ことば</title>
+<meta name="claude:search" content="小学2年生の国語「なかまに なる ことば」を学ぶクロームブック向けアプリ。きせつ・方角・家ぞく・時・教科に加え、くだもの・やさい・鳥・虫・曜日・体など27のなかまを図とカードで見られます。なかまはずれ・なかまさがし・なかま分けなど7しゅるいの練習問題を10問ずつ解き、まちがえた問題だけやり直せます。音の出ない、ふりがな付きの学習ドリル。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning for a 2nd grader on a school Chromebook: bright, big touch targets, silent, no page scroll
+   IDEA the textbook's word-family page as a card box: pick a family on the left, see it drawn large on the right
+   PICTURE each family as its own diagram or big word tiles; in the drill the question card is the picture
+   COLOUR white ground, sunny yellow top bar, one colour per family, red 花丸 for correct
+   TYPE Klee One (教科書体 like) for words, Zen Maru Gothic for UI
+   LAYOUT 1366x650 window: 64px bar, then side list + large panel; under 900px the list becomes a top row */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16171d);--ink:light-dark(#1d1b16,#f3f1ea);--sub:light-dark(#5d5a52,#b9b6ad);--card:light-dark(#fff,#20222a);--line:light-dark(#e3dfd4,#373a46);--soft:light-dark(#f8f5ec,#1d1f26);--sun:#ffd23f;--red:#e0322b;--ok:#139a58;--blue:#1f6fd1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:18px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.k{font-family:"Klee One","UD Digi Kyokasho N-R","Yu Kyokasho",serif;font-weight:600}
+rt{font-family:"Zen Maru Gothic",sans-serif;font-size:.42em;font-weight:500}
+body.nofuri .f rt{visibility:hidden}
+header{background:var(--sun);color:#1d1b16;padding:8px 20px;display:flex;align-items:center;gap:16px;justify-content:space-between;min-height:64px}
+h1{margin:0;font-size:28px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.tabs,#furi{flex:none}
+h1 small{font:500 14px "Zen Maru Gothic",sans-serif;margin-left:10px}
+.tabs{display:flex;gap:4px;background:rgba(255,255,255,.5);padding:4px;border-radius:16px}
+.tab{border:0;background:transparent;padding:8px 22px;border-radius:12px;font-weight:700;font-size:19px;min-height:48px;color:#1d1b16;white-space:nowrap}
+.tab[aria-selected=true]{background:#1d1b16;color:var(--sun)}
+.tg{border:2px solid #1d1b16;background:transparent;border-radius:99px;padding:4px 14px;font-size:15px;font-weight:700;min-height:44px;color:#1d1b16;white-space:nowrap}
+.tg[aria-pressed=true]{background:#1d1b16;color:var(--sun)}
+.view{min-height:0;height:100%;overflow:auto}
+.split{display:grid;grid-template-columns:290px minmax(0,1fr);height:100%}
+aside{border-right:2px solid var(--line);background:var(--soft);overflow:auto;padding:14px 14px 20px}
+aside h2{font-size:15px;margin:6px 4px 8px;color:var(--sub)}
+aside h2+.gl{margin-bottom:14px}
+.gl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gb{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:6px 8px;min-height:56px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;text-align:left}
+.gb .dot{grid-row:span 2}
+.gb .nm{font-size:19px;line-height:1.35}
+.gb .sc{font-size:12px;color:#b88a00;letter-spacing:1px;line-height:1}
+.gb[aria-current=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card));box-shadow:inset 0 0 0 1px var(--c)}
+.tb .gb{grid-column:span 2;min-height:52px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.panel{padding:18px 28px 24px;display:flex;flex-direction:column;min-height:100%}
+.ph{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.ph h2{margin:0;font-size:40px;line-height:1.3;display:flex;align-items:center;gap:12px}
+.ph h2 .dot{width:20px;height:20px}
+.badge{font-size:14px;font-weight:700;border-radius:99px;padding:2px 12px;background:var(--sun);color:#1d1b16}
+.ph .sp{flex:1}
+.desc{margin:4px 0 0;color:var(--sub);font-size:19px}
+.btn{border:0;background:#1d1b16;color:var(--sun);border-radius:14px;padding:8px 22px;font-weight:700;font-size:19px;min-height:52px;white-space:nowrap}
+:root[data-theme=dark] .btn{background:var(--sun);color:#1d1b16}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{background:var(--sun);color:#1d1b16}}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.btn:disabled{opacity:.35;cursor:default}
+.stage{flex:1;display:flex;align-items:center;justify-content:center;padding-top:10px}
+.w{display:inline-flex;align-items:center;justify-content:center;background:var(--c);color:#fff;border-radius:16px;padding:4px 16px;font-size:36px;line-height:1.5;min-height:60px;min-width:70px;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 60%,#000);white-space:nowrap}
+.w rt{color:#fff}
+.w.ghost{background:var(--card);color:var(--ink);border:2px dashed var(--line);box-shadow:none}
+.w.ghost rt{color:var(--sub)}
+.ring{position:relative;width:min(100%,400px,calc(100vh - 260px));min-width:260px;aspect-ratio:1}
+.ring svg{position:absolute;inset:0;width:100%;height:100%}
+.ring .w{position:absolute;transform:translate(-50%,-50%)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.fam{display:grid;gap:8px;justify-items:center}
+.lab{font-size:16px;color:var(--sub);white-space:nowrap}
+.vline{width:3px;height:20px;background:var(--line)}
+.sib{display:flex;gap:10px;align-items:center;justify-content:center;border-top:3px solid var(--line);padding-top:14px}
+.age{display:flex;justify-content:space-between;width:100%;font-size:16px;color:var(--sub)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;width:100%;align-self:flex-start}
+.tiles .w{min-height:96px;font-size:clamp(26px,2.8vw,38px);padding:6px 10px}
+.timewrap{width:100%;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:center}
+.timewrap .ring{width:min(100%,320px,calc(100vh - 300px))}
+.days{display:flex;flex-direction:column;gap:2px;align-items:center}
+.days .w{font-size:28px;min-width:200px;min-height:52px}
+.arr{color:var(--sub);font-size:20px;line-height:1}
+/* kanji */
+.kv{padding:18px 28px 24px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px;align-items:start}
+.kv h2{font-size:24px;margin:0 0 4px}
+.kv p{margin:0 0 12px;color:var(--sub);font-size:16px}
+.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kc{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr;gap:0 12px;align-items:center;min-height:86px}
+.kc .big{font-size:50px;line-height:1;grid-row:span 2}
+.kc .kun{font-size:18px;font-weight:700;white-space:nowrap}
+.kc .on{font-size:15px;color:var(--sub);white-space:nowrap}
+.spl{display:grid;gap:8px}
+.spl div{border:2px solid var(--line);background:var(--soft);border-radius:16px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px}
+.spl .k{font-size:32px;white-space:nowrap}
+.spl span:last-child{white-space:nowrap;font-weight:700}
+/* quiz */
+.qs{display:grid;grid-template-columns:230px minmax(0,1fr);height:100%}
+.ql{display:grid;gap:6px;align-content:start}
+.ql .tg{border-color:var(--line);color:var(--ink);background:var(--card);border-radius:12px;text-align:left;padding:6px 14px;min-height:46px;font-size:16px}
+.ql .tg[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.focus{margin-top:12px;border-radius:14px;padding:8px 12px;background:color-mix(in srgb,var(--c) 14%,var(--card));border:2px solid var(--c);font-size:15px}
+.focus b{font-size:20px;display:block}
+.focus button{margin-top:4px;border:0;background:transparent;text-decoration:underline;font-size:15px;padding:4px 0;min-height:36px;text-align:left}
+.rec{color:var(--sub);font-size:14px;margin-top:14px;line-height:1.7}
+.qwrap{padding:14px 24px;display:flex;justify-content:center;min-height:100%}
+.qcard{width:100%;max-width:1000px;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:14px 26px 16px;position:relative;display:flex;flex-direction:column}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;color:var(--sub);font-size:16px;flex-wrap:wrap}
+.pips{display:flex;gap:5px}
+.pips i{width:16px;height:16px;border-radius:50%;background:var(--soft);border:2px solid var(--line)}
+.pips i.o{background:var(--ok);border-color:var(--ok)}
+.pips i.x{background:var(--red);border-color:var(--red)}
+.pips i.now{border-color:var(--ink)}
+.qsub{align-self:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:2px 12px;font-size:16px;margin:10px 0 2px}
+.qp{font-size:clamp(24px,2.6vw,32px);line-height:1.8;margin:4px 0 10px;word-break:keep-all;overflow-wrap:anywhere}
+.blank{display:inline-block;min-width:2.4em;border-bottom:4px solid var(--red);text-align:center;color:var(--red)}
+.qwords{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;background:var(--soft);border-radius:18px;padding:10px;margin-bottom:12px}
+.chip{font-size:34px;border:2px solid var(--line);border-radius:14px;padding:0 16px;background:var(--card)}
+.ch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ch.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ch button{border:3px solid var(--line);background:var(--card);border-radius:18px;font-size:clamp(24px,2.7vw,34px);min-height:clamp(64px,12.5vh,94px);padding:4px 34px;line-height:1.45;display:flex;align-items:center;justify-content:center;position:relative;word-break:keep-all}
+.ch button .ab{position:absolute;left:10px;top:8px;width:26px;height:26px;border-radius:8px;background:var(--soft);font:700 15px/26px "Zen Maru Gothic",sans-serif;color:var(--sub)}
+.ch button:hover:not(:disabled){border-color:var(--ink)}
+.ch button.sel{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--card))}
+.good{border-color:var(--ok)!important;background:color-mix(in srgb,var(--ok) 16%,var(--card))!important}
+.bad{border-color:var(--red)!important;background:color-mix(in srgb,var(--red) 12%,var(--card))!important}
+.ch button:disabled,.sw:disabled{cursor:default;color:var(--ink)}
+.pool{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:74px;background:var(--soft);border:2px dashed var(--line);border-radius:18px;padding:8px}
+.sc2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+.bin{border:3px solid var(--c);border-radius:18px;min-height:clamp(120px,24vh,170px);padding:6px 10px 10px;background:color-mix(in srgb,var(--c) 7%,var(--card));cursor:pointer}
+.bin h4{margin:0 0 6px;font-size:24px;color:var(--c);text-align:center;pointer-events:none}
+.bin .in{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.bin.hot{background:color-mix(in srgb,var(--c) 20%,var(--card))}
+.sw{border:3px solid var(--line);background:var(--card);border-radius:14px;font-size:30px;padding:0 14px;min-height:56px}
+.sw.pk{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 30%,transparent);transform:translateY(-3px)}
+.bot{margin-top:auto;padding-top:12px;display:flex;align-items:center;gap:16px;min-height:70px}
+.msg{flex:1;font-size:18px;line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+.msg b{font-size:30px;margin-right:10px}
+.msg.ok b{color:var(--red)}
+.hint{flex:1;color:var(--sub);font-size:15px}
+.end{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;flex:1;min-height:0}
+.score{text-align:center;align-self:center}
+.score .num{font-size:76px;line-height:1;font-weight:700;margin:8px 0}
+.stars{font-size:50px;letter-spacing:6px;color:var(--sun);-webkit-text-stroke:1.5px #b38600}
+.stars .off{color:transparent}
+.score p{font-size:20px;margin:0 0 14px;word-break:keep-all}
+.score .btn{width:100%;margin-top:8px}
+.miss{margin:0;padding:0;list-style:none;display:grid;gap:8px;overflow:auto;align-content:start;max-height:calc(100vh - 150px)}
+.miss li{background:var(--soft);border-radius:14px;padding:8px 14px;font-size:17px}
+.miss .k{font-size:22px}
+.miss .o{display:block;color:var(--sub);font-size:15px}
+.allok{align-self:center;font-size:24px;text-align:center}
+@media(max-width:900px){
+ h1 small{display:none}
+ h1{font-size:20px}
+ header{padding:8px 12px;gap:10px}
+ .split,.qs{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+ aside{border-right:0;border-bottom:2px solid var(--line);padding:8px 12px;display:flex;gap:8px;overflow-x:auto}
+ aside h2{display:none}
+ .gl,.ql{display:flex;gap:8px;margin:0!important;flex:none}
+ .gb,.ql .tg{flex:none}
+ .tb .gb{grid-column:auto}
+ .rec,.focus{display:none}
+ .kv{grid-template-columns:1fr}
+ .end{grid-template-columns:1fr}
+ .miss{max-height:none}
+}
+@media(max-width:760px){h1{display:none}}
+@media(max-width:640px){header{flex-wrap:wrap}.tab{padding:6px 14px;font-size:17px}.ch.c3{grid-template-columns:repeat(2,minmax(0,1fr))}.panel,.qwrap,.kv{padding:12px}.qcard{padding:12px 14px}}
+</style>
+</head>
+<body>
+<header>
+ <h1 class="k">なかまに なる ことば<small>二年 こくご 下 40〜41ページ</small></h1>
+ <div class="tabs" role="tablist">
+  <button class="tab" role="tab" id="t-learn" data-v="learn">まなぶ</button>
+  <button class="tab" role="tab" id="t-kanji" data-v="kanji">かん字</button>
+  <button class="tab" role="tab" id="t-quiz" data-v="quiz">れんしゅう</button>
+ </div>
+ <button class="tg" id="furi" aria-pressed="true">ふりがな</button>
+</header>
+<section class="view" id="learn" hidden>
+ <div class="split">
+  <aside><h2>教科書の なかま</h2><div class="gl tb" id="gl1"></div><h2>もっと あつめた なかま</h2><div class="gl" id="gl2"></div></aside>
+  <div class="panel f" id="panel"></div>
+ </div>
+</section>
+<section class="view" id="kanji" hidden>
+ <div class="kv">
+  <div><h2>あたらしい かん字</h2><p>ひらがな＝くん読み、カタカナ＝音読み です。</p><div class="kg" id="kg"></div></div>
+  <div><h2>とくべつな 読み方</h2><p>いつもと ちがう 読み方を する ことばです。</p><div class="spl" id="spl"></div></div>
+ </div>
+</section>
+<section class="view" id="quiz" hidden>
+ <div class="qs">
+  <aside><h2>もんだいの しゅるい</h2><div class="ql" id="types"></div><div id="focus"></div><div class="rec" id="rec"></div></aside>
+  <div class="qwrap"><div class="qcard f" id="qc"></div></div>
+ </div>
+</section>
+<script>
+{
+// ==LOGIC==
+const G=[
+{id:'kisetsu',tb:1,n:'きせつ',c:'#e0457a',w:['春[はる]','夏[なつ]','秋[あき]','冬[ふゆ]'],p:'春 → 夏 → 秋 → 冬の じゅんに めぐります。'},
+{id:'hougaku',tb:1,n:'方角[ほうがく]',c:'#1f6fd1',w:['北[きた]','東[ひがし]','西[にし]','南[みなみ]'],p:'北の はんたいは 南、東の はんたいは 西です。'},
+{id:'kazoku',tb:1,n:'家[か]ぞく',c:'#e67a0c',w:['父[ちち]','母[はは]','兄[あに]','姉[あね]','弟[おとうと]','妹[いもうと]'],p:'父と 母は「親」。自分より 年上か 年下かで よび方が かわります。'},
+{id:'toki',tb:1,n:'時[とき]',c:'#5a49c6',w:['朝[あさ]','昼[ひる]','夜[よる]','おととい','きのう','今日[きょう]','あした','あさって'],p:'一日の 時間と、日の ならび方を あらわす ことば。'},
+{id:'kyouka',tb:1,n:'教科[きょうか]',c:'#14905a',w:['国語[こくご]','算数[さんすう]','生活[せいかつ]','音楽[おんがく]','図工[ずこう]','体[たい]いく'],p:'学校で べんきょうする 教科の 名前。'},
+{id:'iro',n:'色[いろ]',c:'#d1352a',w:['赤[あか]','青[あお]','白[しろ]','黒[くろ]','黄色[きいろ]','茶色[ちゃいろ]','みどり'],p:'ものの 色を あらわす ことば。'},
+{id:'tenki',n:'天気[てんき]',c:'#1f8fb8',w:['晴[は]れ','雨[あめ]','くもり','雪[ゆき]','風[かぜ]','かみなり'],p:'空の ようすを あらわす ことば。'},
+{id:'shizen',n:'しぜん',c:'#2a8468',w:['山[やま]','川[かわ]','海[うみ]','空[そら]','森[もり]','林[はやし]'],p:'山や 海など、人が 作ったのでは ない もの。'},
+{id:'youbi',n:'曜日[ようび]',c:'#c2410c',w:['月曜日[げつようび]','火曜日[かようび]','水曜日[すいようび]','木曜日[もくようび]','金曜日[きんようび]','土曜日[どようび]','日曜日[にちようび]'],p:'一週間[いっしゅうかん]は 七日。月曜日から 日曜日まで あります。'},
+{id:'karada',n:'体[からだ]',c:'#d0587e',w:['目[め]','耳[みみ]','口[くち]','手[て]','足[あし]','頭[あたま]','顔[かお]'],p:'体の ぶぶんの 名前。'},
+{id:'kazu',n:'数[かず]',c:'#4a6fa5',w:['一[いち]','二[に]','三[さん]','四[よん]','五[ご]','十[じゅう]','百[ひゃく]','千[せん]'],p:'ものの 数を あらわす かん字。'},
+{id:'norimono',n:'のりもの',c:'#5f6f86',w:['電車[でんしゃ]','車[くるま]','バス','船[ふね]','ひこうき','じてんしゃ'],p:'人を のせて うごく もの。'},
+{id:'tabemono',n:'食[た]べもの',c:'#bf5f22',w:['ごはん','パン','カレー','おにぎり','ラーメン','みそしる'],p:'ごはんの 時に 食べる もの。'},
+{id:'kudamono',n:'くだもの',c:'#e0567a',w:['りんご','みかん','バナナ','ぶどう','いちご','もも'],p:'あまい みが なる、デザートに 食べる もの。'},
+{id:'yasai',n:'やさい',c:'#3f9a3a',w:['にんじん','だいこん','キャベツ','きゅうり','ピーマン','なす'],p:'はたけで そだてて、りょうりに つかう もの。'},
+{id:'doubutsu',n:'どうぶつ',c:'#97712a',w:['犬[いぬ]','ねこ','うさぎ','ぞう','さる','馬[うま]','牛[うし]','ライオン'],p:'どうぶつえんや 家で 見られる 生きもの。'},
+{id:'tori',n:'鳥[とり]',c:'#2f7fb5',w:['すずめ','からす','はと','つばめ','にわとり'],p:'はねと くちばしが ある 生きもの。'},
+{id:'mushi',n:'虫[むし]',c:'#6d8b1e',w:['とんぼ','せみ','ちょう','ばった','あり','かぶと虫[むし]'],p:'小さくて、足が 六本 ある 生きもの。'},
+{id:'hana',n:'花[はな]',c:'#c54b9b',w:['さくら','チューリップ','ひまわり','あさがお','たんぽぽ'],p:'きれいな 花を さかせる 草や 木。'},
+{id:'bunbougu',n:'文[ぶん]ぼうぐ',c:'#8456c4',w:['えんぴつ','けしゴム','ノート','じょうぎ','はさみ','のり'],p:'べんきょうの 時に つかう どうぐ。'},
+{id:'heya',n:'学校[がっこう]の へや',c:'#0f7b8a',w:['教室[きょうしつ]','音楽室[おんがくしつ]','図書室[としょしつ]','校長室[こうちょうしつ]','ほけん室[しつ]'],p:'学校の 中に ある へや。'},
+{id:'mise',n:'お店[みせ]',c:'#b0472f',w:['本[ほん]や','花[はな]や','パンや','魚[さかな]や','肉[にく]や','やおや'],p:'何を うって いるかが 名前に なって いる お店。'},
+{id:'gakki',n:'がっき',c:'#a2541d',w:['すず','カスタネット','タンバリン','もっきん','トライアングル','けんばんハーモニカ'],p:'音楽で えんそうする どうぐ。'},
+{id:'asobi',n:'あそび',c:'#d97706',w:['おにごっこ','かくれんぼ','なわとび','ドッジボール','あやとり','こままわし'],p:'休み時間や 家で する あそび。'},
+{id:'kimochi',n:'気[き]もち',c:'#db2777',w:['うれしい','かなしい','楽[たの]しい','こわい','さびしい','はずかしい'],p:'こころの ようすを あらわす ことば。'},
+{id:'ugoki',n:'うごき',c:'#0e7490',w:['走[はし]る','歩[ある]く','食[た]べる','読[よ]む','書[か]く','歌[うた]う'],p:'体の うごきを あらわす ことば。'},
+{id:'katachi',n:'形[かたち]',c:'#475569',w:['三角形[さんかくけい]','四角形[しかくけい]','長方形[ちょうほうけい]','正方形[せいほうけい]'],p:'算数で 学ぶ 形の 名前。'}];
+const CFL=[['kisetsu','toki'],['kisetsu','tenki'],['kisetsu','youbi'],['toki','youbi'],['tenki','shizen'],['shizen','hana'],['tabemono','kudamono'],['tabemono','yasai'],['kudamono','yasai'],['tabemono','mise'],['doubutsu','tori'],['doubutsu','mushi'],['kyouka','heya'],['kyouka','gakki'],['asobi','ugoki'],['kazu','youbi'],['kazu','katachi']];
+const conf=(a,b)=>CFL.some(([x,y])=>(x==a.id&&y==b.id)||(x==b.id&&y==a.id));
+const byId=Object.fromEntries(G.map(g=>[g.id,g]));
+const MAIN=G.filter(g=>g.tb);
+const KJ=[['春','はる','シュン'],['夏','なつ','カ'],['秋','あき','シュウ'],['冬','ふゆ','トウ'],['東','ひがし','トウ'],['西','にし','セイ・サイ'],['南','みなみ','ナン'],['北','きた','ホク'],['父','ちち','フ'],['母','はは','ボ'],['兄','あに','キョウ'],['姉','あね','シ'],['弟','おとうと','ダイ'],['昼','ひる','チュウ'],['教','おし(える)','キョウ'],['楽','たの(しい)','ガク・ラク'],['体','からだ','タイ']];
+const SP=[['兄さん','にいさん'],['姉さん','ねえさん'],['母さん','かあさん'],['父さん','とうさん'],['兄弟','きょうだい'],['春夏秋冬','しゅんかしゅうとう'],['東西南北','とうざいなんぼく']];
+const Y=[['夏','なつ','ふゆ','あき','はる','kisetsu'],['秋','あき','はる','なつ','ふゆ','kisetsu'],['春','はる','あき','ふゆ','なつ','kisetsu'],['冬','ふゆ','なつ','はる','あき','kisetsu'],['春夏秋冬','しゅんかしゅうとう','はるなつあきふゆ','しゅんかとうしゅう','しゅうかしゅんとう','kisetsu'],
+['東','ひがし','にし','みなみ','きた','hougaku'],['西','にし','ひがし','きた','みなみ','hougaku'],['南','みなみ','きた','ひがし','にし','hougaku'],['北','きた','みなみ','にし','ひがし','hougaku'],['東西南北','とうざいなんぼく','ひがしにしみなみきた','なんぼくとうざい','とうざいほくなん','hougaku'],
+['父','ちち','はは','あに','あね','kazoku'],['母','はは','ちち','あね','いもうと','kazoku'],['兄','あに','あね','おとうと','ちち','kazoku'],['姉','あね','あに','いもうと','はは','kazoku'],['弟','おとうと','いもうと','あに','あね','kazoku'],['兄さん','にいさん','あにさん','きょうさん','ねえさん','kazoku'],['姉さん','ねえさん','あねさん','にいさん','しさん','kazoku'],['母さん','かあさん','ははさん','とうさん','ぼさん','kazoku'],['父さん','とうさん','ちちさん','かあさん','ふさん','kazoku'],['兄弟','きょうだい','あにおとうと','きょうでい','けいだい','kazoku'],
+['昼','ひる','よる','あさ','ゆう','toki'],['朝','あさ','ひる','よる','ゆう','toki'],['夜','よる','ひる','あさ','ゆう','toki'],['今日','きょう','いまひ','いまにち','きのう','toki'],
+['教科','きょうか','おしか','きょうがく','こうか','kyouka'],['音楽','おんがく','おとらく','おんらく','おとがく','kyouka'],
+['黒','くろ','しろ','あか','あお','iro'],['黄色','きいろ','こういろ','きくいろ','おういろ','iro'],['茶色','ちゃいろ','くさいろ','さいろ','ちゃしょく','iro'],
+['雪','ゆき','あめ','くも','かぜ','tenki'],['晴れ','はれ','あめれ','くれ','てれ','tenki'],['風','かぜ','ゆき','くも','そら','tenki'],
+['月曜日','げつようび','つきようび','がつようび','かようび','youbi'],['火曜日','かようび','ひようび','かいようび','すいようび','youbi'],['水曜日','すいようび','みずようび','もくようび','きんようび','youbi'],['木曜日','もくようび','きようび','ぼくようび','どようび','youbi'],['金曜日','きんようび','かねようび','こんようび','げつようび','youbi'],['土曜日','どようび','つちようび','とようび','にちようび','youbi'],
+['頭','あたま','かお','くび','あし','karada'],['顔','かお','あたま','め','くち','karada'],['耳','みみ','め','くち','て','karada'],
+['百','ひゃく','せん','じゅう','まん','kazu'],['千','せん','ひゃく','じゅう','ち','kazu'],
+['鳥','とり','うし','うま','むし','tori'],['牛','うし','うま','とり','いぬ','doubutsu'],['馬','うま','うし','とり','さる','doubutsu'],
+['図書室','としょしつ','ずしょしつ','としょへや','ずがしつ','heya'],['音楽室','おんがくしつ','おとがくしつ','おんらくしつ','おんがくへや','heya'],
+['走る','はしる','あるく','そうる','はする','ugoki'],['歩く','あるく','はしる','ほく','あゆく','ugoki'],['楽しい','たのしい','らくしい','がくしい','うれしい','kimochi'],
+['正方形','せいほうけい','しょうほうけい','せいほうかたち','まさほうけい','katachi'],['長方形','ちょうほうけい','ながほうけい','ちょうほうがた','ちょうかたけい','katachi'],['三角形','さんかくけい','みかくけい','みつかどけい','さんかどけい','katachi']];
+const F=[
+['春[はる] → 夏[なつ] → ＿ → 冬[ふゆ]','秋[あき]',['朝[あさ]','雪[ゆき]','昼[ひる]'],'きせつは 春・夏・秋・冬の じゅんに めぐります。','kisetsu'],
+['＿ → 夏[なつ] → 秋[あき] → 冬[ふゆ]','春[はる]',['北[きた]','夜[よる]','雨[あめ]'],'さいしょの きせつは 春です。','kisetsu'],
+['冬[ふゆ]の つぎに くる きせつは ＿','春[はる]',['夏[なつ]','秋[あき]','朝[あさ]'],'冬が おわると、また 春に もどります。','kisetsu'],
+['春[はる]・夏[なつ]・秋[あき]・冬[ふゆ]を まとめて いうと ＿','きせつ',['方角[ほうがく]','天気[てんき]','曜日[ようび]'],'春・夏・秋・冬は きせつの なかまです。','kisetsu'],
+['朝[あさ] → ＿ → 夜[よる]','昼[ひる]',['夏[なつ]','あした','東[ひがし]'],'一日の 時間は 朝・昼・夜の じゅんです。','toki'],
+['おととい → きのう → 今日[きょう] → ＿ → あさって','あした',['夜[よる]','おととい','昼[ひる]'],'今日の つぎの 日が あした、その つぎが あさってです。','toki'],
+['おととい → ＿ → 今日[きょう]','きのう',['あした','あさって','朝[あさ]'],'今日の 一日 前が きのう、二日 前が おとといです。','toki'],
+['あしたの つぎの 日[ひ]は ＿','あさって',['おととい','きのう','今日[きょう]'],'あしたの つぎの 日は あさってです。','toki'],
+['北[きた]の はんたいがわの 方角[ほうがく]は ＿','南[みなみ]',['東[ひがし]','西[にし]','春[はる]'],'北と 南、東と 西が はんたいがわです。','hougaku'],
+['東[ひがし]の はんたいがわの 方角[ほうがく]は ＿','西[にし]',['北[きた]','南[みなみ]','夏[なつ]'],'東と 西が はんたいがわです。','hougaku'],
+['お日[ひ]さまが のぼる 方角[ほうがく]は ＿','東[ひがし]',['西[にし]','北[きた]','南[みなみ]'],'お日さまは 東から のぼって 西に しずみます。','hougaku'],
+['自分[じぶん]より 年上[としうえ]の 男[おとこ]の きょうだいは ＿','兄[あに]',['弟[おとうと]','父[ちち]','姉[あね]'],'年上の 男の きょうだいは 兄（お兄さん）です。','kazoku'],
+['自分[じぶん]より 年上[としうえ]の 女[おんな]の きょうだいは ＿','姉[あね]',['妹[いもうと]','母[はは]','兄[あに]'],'年上の 女の きょうだいは 姉（お姉さん）です。','kazoku'],
+['自分[じぶん]より 年下[としした]の 男[おとこ]の きょうだいは ＿','弟[おとうと]',['兄[あに]','妹[いもうと]','父[ちち]'],'年下の 男の きょうだいは 弟です。','kazoku'],
+['自分[じぶん]より 年下[としした]の 女[おんな]の きょうだいは ＿','妹[いもうと]',['姉[あね]','弟[おとうと]','母[はは]'],'年下の 女の きょうだいは 妹です。','kazoku'],
+['父[ちち]と 母[はは]を まとめて よぶと ＿','親[おや]',['子[こ]','兄[あに]','きょうだい'],'父と 母は「親（りょうしん）」です。','kazoku'],
+['絵[え]を かいたり 工作[こうさく]を したり する 教科[きょうか]は ＿','図工[ずこう]',['算数[さんすう]','国語[こくご]','音楽[おんがく]'],'絵や 工作は 図工です。','kyouka'],
+['歌[うた]を うたったり がっきを えんそうしたり する 教科[きょうか]は ＿','音楽[おんがく]',['体[たい]いく','図工[ずこう]','生活[せいかつ]'],'歌や がっきは 音楽です。','kyouka'],
+['たし算[ざん]や ひき算[ざん]を する 教科[きょうか]は ＿','算数[さんすう]',['国語[こくご]','生活[せいかつ]','図工[ずこう]'],'計算[けいさん]を するのは 算数です。','kyouka'],
+['体[からだ]を うごかして うんどうを する 教科[きょうか]は ＿','体[たい]いく',['音楽[おんがく]','算数[さんすう]','国語[こくご]'],'うんどうを するのは 体いくです。','kyouka'],
+['お話[はなし]を 読[よ]んだり 字[じ]を 書[か]いたり する 教科[きょうか]は ＿','国語[こくご]',['算数[さんすう]','図工[ずこう]','体[たい]いく'],'読んだり 書いたり するのは 国語です。','kyouka'],
+['月曜日[げつようび] → 火曜日[かようび] → ＿ → 木曜日[もくようび]','水曜日[すいようび]',['金曜日[きんようび]','土曜日[どようび]','日曜日[にちようび]'],'月・火・水・木・金・土・日の じゅんです。','youbi'],
+['金曜日[きんようび]の つぎの 日[ひ]は ＿','土曜日[どようび]',['日曜日[にちようび]','月曜日[げつようび]','木曜日[もくようび]'],'金曜日の つぎは 土曜日です。','youbi'],
+['日曜日[にちようび]の つぎの 日[ひ]は ＿','月曜日[げつようび]',['土曜日[どようび]','火曜日[かようび]','水曜日[すいようび]'],'日曜日の つぎは また 月曜日です。','youbi'],
+['りんごや みかんを まとめて いうと ＿','くだもの',['やさい','花[はな]','お店[みせ]'],'りんごや みかんは くだものの なかまです。','kudamono'],
+['にんじんや だいこんを まとめて いうと ＿','やさい',['くだもの','虫[むし]','どうぶつ'],'にんじんや だいこんは やさいの なかまです。','yasai'],
+['すずめや つばめを まとめて いうと ＿','鳥[とり]',['虫[むし]','花[はな]','のりもの'],'すずめや つばめは 鳥の なかまです。','tori'],
+['とんぼや せみを まとめて いうと ＿','虫[むし]',['鳥[とり]','やさい','あそび'],'とんぼや せみは 虫の なかまです。','mushi'],
+['赤[あか]や 青[あお]を まとめて いうと ＿','色[いろ]',['数[かず]','形[かたち]','天気[てんき]'],'赤や 青は 色の なかまです。','iro'],
+['すずや カスタネットを まとめて いうと ＿','がっき',['文[ぶん]ぼうぐ','あそび','のりもの'],'すずや カスタネットは がっきの なかまです。','gakki'],
+['えんぴつや けしゴムを まとめて いうと ＿','文[ぶん]ぼうぐ',['がっき','食[た]べもの','お店[みせ]'],'えんぴつや けしゴムは 文ぼうぐです。','bunbougu'],
+['電車[でんしゃ]や バスを まとめて いうと ＿','のりもの',['どうぶつ','お店[みせ]','がっき'],'電車や バスは のりものです。','norimono'],
+['うれしい・かなしいは 人[ひと]の ＿を あらわす ことば','気[き]もち',['うごき','色[いろ]','天気[てんき]'],'うれしい・かなしいは 気もちを あらわします。','kimochi'],
+['走[はし]る・歩[ある]くは 体[からだ]の ＿を あらわす ことば','うごき',['気[き]もち','形[かたち]','色[いろ]'],'走る・歩くは うごきを あらわします。','ugoki'],
+['本[ほん]を うって いる お店[みせ]は ＿','本[ほん]や',['花[はな]や','やおや','肉[にく]や'],'本を うって いるのは 本やです。','mise'],
+['やさいや くだものを うって いる お店[みせ]は ＿','やおや',['本[ほん]や','魚[さかな]や','パンや'],'やさいを うって いる お店を やおやと いいます。','mise'],
+['本[ほん]を かりたり 読[よ]んだり する 学校[がっこう]の へやは ＿','図書室[としょしつ]',['音楽室[おんがくしつ]','校長室[こうちょうしつ]','ほけん室[しつ]'],'本が たくさん あるのは 図書室です。','heya'],
+['けがを した 時[とき]に 行[い]く 学校[がっこう]の へやは ＿','ほけん室[しつ]',['図書室[としょしつ]','音楽室[おんがくしつ]','教室[きょうしつ]'],'けがや ぐあいが わるい 時は ほけん室です。','heya'],
+['空[そら]から 白[しろ]くて つめたい ものが ふって くる 天気[てんき]は ＿','雪[ゆき]',['晴[は]れ','くもり','風[かぜ]'],'白くて つめたいのは 雪です。','tenki'],
+['かどが 四[よっ]つ あって、四[よっ]つの へんの 長[なが]さが 同[おな]じ 形[かたち]は ＿','正方形[せいほうけい]',['三角形[さんかくけい]','長方形[ちょうほうけい]','丸[まる]'],'へんの 長さが みんな 同じ 四角形は 正方形です。','katachi'],
+['一[いち] → 十[じゅう] → 百[ひゃく] → ＿','千[せん]',['五[ご]','二[に]','三[さん]'],'百の つぎに 大きいのは 千です。','kazu'],
+['ものを 見[み]る ための 体[からだ]の ぶぶんは ＿','目[め]',['耳[みみ]','口[くち]','手[て]'],'見るのは 目、聞くのは 耳です。','karada'],
+['音[おと]を 聞[き]く ための 体[からだ]の ぶぶんは ＿','耳[みみ]',['目[め]','足[あし]','頭[あたま]'],'音を 聞くのは 耳です。','karada']];
+const TY=[['all','ぜんぶ まぜる'],['odd','なかまはずれ'],['find','なかま さがし'],['name','なかまの 名前'],['multi','ぜんぶ えらぶ'],['sort','なかま 分け'],['fill','あてはまる ことば'],['yomi','読み方']];
+const TL=Object.fromEntries(TY);
+const RX=/([一-鿿々]+)\[([^\]]+)\]/g;
+const R=s=>s.replace(RX,'<ruby>$1<rt>$2</rt></ruby>').replace('＿','<span class="blank">？</span>');
+const PLAIN=s=>s.replace(/\[[^\]]+\]/g,'');
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sample=(a,n)=>shuf(a).slice(0,n);
+/* ---------- quiz generators ---------- */
+const others=g=>G.filter(x=>x!==g&&!conf(g,x));
+const mk={
+odd(g){const h=pick(others(g)),ws=sample(g.w,3),x=pick(h.w);return{t:'odd',g:g.id,key:'o'+g.id+PLAIN(x),sub:`${R(g.n)}を あらわす ことば`,p:'なかまに ならない ものを 一つ えらびましょう。',ch:shuf([...ws.map(w=>({s:w})),{s:x,ok:1}]),ex:`「${R(x)}」は ${R(h.n)}の なかま。ほかは ${R(g.n)}の なかまです。`}},
+find(g){const x=pick(g.w),d=sample(others(g),3).map(h=>pick(h.w));return{t:'find',g:g.id,key:'d'+PLAIN(x),p:`「${g.n}」の なかまは どれでしょう。`,ch:shuf([{s:x,ok:1},...d.map(s=>({s}))]),ex:`「${R(x)}」は ${R(g.n)}の なかまです。`}},
+name(g){const ws=sample(g.w,Math.min(4,g.w.length)),d=sample(others(g),3);return{t:'name',g:g.id,key:'n'+g.id,p:'これは なんの なかまの ことばでしょう。',words:ws,ch:shuf([{s:g.n,ok:1},...d.map(x=>({s:x.n}))]),ex:`${ws.map(R).join('・')}は「${R(g.n)}」の なかまです。`}},
+multi(g){const ok=sample(g.w,3),oth=sample(others(g),3).map(x=>pick(x.w));return{t:'multi',g:g.id,key:'m'+g.id,sub:'三つ あるよ',p:`「${g.n}」の なかまを ぜんぶ えらびましょう。`,multi:1,ch:shuf([...ok.map(s=>({s,ok:1})),...oth.map(s=>({s}))]),ex:`${R(g.n)}の なかまは ${ok.map(R).join('・')}です。`}},
+sort(g){const h=pick(others(g));const ws=shuf([...sample(g.w,3).map(s=>({s,z:'a'})),...sample(h.w,3).map(s=>({s,z:'b'}))]);return{t:'sort',g:g.id,key:'s'+g.id+h.id,p:'ことばを なかまに 分けましょう。',a:g,b:h,ws,ex:`${R(g.n)}…${ws.filter(o=>o.z=='a').map(o=>R(o.s)).join('・')}　${R(h.n)}…${ws.filter(o=>o.z=='b').map(o=>R(o.s)).join('・')}`}},
+fill(g,f){const L=F.filter(x=>!f||x[4]==f);if(!L.length)return null;const x=pick(L);return{t:'fill',g:x[4],key:'f'+x[0],sub:'あてはまる ことばを えらびましょう',p:x[0],ch:shuf([{s:x[1],ok:1},...x[2].map(s=>({s}))]),ex:x[3]}},
+yomi(g,f){const L=Y.filter(x=>!f||x[5]==f);if(!L.length)return null;const y=pick(L);return{t:'yomi',g:y[5],key:'y'+y[0],sub:'正しい 読み方を えらびましょう',p:`<span class="k" style="font-size:1.9em">${y[0]}</span>`,ch:shuf([{s:y[1],ok:1},...y.slice(2,5).map(s=>({s}))]),ex:`「${y[0]}」は「${y[1]}」と 読みます。`,yomi:1}}};
+const MIX=['odd','odd','find','find','name','name','multi','sort','sort','fill','fill','yomi','yomi'];
+const build=(type,f)=>{const qs=[],seen=new Set();let n=0;while(qs.length<10&&n++<800){const t=type=='all'?pick(MIX):type;const g=f?byId[f]:(Math.random()<.4?pick(MAIN):pick(G));const q=mk[t](g,f);if(!q||seen.has(q.key))continue;seen.add(q.key);qs.push(q)}return qs};
+globalThis.NakamaLogic={G,CFL,conf,byId,MAIN,KJ,SP,Y,F,TY,mk,build,R,PLAIN};
+// ==/LOGIC==
+const $=s=>document.querySelector(s);
+let st={};try{st=JSON.parse(localStorage.getItem('nakama-v1')||'{}')}catch(e){}
+st.g=st.g||{};
+const save=()=>{try{localStorage.setItem('nakama-v1',JSON.stringify(st))}catch(e){}};
+const W=(s,c,cls='',sty='')=>`<span class="w k ${cls}" style="--c:${c};${sty}">${R(s)}</span>`;
+const stars=id=>{const v=st.g[id];if(!v||v[1]<3)return'';const r=v[0]/v[1];const n=r>=.9?3:r>=.7?2:1;return'★'.repeat(n)+'☆'.repeat(3-n)};
+
+/* ---------- learn ---------- */
+let cur=byId[st.sel]?st.sel:'kisetsu';
+const gbtn=g=>`<button class="gb" style="--c:${g.c}" data-g="${g.id}" aria-current="${g.id==cur}"><span class="dot"></span><span class="nm k f">${R(g.n)}</span><span class="sc">${stars(g.id)}</span></button>`;
+const drawList=()=>{$('#gl1').innerHTML=MAIN.map(gbtn).join('');$('#gl2').innerHTML=G.filter(g=>!g.tb).map(gbtn).join('')};
+const pos=(a,r=37)=>`left:${(50+r*Math.cos(a*Math.PI/180)).toFixed(1)}%;top:${(50+r*Math.sin(a*Math.PI/180)).toFixed(1)}%`;
+const arcs=(angs,col,id)=>{const r=37,pt=a=>[50+r*Math.cos(a*Math.PI/180),50+r*Math.sin(a*Math.PI/180)];const gap=angs.length==3?32:26;let d='';angs.forEach((a,i)=>{const b=angs[(i+1)%angs.length]+(i==angs.length-1?360:0);const [x1,y1]=pt(a+gap),[x2,y2]=pt(b-gap);d+=`<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linecap="round" marker-end="url(#${id})"/>`});return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><marker id="${id}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col}"/></marker></defs>${d}</svg>`};
+const compass=`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 27V73M27 50H73" stroke="var(--line)" stroke-width="2.6" stroke-linecap="round"/><circle cx="50" cy="50" r="3.2" fill="var(--sub)"/></svg>`;
+const ringOf=(ws,angs,c,svg)=>`<div class="ring">${svg}${ws.map((w,i)=>W(w,c,'','position:absolute;'+pos(angs[i]))).join('')}</div>`;
+const pics={
+kisetsu:g=>ringOf(g.w,[-90,0,90,180],g.c,arcs([-90,0,90,180],g.c,'m1')),
+hougaku:g=>ringOf(['北[きた]','東[ひがし]','南[みなみ]','西[にし]'],[-90,0,90,180],g.c,compass),
+kazoku:g=>`<div class="fam"><span class="lab">親（りょうしん）</span><div class="row">${W('父[ちち]',g.c)}${W('母[はは]',g.c)}</div><div class="vline"></div><span class="lab">子 ・ きょうだい</span><div class="sib">${W('兄[あに]',g.c)}${W('姉[あね]',g.c)}${W('自分[じぶん]',g.c,'ghost')}${W('弟[おとうと]',g.c)}${W('妹[いもうと]',g.c)}</div><div class="age"><span>← 年上（としうえ）</span><span>年下（としした） →</span></div></div>`,
+toki:g=>`<div class="timewrap">${ringOf(['朝[あさ]','昼[ひる]','夜[よる]'],[-90,30,150],g.c,arcs([-90,30,150],g.c,'m2'))}<div class="days">${['おととい','きのう','今日[きょう]','あした','あさって'].map((w,i)=>(i?'<span class="arr">↓</span>':'')+W(w,g.c,i==2?'':'ghost')).join('')}</div></div>`};
+const drawPanel=()=>{const g=byId[cur];
+$('#panel').innerHTML=`<div class="ph" style="--c:${g.c}"><h2 class="k"><span class="dot"></span>${R(g.n)}</h2>${g.tb?'<span class="badge">教科書</span>':''}<span class="sp"></span><button class="btn" id="practice">この なかまで れんしゅう</button></div><p class="desc">${R(g.p)}</p><div class="stage">${pics[g.id]?pics[g.id](g):`<div class="tiles">${g.w.map(w=>W(w,g.c)).join('')}</div>`}</div>`};
+$('#learn').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b){cur=b.dataset.g;st.sel=cur;save();drawList();drawPanel();return}
+if(e.target.closest('#practice')){Q.focus=cur;go('quiz');start('all')}});
+$('#kg').innerHTML=KJ.map(([k,kun,on])=>`<div class="kc"><span class="big k">${k}</span><span class="kun">${kun}</span><span class="on">${on}</span></div>`).join('');
+$('#spl').innerHTML=SP.map(([k,y])=>`<div><span class="k">${k}</span><span>${y}</span></div>`).join('');
+
+
+/* ---------- quiz state ---------- */
+const Q={type:'all',focus:null,qs:[],i:0,res:[],done:false,answered:false,pk:null,pl:[],retry:false};
+const start=(type=Q.type,qs)=>{Object.assign(Q,{type,qs:qs||build(type,Q.focus),i:0,res:[],done:false,answered:false,pk:null,pl:[],retry:!!qs});drawSide();drawQ()};
+const drawSide=()=>{$('#types').innerHTML=TY.map(([k,l])=>`<button class="tg" data-ty="${k}" aria-pressed="${k==Q.type}">${l}</button>`).join('');
+const g=byId[Q.focus];$('#focus').innerHTML=g?`<div class="focus f" style="--c:${g.c}">れんしゅう中の なかま<b class="k">${R(g.n)}</b><button id="unfocus">ぜんぶの なかまに もどす</button></div>`:'';
+$('#rec').textContent=st.plays?`これまで ${st.plays}回 ちょうせん。さいこう ${st.best}点。`:''};
+const pips=()=>`<span class="pips">${Q.qs.map((_,j)=>`<i class="${j<Q.res.length?(Q.res[j]?'o':'x'):''} ${j==Q.i&&!Q.done?'now':''}"></i>`).join('')}</span>`;
+const sortArea=q=>{const chip=(o,j)=>`<button class="sw k" draggable="true" data-w="${j}">${R(o.s)}</button>`;const zone=z=>q.ws.map((o,j)=>Q.pl[j]==z?chip(o,j):'').join('');
+return `<div class="pool" data-z="p">${zone('p')||'<span class="hint" style="align-self:center;flex:none">ぜんぶ 入れたら「こたえあわせ」を おしてね</span>'}</div><div class="sc2">${['a','b'].map(z=>`<div class="bin" data-z="${z}" style="--c:${q[z].c}"><h4 class="k">${R(q[z].n)}</h4><div class="in">${zone(z)}</div></div>`).join('')}</div>`};
+const drawQ=()=>{if(Q.done)return drawEnd();const q=Q.qs[Q.i];if(q.t=='sort'&&!Q.pl.length)Q.pl=q.ws.map(()=>'p');
+const body=q.t=='sort'?`<div id="sa">${sortArea(q)}</div>`:`<div class="ch ${q.ch.length>4?'c3':''}">${q.ch.map((o,j)=>`<button data-j="${j}" class="${q.yomi?'':'k'}"><span class="ab">${j+1}</span>${R(o.s)}</button>`).join('')}</div>`;
+const hint=q.t=='sort'?'ことばを えらんでから、入れる はこを おしてね。ドラッグでも 入れられるよ。':q.multi?'三つ えらんだら「こたえあわせ」を おしてね。':'すう字の キー（1〜4）でも えらべるよ。';
+$('#qc').innerHTML=`<div class="qtop"><span>もんだい ${Q.i+1} / ${Q.qs.length}　${TL[q.t]}</span>${pips()}</div>${q.sub?`<p class="qsub">${q.sub}</p>`:''}<h2 class="qp k">${R(q.p)}</h2>${q.words?`<div class="qwords">${q.words.map(w=>`<span class="chip k">${R(w)}</span>`).join('')}</div>`:''}${body}<div class="bot" id="bot"><span class="hint">${hint}</span>${q.multi||q.t=='sort'?`<button class="btn" id="chk" ${q.t=='sort'?'disabled':''}>こたえあわせ</button>`:''}</div>`};
+const answer=ok=>{const q=Q.qs[Q.i];Q.answered=true;Q.res.push(ok);
+if(!Q.retry){const v=st.g[q.g]||[0,0];v[1]++;if(ok)v[0]++;st.g[q.g]=v;save()}
+if(q.t=='sort')document.querySelectorAll('.sw').forEach(b=>{const j=+b.dataset.w;b.disabled=true;b.classList.add(Q.pl[j]==q.ws[j].z?'good':'bad')});
+else document.querySelectorAll('.ch button').forEach((b,j)=>{b.disabled=true;if(q.ch[j].ok)b.classList.add('good');else if(b.classList.contains('sel'))b.classList.add('bad')});
+const ans=q.t=='sort'?'':`こたえは <span class="k" style="font-size:1.3em">${q.ch.filter(o=>o.ok).map(o=>R(o.s)).join('・')}</span>。`;
+$('#bot').innerHTML=`<div class="msg ${ok?'ok':''}"><b>${ok?'せいかい！':'ざんねん…'}</b>${ok?'':ans}${q.ex}</div><button class="btn" id="nx">${Q.i==Q.qs.length-1?'けっかを 見る':'つぎへ'} →</button>`;
+document.querySelector('.qtop .pips').outerHTML=pips();
+$('#nx').focus()};
+const drawEnd=()=>{const n=Q.qs.length,s=Q.res.filter(Boolean).length,sr=s==n?3:s>=n*.8?2:s>=n*.5?1:0;const miss=Q.qs.filter((_,j)=>!Q.res[j]);
+if(!Q.retry){st.plays=(st.plays||0)+1;st.best=Math.max(st.best||0,Math.round(s/n*100));save()}
+const corr=q=>q.t=='sort'?q.ex:`<span class="k">${q.ch.filter(o=>o.ok).map(o=>R(o.s)).join('・')}</span>`;
+const opts=q=>q.t=='sort'?'':`<span class="o">${q.words?'ことば：'+q.words.map(R).join('・'):'えらぶ ことば：'+q.ch.map(o=>R(o.s)).join('・')}</span>`;
+Q.missed=miss;
+$('#qc').innerHTML=`<div class="end"><div class="score"><div class="stars">${[0,1,2].map(i=>`<span class="${i<sr?'':'off'}">★</span>`).join('')}</div><div class="num">${s} / ${n}</div><p>${['もう 一ど「まなぶ」を 見てみよう。','あと すこし！ がんばろう。','よく できました！','ぜんもん せいかい！ すごい！'][sr]}</p>${miss.length?'<button class="btn" id="retry">まちがえた もんだいだけ</button>':''}<button class="btn ${miss.length?'alt':''}" id="again">あたらしい 10もん</button></div>${miss.length?`<ul class="miss">${miss.map(q=>`<li>${q.t=='odd'?q.sub+'：':''}${R(q.p).replace('font-size:1.9em','')}${opts(q)}→ ${corr(q)}</li>`).join('')}</ul>`:'<div class="allok">まちがいは ありません。<br>つぎは ちがう しゅるいにも ちょうせんしよう！</div>'}</div>`;drawSide();drawList()};
+const place=z=>{if(Q.pk==null)return;Q.pl[Q.pk]=z;Q.pk=null;$('#sa').innerHTML=sortArea(Q.qs[Q.i]);$('#chk').disabled=Q.pl.includes('p')};
+const qv=$('#quiz');
+qv.addEventListener('click',e=>{const t=e.target.closest('button,.bin,.pool');if(!t)return;
+if(t.dataset.ty){start(t.dataset.ty);return}
+if(t.id=='unfocus'){Q.focus=null;start();return}
+if(t.id=='again')return start();
+if(t.id=='retry')return start(Q.type,shuf(Q.missed).map(q=>q.ch?{...q,ch:shuf(q.ch)}:{...q,ws:shuf(q.ws)}));
+if(t.id=='nx'){Q.i++;Q.answered=false;Q.pk=null;Q.pl=[];if(Q.i>=Q.qs.length)Q.done=true;drawQ();return}
+if(Q.done||Q.answered)return;const q=Q.qs[Q.i];
+if(q.t=='sort'){if(t.id=='chk'){answer(q.ws.every((o,j)=>Q.pl[j]==o.z));return}
+ if(t.dataset.w!=null){const j=+t.dataset.w;if(Q.pk!=null&&Q.pk!==j&&Q.pl[j]!==Q.pl[Q.pk]){place(Q.pl[j]);return}Q.pk=Q.pk===j?null:j;document.querySelectorAll('.sw').forEach(b=>b.classList.toggle('pk',+b.dataset.w===Q.pk));return}
+ if(t.dataset.z)place(t.dataset.z);return}
+if(t.id=='chk'){const bs=[...document.querySelectorAll('.ch button')];if(!bs.some(b=>b.classList.contains('sel')))return;answer(q.ch.every((o,j)=>!!o.ok==bs[j].classList.contains('sel')));return}
+if(t.dataset.j!=null){const j=+t.dataset.j;if(q.multi){t.classList.toggle('sel');return}t.classList.add('sel');answer(!!q.ch[j].ok)}});
+qv.addEventListener('dragstart',e=>{const b=e.target.closest('.sw');if(!b||Q.answered)return;Q.pk=+b.dataset.w;e.dataTransfer.setData('text/plain',b.dataset.w)});
+qv.addEventListener('dragover',e=>{const z=e.target.closest('[data-z]');if(z&&Q.pk!=null){e.preventDefault();z.classList.add('hot')}});
+qv.addEventListener('dragleave',e=>{const z=e.target.closest('[data-z]');if(z)z.classList.remove('hot')});
+qv.addEventListener('drop',e=>{const z=e.target.closest('[data-z]');if(z){e.preventDefault();place(z.dataset.z)}});
+document.addEventListener('keydown',e=>{if(qv.hidden||e.altKey||e.ctrlKey||e.metaKey)return;
+if(e.key=='Enter'){const b=$('#nx')||$('#chk');if(b&&!b.disabled&&document.activeElement!==b){e.preventDefault();b.click()}return}
+const n=+e.key;if(n>=1&&n<=6){const b=document.querySelector(`.ch button[data-j="${n-1}"]`);if(b&&!b.disabled)b.click()}});
+
+/* ---------- views & furigana ---------- */
+const views=['learn','kanji','quiz'];
+const show=()=>{const h=location.hash.slice(1),v=views.includes(h)?h:'learn';views.forEach(x=>$('#'+x).hidden=x!=v);document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v==v));if(v=='quiz'&&!Q.qs.length)start('all');if(v=='learn')drawList()};
+const go=v=>{if(location.hash!='#'+v)location.hash=v;show()};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.v));
+window.addEventListener('hashchange',show);
+const furi=$('#furi');const setF=on=>{furi.setAttribute('aria-pressed',on);document.body.classList.toggle('nofuri',!on);st.furi=on;save()};
+furi.onclick=()=>setF(furi.getAttribute('aria-pressed')!='true');setF(st.furi!==false);
+drawList();drawPanel();show();
+}
+</script>
+</body>
+</html>
