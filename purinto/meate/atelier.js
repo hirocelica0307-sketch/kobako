@@ -12,9 +12,11 @@ const ATELIER_CARDS = {
   ],
   g1: [
     { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
+    { grade: 'high', file: 'muse-robot', name: 'ゆめロボット' },
   ],
   g2: [
     { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
+    { grade: 'high', file: 'muse-robot', name: 'ゆめロボット' },
   ],
   undo: [
   ],
@@ -24,6 +26,7 @@ const ATELIER_CARDS = {
   ],
   g3: [
     { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
+    { grade: 'high', file: 'muse-robot', name: 'ゆめロボット' },
   ],
   kakari: [
   ],
