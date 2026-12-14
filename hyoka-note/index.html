@@ -451,6 +451,55 @@ th.stickL{z-index:6}
 @media (max-width:560px){ .facemore{padding-left:0} }
 .lbl-inline{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
 .lbl-inline input[type=checkbox],.lbl-inline input[type=radio]{width:17px;height:17px}
+/* 行動の記録 */
+.kotbl th.kohd{font-size:11px;line-height:1.25;width:62px;min-width:62px;max-width:64px;white-space:normal;
+  cursor:pointer;vertical-align:bottom;padding:6px 2px;text-align:center}
+.kotbl th.kohd:hover{color:var(--ai)}
+.kotbl th.kohd>span{display:block}
+.kotbl th.kohd>span.kono{display:flex;width:fit-content}
+.kono{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;border-radius:10px;
+  background:var(--ai-s);color:var(--ai);font-size:11.5px;font-weight:800;padding:0 5px;margin:0 auto 2px}
+.kotbl td.kocell{padding:3px 3px 2px;vertical-align:top}
+.kotbl td.kocell.on{background:var(--ko-s)}
+.kobtn{width:34px;height:34px;border-radius:17px;border:1.5px solid #C6CABE;background:#fff;color:var(--ko);
+  font-size:19px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;position:relative}
+.kobtn:hover{border-color:var(--ko)}
+.kobtn.on{border-color:var(--ko);background:#fff;box-shadow:inset 0 0 0 1px var(--ko)}
+.kobtn.sm{width:38px;height:38px;border-radius:8px;flex-direction:column;font-size:16px;gap:0}
+.kobtn.sm small{font-size:10px;color:var(--sub);font-weight:700;line-height:1}
+.kobtn.sm.on{background:var(--ko-s)}
+.kobtn.sm.cur{border-width:2.5px;border-color:var(--ai)}
+.kocnt{display:block;margin:2px auto 0;font-size:11px;color:var(--ai);font-weight:700;padding:1px 4px;border-radius:5px;min-height:20px}
+.kocnt:hover{background:var(--ai-s)}
+.kocnt.none{color:#A3A8AD;font-weight:600}
+.koterms{display:block;font-size:10px;color:var(--ko);font-weight:700;min-height:14px;line-height:14px}
+.kosum{font-weight:800;color:var(--ko)}
+.kochips{display:flex;flex-wrap:wrap;gap:6px}
+.kochips .chip{padding:7px 12px;font-size:13.5px}
+.kochips .chip.on .sub{color:#C9CED2}
+.kosel{margin-top:8px;font-size:14px}
+.koex{margin-top:6px}
+.koexlist{display:flex;flex-wrap:wrap;gap:6px}
+.koexbtn{font-size:12.5px;padding:5px 10px;border-radius:14px;background:var(--ko-s);color:#3E5A31;border:1px solid #CFDCC6;text-align:left;line-height:1.45}
+.koexbtn:hover{border-color:var(--ko)}
+.komemos{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.komemo{border:1px solid var(--line2);border-radius:8px;padding:6px 10px;background:#fff}
+.kometa{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.kotext{white-space:pre-wrap;word-break:break-word;font-size:14px;margin-top:2px}
+.kohead{display:flex;align-items:center;gap:8px}
+.kohead .kono{margin:0;flex-shrink:0}
+.kohead>b{flex:1 1 0;min-width:0}
+.kohead>.tag{flex-shrink:0}
+@media (max-width:560px){ .kostu .kohead{flex-wrap:wrap} .kostu .kotoggles{flex-basis:100%} }
+.kottl{font-size:14.5px}
+.kotoggles{display:flex;gap:5px}
+.kostu{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(460px,100%),1fr))}
+.kostu .panel{margin:0}
+.kogrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr))}
+.kogrid .panel{margin:0}
+.koshushi{margin-top:8px;background:#F4F5F0;border-radius:8px;padding:8px 11px;font-size:13.5px}
+.koshushi .sub{font-size:11.5px}
+.koul{padding-left:20px;margin:2px 0 6px;font-size:13.5px;line-height:1.8}
 </style>
 
 <div id="hdr">
@@ -657,6 +706,7 @@ let S = {
   b:null, rec:{}, ov:{}, sho:{}, exc:{},
   queue:{}, undo:[],
   fq:{}, fqSent:null,   // 最終評価の送信待ち(キーごとに最新だけ)と、送っている途中の1件
+  kmemo:[], kmark:{}, kq:{}, kqSent:null,   // 行動の記録:メモ・○と、○の送信待ち・送っている途中の分
   view:'home', arg:null,
   saveTimer:null, saveBusy:false, saveErr:false
 };
@@ -1023,6 +1073,10 @@ function buildMaps_(b){
   S.ov = {};
   (b.overrides||[]).forEach(r=>{ S.ov[r['キー']] = { grade:r['評価'], reason:r['理由'], avg:r['平均']||'', prov:r['仮評価']||'' }; });
   applyPendingFinals();
+  S.kmemo = (b.komemo||[]).map(r=>({'メモID':r['メモID'], '児童ID':r['児童ID'], '項目':r['項目'], '学期':r['学期'], '日付':fmtDate(r['日付']), '本文':r['本文'], '更新日時':r['更新日時']||''}));
+  S.kmark = {};
+  (b.komark||[]).forEach(r=>{ if (r['値']==='○') S.kmark[r['キー']] = '○'; });
+  applyPendingKo();
   S.sho = {};
   (b.shoken||[]).forEach(r=>{ S.sho[r['キー']] = r['本文']; });
   buildExc_();
@@ -1069,7 +1123,8 @@ function applyRec(key, oppId, stuId, k, raw, memo, state, max, w){
   S.saveTimer = setTimeout(flushSave, 1000);
 }
 // まだ保存できていない件数(点・記録と、最終評価)
-function pendingCount(){ return Object.keys(S.queue).length + Object.keys(S.fq).length + (S.fqSent ? 1 : 0); }
+function pendingCount(){ return Object.keys(S.queue).length + Object.keys(S.fq).length + (S.fqSent ? 1 : 0)
+  + Object.keys(S.kq).length + (S.kqSent ? Object.keys(S.kqSent).length : 0); }
 // 点・記録を先にまとめて送り、そのあと最終評価を1件ずつ送る(同じマスは最新だけ、順番どおり)
 function flushSave(){
   if (S.saveBusy || S.saveErr || !S.token) return;
@@ -1092,7 +1147,7 @@ function flushSave(){
 }
 function flushFinal(){
   const fk = Object.keys(S.fq);
-  if (!fk.length){ setSaveChip(); return; }
+  if (!fk.length){ flushKo(); return; }   // 最後に、行動の記録の○をまとめて送る
   const k = fk[0], item = S.fq[k];
   delete S.fq[k];
   S.fqSent = {k, item};
@@ -1196,7 +1251,7 @@ function enterApp(){
     const back = RESUME; RESUME = null;
     unovl(); LK = { pin:'', pin2:'', step:1, msg:'', busy:false };
     if (!S.b) go('start');
-    else if (back && ['home','entry','list','person','settings','guide','printall'].indexOf(back.view)>=0) go(back.view, back.arg);
+    else if (back && ['home','entry','list','person','settings','guide','printall','koudou'].indexOf(back.view)>=0) go(back.view, back.arg);
     else go('home');
   });
 }
@@ -1264,17 +1319,17 @@ function render(){
     return;
   }
   const views = { start:vStart, home:vHome, entry:vEntry, list:vList, person:vPerson,
-                  settings:vSettings, guide:vGuide, printall:vPrintAll };
+                  settings:vSettings, guide:vGuide, printall:vPrintAll, koudou:vKoudou };
   if (!c && S.view !== 'guide') S.view = 'start';
   // 同じ画面を描きなおすときは、表のスクロール位置をそのまま残す(入力中に表が動かない)
   const sig = S.view + '|' + (S.arg||'');
   const wraps = sig===LAST_SIG ? [...document.querySelectorAll('#app .tblwrap')].map(w=>[w.scrollTop, w.scrollLeft]) : null;
-  $('app').classList.toggle('wide', S.view==='list');
-  document.body.classList.toggle('listview', S.view==='list');   // 一覧では下の帯を出さない(表を画面いっぱいに)
+  $('app').classList.toggle('wide', isWideView());
+  document.body.classList.toggle('listview', isWideView());   // 一覧では下の帯を出さない(表を画面いっぱいに)
   $('app').innerHTML = (views[S.view]||vHome)();
   if (wraps) document.querySelectorAll('#app .tblwrap').forEach((w,i)=>{ if (wraps[i]){ w.scrollTop = wraps[i][0]; w.scrollLeft = wraps[i][1]; } });
   LAST_SIG = S.view + '|' + (S.arg||'');
-  const after = { entry:afterEntry, list:afterList };
+  const after = { entry:afterEntry, list:afterList, koudou:afterList };
   if (after[S.view]) after[S.view]();
 }
 
@@ -1414,6 +1469,7 @@ function vHome(){
     <div class="navgrid">
       <button class="navbtn" onclick="go('list')">${ic('table')}<span>成績一覧<small>テスト・日々の記録・評価</small></span></button>
       <button class="navbtn" onclick="openPersonPicker()">${ic('user-circle')}<span>個人シート<small>懇談会・所見の材料に</small></span></button>
+      <button class="navbtn" onclick="go('koudou')">${ic('note-pencil')}<span>行動の記録<small>見つけた姿のメモと○</small></span></button>
       <button class="navbtn" onclick="go('list','undone')">${ic('list-checks')}<span>未実施チェック<small>欠席・未入力を確認</small></span></button>
       <button class="navbtn" onclick="go('guide')">${ic('book-open')}<span>使い方<small>困ったときはここ</small></span></button>
     </div>
@@ -2603,8 +2659,9 @@ function vList(){
 // 見出しが何段あっても、スクロールしたときに重ならないように位置を合わせる
 // (大きさを読むのを先にまとめ、あとから書く。読み書きを交互にすると、表が大きいときにとても遅くなる)
 // 一覧の表は、画面の下の端まで広げる(ページ全体ではなく表の中だけがスクロールする)
+function isWideView(){ return S.view==='list' || S.view==='koudou'; }
 function fitTables(){
-  if (S.view!=='list') return;
+  if (!isWideView()) return;
   document.querySelectorAll('#app .tblwrap').forEach(w=>{
     const top = w.getBoundingClientRect().top + window.scrollY;
     w.style.maxHeight = Math.max(320, window.innerHeight - top - 10) + 'px';
@@ -3773,6 +3830,432 @@ function vPrintAll(){
     </div>`;
 }
 
+/* ================= 行動の記録(見つけた姿のメモと○) ================= */
+// 項目は学校の様式(第1学年及び第2学年)の12項目。id は保存用で変えない。
+// shushi は文部科学省の通知(平成31年3月29日)別紙4「行動の記録」第1学年及び第2学年の趣旨(原文のまま)。
+// ex(具体的な姿の例)と scene(見取る場面)は、趣旨をもとに、教室で見取りやすい姿として書き起こしたもの。
+const KO_SRC = '文部科学省「小学校、中学校、高等学校及び特別支援学校等における児童生徒の学習評価及び指導要録の改善等について(通知)」(平成31年3月29日)別紙4「行動の記録」第1学年及び第2学年';
+const KO_SHUSHI = {
+  '基本的な生活習慣':   '安全に気を付け，時間を守り，物を大切にし，気持ちのよいあいさつを行い，規則正しい生活をする。',
+  '健康・体力の向上':   '心身の健康に気を付け，進んで運動をし，元気に生活をする。',
+  '自主・自律':         'よいと思うことは進んで行い，最後までがんばる。',
+  '責任感':             '自分でやらなければならないことは，しっかりと行う。',
+  '創意工夫':           '自分で進んで考え，工夫しながら取り組む。',
+  '思いやり・協力':     '身近にいる人々に温かい心で接し，親切にし，助け合う。',
+  '生命尊重・自然愛護': '生きているものに優しく接し，自然に親しむ。',
+  '勤労・奉仕':         '手伝いや仕事を進んで行う。',
+  '公正・公平':         '自分の好き嫌いや利害にとらわれないで行動する。',
+  '公共心・公徳心':     '約束やきまりを守って生活し，みんなが使うものを大切にする。'
+};
+const KO_ITEMS = [
+  { id:'k01', short:'安全', text:'安全に気をつけて生活する。', cat:'基本的な生活習慣',
+    scene:'休み時間・登下校・避難訓練・はさみなどの道具を使うとき',
+    ex:['廊下や階段を、走らずに右側を歩いている', '横断歩道や信号など、登下校の交通のきまりを守っている',
+        'はさみ・カッターなどの道具を、正しい持ち方・渡し方で使っている', '避難訓練で、話を聞いて静かにすばやく動けた',
+        '危ないことに気づいて、友達に声をかけたり先生に知らせたりした', '遊具を順番やきまりを守って安全に使っている'] },
+  { id:'k02', short:'あいさつ', text:'気持ちのよいあいさつをする。', cat:'基本的な生活習慣',
+    scene:'朝の登校・授業の始めと終わり・来校者があったとき・給食',
+    ex:['朝、自分から先に「おはようございます」と言える', '相手の顔を見て、はっきりした声であいさつしている',
+        '来校者や地域の人にも、自分からあいさつできる', '「ありがとう」「ごめんなさい」を、その場でふさわしく言える',
+        '授業の始めと終わりのあいさつを、姿勢を正してしている'] },
+  { id:'k03', short:'整理整とん', text:'整理整とんをする。', cat:'基本的な生活習慣',
+    scene:'帰りの支度・道具の片付け・次の時間の準備・ロッカーや靴箱',
+    ex:['机の中やロッカーが、いつも整っている', '使った物を、元の場所に戻している',
+        '次の時間の準備を、休み時間のうちに済ませている', '靴箱の靴をそろえて入れている',
+        '落とし物に気づいて拾い、持ち主に返したり届けたりした', '提出物やプリントを、ていねいにしまっている'] },
+  { id:'k04', short:'外で元気', text:'外で元気に遊ぶ。', cat:'健康・体力の向上',
+    scene:'休み時間・体育・生活科の外での活動・給食',
+    ex:['休み時間に、進んで外に出て遊んでいる', '体育や遊びで、いろいろな運動に進んで取り組んでいる',
+        '寒い日や暑い日も、元気に体を動かしている', '手洗い・うがいをしたり、汗をふいたりして、体調に気をつけている',
+        '給食を好き嫌いせずに食べようとしている', '友達を誘って、外遊びを楽しんでいる'] },
+  { id:'k05', short:'自分のこと', text:'自分のことは自分でする。', cat:'自主・自律',
+    scene:'朝の支度・着替え・持ち物の準備・課題に取り組むとき',
+    ex:['朝の支度や着替えを、自分で済ませている', '言われる前に、次にすることに自分から取りかかっている',
+        '困ったときも、まず自分でやってみようとしている', 'よいと思うことを、進んで行っている',
+        '最後まであきらめずに取り組んでいる'] },
+  { id:'k06', short:'やるべきこと', text:'自分でやらなければならないことをきちんとする。', cat:'責任感',
+    scene:'当番・係の仕事・宿題や提出物・頼まれごと',
+    ex:['宿題や提出物を、忘れずに出している', '当番や係の仕事を、最後までやりとげている',
+        '頼まれたことを、忘れずに行っている', '自分の失敗を認めて、やり直そうとしている',
+        '決めた時刻までに、準備を整えている'] },
+  { id:'k07', short:'工夫', text:'自分なりに工夫して活動に取り組む。', cat:'創意工夫',
+    scene:'図工・生活科・係活動・遊び・発表',
+    ex:['図工や生活科で、自分なりのアイデアを生かして作っている', '遊びのルールややり方を考え、もっと楽しくしようとしている',
+        'うまくいかないとき、やり方を変えて試している', '係活動で、新しいアイデアを出している',
+        '発表のしかた(絵・動き・実物など)を工夫している'] },
+  { id:'k08', short:'仲よく', text:'友達と仲よく助け合う。', cat:'思いやり・協力',
+    scene:'休み時間・グループ活動・困っている友達がいるとき',
+    ex:['困っている友達に声をかけ、手伝っている', '友達のよいところを見つけて伝えている',
+        'グループ活動で、役割を分け合って協力している', '一人でいる友達を、遊びに誘っている',
+        'けんかのあと、自分から仲直りしようとしている'] },
+  { id:'k09', short:'生き物・自然', text:'生きているものに優しく接し、自然に親しむ。', cat:'生命尊重・自然愛護',
+    scene:'生活科の栽培・飼育・校庭や公園での活動・季節の行事',
+    ex:['生き物や植物の世話(水やり・えさやり)を、進んでしている', '生き物を優しく扱い、命を大切にしている',
+        '季節の変化(花・虫・木の実など)に気づいて、知らせてくれる', '校庭や公園の自然に興味をもち、じっくり観察している',
+        '虫や植物を、むやみにとったり傷つけたりしない'] },
+  { id:'k10', short:'手伝い・仕事', text:'手伝いや仕事を進んでする。', cat:'勤労・奉仕',
+    scene:'掃除・給食当番・配り物や片付け・家庭での様子(連絡帳・日記・懇談会)',
+    ex:['掃除の時間に、すみずみまで進んで取り組んでいる', '給食当番の仕事を、てきぱきと行っている',
+        '頼まれなくても、配り物や片付けを手伝っている', '学級の仕事を自分で見つけて、進んで行っている',
+        '家の手伝いをしていることが、日記や連絡帳から分かる'] },
+  { id:'k11', short:'好き嫌い', text:'自分の好き嫌いにとらわれないで行動する。', cat:'公正・公平',
+    scene:'グループ作り・遊び・順番やルールのある活動',
+    ex:['仲のよい友達だけでなく、だれとでも遊んだり活動したりしている', 'グループを作るとき、だれとでも組める',
+        '好きなことだけでなく、苦手なことにも取り組もうとしている', '順番やルールを守り、ずるをしない',
+        '相手によって態度を変えず、だれの話も聞いている'] },
+  { id:'k12', short:'約束・きまり', text:'約束やきまりを守って生活し、みんなが使うものを大切にする。', cat:'公共心・公徳心',
+    scene:'図書室・遊具やボール・校外学習・学級の話し合いで決めたこと',
+    ex:['学級や学校のきまりを守って生活している', '図書室の本・ボール・遊具など、みんなの物を大切に扱っている',
+        '図書室や校外学習先で、マナーを守っている', '話し合いで決めた約束を守っている',
+        'みんなの物を使ったあと、元の場所に戻している'] }
+];
+const KO_BY = {}; KO_ITEMS.forEach((it,i)=>{ KO_BY[it.id] = Object.assign({no:i+1}, it); });
+const KO_TERMS = TERMS.concat(['年間']);
+
+function pad2(n){ return (n<10?'0':'') + n; }
+function todayStr(){ const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+// 日付から学期を決める(4〜8月=1学期、9〜12月=2学期、1〜3月=3学期)。あとから変えられる
+function termOfDate(s){
+  const m = /^\d{4}-(\d{2})-\d{2}$/.exec(String(s||''));
+  if (!m) return '1学期';
+  const mo = +m[1];
+  return mo>=4 && mo<=8 ? '1学期' : mo>=9 ? '2学期' : '3学期';
+}
+let KV = { tab:'list', term:termOfDate(todayStr()), stu:null, item:'k01', date:todayStr(), wterm:termOfDate(todayStr()),
+           termManual:false, picked:{}, text:'', open:{} };
+
+/* --- データ --- */
+function koMarkKey(stuId, item, term){ return stuId+'|'+item+'|'+term; }
+function koOn(stuId, item, term){ return S.kmark[koMarkKey(stuId, item, term)]==='○'; }
+// 児童×項目ごとのメモ(新しい順)
+function koIndex(){
+  return memo('koidx', ()=>{
+    const m = {};
+    S.kmemo.slice().sort((a,b)=> a['日付']<b['日付'] ? 1 : a['日付']>b['日付'] ? -1 : (a['更新日時']<b['更新日時'] ? 1 : -1))
+      .forEach(x=>{ const k = x['児童ID']+'|'+x['項目']; (m[k] = m[k] || []).push(x); });
+    return m;
+  });
+}
+function koMemos(stuId, item, term){
+  const list = koIndex()[stuId+'|'+item] || [];
+  return term==='年間' ? list : list.filter(x=>x['学期']===term);
+}
+
+/* --- ○:押すとすぐ切りかえ、保存はうしろで(点の保存と同じ) --- */
+function koToggle(stuId, item, term){
+  term = term || KV.term;
+  const k = koMarkKey(stuId, item, term);
+  const val = S.kmark[k]==='○' ? '' : '○';
+  if (val) S.kmark[k] = '○'; else delete S.kmark[k];
+  S.kq[k] = {stuId, item, term, val};
+  bust(); render();
+  clearTimeout(S.saveTimer);
+  S.saveTimer = setTimeout(flushSave, 400);
+}
+function flushKo(){
+  const keys = Object.keys(S.kq);
+  if (!keys.length){ setSaveChip(); return; }
+  const sent = S.kq; S.kq = {};
+  S.kqSent = sent;
+  S.saveBusy = true; setSaveChip();
+  call('saveKoMarks', {marks: keys.map(k=>sent[k])})
+    .then(()=>{ S.kqSent = null; S.saveBusy = false; setSaveChip(); flushSave(); })
+    .catch(e=>{
+      Object.keys(sent).forEach(k=>{ if (!S.kq[k]) S.kq[k] = sent[k]; });
+      S.kqSent = null; S.saveBusy = false;
+      if (!e.auth) S.saveErr = true;
+      if (S.view==='lock') render(); else setSaveChip();
+    });
+}
+function applyPendingKo(){
+  const put = x=>{ const k = koMarkKey(x.stuId, x.item, x.term); if (x.val) S.kmark[k] = '○'; else delete S.kmark[k]; };
+  if (S.kqSent) Object.keys(S.kqSent).forEach(k=>put(S.kqSent[k]));
+  Object.keys(S.kq).forEach(k=>put(S.kq[k]));
+}
+
+/* --- メモを保存・書き直し・消す --- */
+function koSaveMemo(p, done){
+  ovl('保存中…');
+  call('saveKoMemo', p).then(r=>{
+    const at = r.at || '';
+    if (p.id){
+      const x = S.kmemo.find(m=>m['メモID']===p.id);
+      if (x) Object.assign(x, {'項目':p.item, '学期':p.term, '日付':p.date, '本文':p.text.trim(), '更新日時':at});
+    } else {
+      r.ids.forEach((id,i)=>S.kmemo.push({'メモID':id, '児童ID':p.stuIds[i], '項目':p.item, '学期':p.term, '日付':p.date, '本文':p.text.trim(), '更新日時':at}));
+    }
+    bust(); unovl(); if (done) done(); render();
+    toast(p.id ? 'メモを書き直しました' : `${r.ids.length}人にメモを保存しました`);
+  }).catch(fail('保存できませんでした'));
+}
+async function koDelMemo(id){
+  const x = S.kmemo.find(m=>m['メモID']===id);
+  if (!x) return;
+  if (!await askYes('メモを消しますか？', `「${x['本文'].slice(0,40)}${x['本文'].length>40?'…':''}」を消します。元には戻せません。`, '消す')) return;
+  shutModal(); ovl('消しています…');
+  call('deleteKoMemo', {id}).then(()=>{
+    S.kmemo = S.kmemo.filter(m=>m['メモID']!==id);
+    bust(); unovl(); render(); toast('メモを消しました');
+  }).catch(fail('消せませんでした'));
+}
+// メモの小窓:新しく書く(stuId・item を決めて)か、書き直す(id)
+function openKoMemo(stuId, item, id){
+  const x = id ? S.kmemo.find(m=>m['メモID']===id) : null;
+  if (id && !x){ toast('メモが見つかりません'); return; }
+  const st = S.b.students.find(s=>s['児童ID']===(x ? x['児童ID'] : stuId));
+  if (!st) return;
+  const it = KO_BY[x ? x['項目'] : item] || KO_ITEMS[0];
+  const date = x ? x['日付'] : todayStr();
+  const term = x ? x['学期'] : (KV.term!=='年間' ? KV.term : termOfDate(date));
+  modal(`<h3 style="margin-bottom:2px">${esc(st['名前'])} ・ 行動の記録のメモ</h3>
+    <p class="sub" style="margin-bottom:12px">${x ? 'メモを書き直します。' : '見つけた姿を、その日のうちに短く書いておきます。'}</p>
+    <div class="kv">
+      <label for="kmItem">項目</label>
+      <select id="kmItem" style="width:100%" onchange="koFillEx('kmEx','kmText',this.value)">${KO_ITEMS.map(t=>`<option value="${t.id}" ${t.id===it.id?'selected':''}>${KO_BY[t.id].no}. ${esc(t.text)}</option>`).join('')}</select>
+      <label for="kmDate">日付</label>
+      <div class="row" style="gap:8px"><input id="kmDate" type="date" value="${esc(date)}" onchange="if(!this.dataset.tm)$('kmTerm').value=termOfDate(this.value)">
+        <select id="kmTerm" aria-label="学期" onchange="$('kmDate').dataset.tm='1'">${TERMS.map(t=>`<option ${t===term?'selected':''}>${t}</option>`).join('')}</select></div>
+      <label for="kmText">メモ</label>
+      <textarea id="kmText" rows="3" maxlength="400" style="width:100%" placeholder="例:休み時間に、一人でいた友達を遊びに誘っていた">${x ? esc(x['本文']) : ''}</textarea>
+    </div>
+    <div class="koex" id="kmEx">${koExChips(it.id, 'kmText')}</div>
+    <div class="row" style="margin-top:14px">
+      ${x ? `<button class="btn danger sm" onclick="koDelMemo('${q(x['メモID'])}')">このメモを消す</button>` : ''}
+      <span class="grow"></span>
+      <button class="btn sec" onclick="shutModal()">キャンセル</button>
+      <button class="btn pri" id="kmGo">${x ? '書き直す' : '保存'}</button>
+    </div>`, false);
+  $('kmText').focus();
+  $('kmGo').onclick = ()=>{
+    const f = readFields(['kmItem','kmDate','kmTerm','kmText']);
+    const text = f.kmText.trim();
+    if (!text){ toast('メモを書いてください'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.kmDate)){ toast('日付を入れてください'); return; }
+    const p = {item:f.kmItem, date:f.kmDate, term:f.kmTerm, text};
+    if (x) p.id = x['メモID']; else p.stuIds = [st['児童ID']];
+    shutModal();
+    koSaveMemo(p);
+  };
+}
+// 具体的な姿の例:押すとメモ欄に入る
+function koExChips(item, target){
+  const it = KO_BY[item]; if (!it) return '';
+  return `<div class="sub" style="font-size:12px;margin:8px 0 4px">具体的な姿の例(押すとメモに入ります。その子の様子に合わせて書きかえてください)</div>
+    <div class="koexlist">${it.ex.map((e,i)=>`<button type="button" class="koexbtn" onclick="koInsert('${target}','${item}',${i})">${esc(e)}</button>`).join('')}</div>`;
+}
+function koFillEx(boxId, target, item){ const b = $(boxId); if (b) b.innerHTML = koExChips(item, target); if (target==='kwText') KV.item = item; }
+function koInsert(target, item, i){
+  const el = $(target), it = KO_BY[item]; if (!el || !it) return;
+  const add = it.ex[i];
+  el.value = el.value.trim() ? el.value.replace(/\s+$/,'') + (/[。．.!！]$/.test(el.value.trim()) ? '' : '。') + add : add;
+  if (target==='kwText') KV.text = el.value;
+  el.focus();
+}
+
+/* --- 項目の説明(小窓) --- */
+function koItemHtml(id, full){
+  const it = KO_BY[id];
+  return `<div class="koitem">
+    <div class="kohead"><span class="kono">${it.no}</span><b>${esc(it.text)}</b><span class="tag gray">${esc(it.cat)}</span></div>
+    <div class="koshushi"><span class="sub">指導要録の趣旨(${esc(it.cat)}・第1学年及び第2学年)</span><br>${esc(KO_SHUSHI[it.cat])}</div>
+    <div class="sub" style="font-size:12.5px;margin-top:8px"><b>具体的な姿の例</b></div>
+    <ul class="koul">${it.ex.map(e=>`<li>${esc(e)}</li>`).join('')}</ul>
+    <div class="sub" style="font-size:12.5px"><b>見取る場面</b>:${esc(it.scene)}</div>
+    ${full ? '' : `<p class="sub" style="font-size:11.5px;margin-top:10px">出典(趣旨):${esc(KO_SRC)}。具体的な姿の例と見取る場面は、趣旨をもとに作った参考です。</p>`}
+  </div>`;
+}
+function openKoItem(id){
+  modal(`${koItemHtml(id)}
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="shutModal()">閉じる</button></div>`, true);
+}
+
+/* --- 画面 --- */
+function koTab(tab, stu){
+  if (KV.tab==='write' && $('kwText')) KV.text = $('kwText').value;   // 書きかけのメモは残す
+  KV.tab = tab; if (stu) KV.stu = stu;
+  render(); window.scrollTo(0, 0);
+}
+function vKoudou(){
+  const sts = allStudents();
+  if (!sts.length) return `<div class="bar"><button class="btn sec sm" onclick="go('home')">‹ 戻る</button><h2>行動の記録</h2></div>
+    <div class="panel sub">まず名簿を登録してください。<span class="jump" onclick="go('settings','roster')">設定の「名簿」へ</span></div>`;
+  if (KV.tab==='stu' && !sts.find(s=>s['児童ID']===KV.stu)) KV.tab = 'list';
+  if (KO_TERMS.indexOf(KV.term)<0) KV.term = '1学期';
+  const tabs = [['list','一覧と○'],['write','メモを書く'],['items','項目の説明']];
+  const termSeg = `<div class="seg">${KO_TERMS.map(t=>`<button class="${KV.term===t?'on':''}" onclick="KV.term='${t}';render()">${t}</button>`).join('')}</div>`;
+  const body = KV.tab==='write' ? koWriteHtml() : KV.tab==='items' ? koItemsHtml() : KV.tab==='stu' ? koStuHtml() : koListHtml();
+  return `
+    <div class="bar">
+      <button class="btn sec sm" onclick="go('home')">‹ 戻る</button>
+      <div class="seg">${tabs.map(t=>`<button class="${KV.tab===t[0]||(KV.tab==='stu'&&t[0]==='list')?'on':''}" onclick="koTab('${t[0]}')">${t[1]}</button>`).join('')}</div>
+      <span class="grow"></span>
+      ${KV.tab==='write' || KV.tab==='items' ? '' : termSeg}
+      ${KV.tab==='list' ? `<button class="btn pri sm" onclick="exportKoudou()">${ic('file-xls')}Excel出力</button>` : ''}
+    </div>
+    ${body}`;
+}
+// 一覧:児童 × 12項目。○は押すだけ、メモの数を押すとその子のその項目のメモ
+function koListHtml(){
+  const sts = allStudents(), term = KV.term, annual = term==='年間';
+  const cell = (st, it)=>{
+    const id = st['児童ID'], on = koOn(id, it.id, term);
+    const n = koMemos(id, it.id, term).length;
+    const terms = annual ? TERMS.filter(t=>koOn(id, it.id, t)).map(t=>t.charAt(0)) : [];
+    return `<td class="kocell${on?' on':''}">
+      <button class="kobtn${on?' on':''}" aria-pressed="${on}" aria-label="${esc(st['名前'])} ${esc(it.short)} ${term}の○" onclick="koToggle('${q(id)}','${it.id}')">${on?'○':''}</button>
+      <button class="kocnt${n?'':' none'}" title="メモ ${n}件(押すと見る・書く)" onclick="KV.open={'${it.id}':1};koTab('stu','${q(id)}')">${n ? 'メモ'+n : '＋'}</button>
+      ${annual ? `<span class="koterms" title="○をつけた学期">${terms.length ? terms.join('・') : ''}</span>` : ''}</td>`;
+  };
+  const cnt = it=>sts.filter(st=>koOn(st['児童ID'], it.id, term)).length;
+  return `<div class="panel" style="padding:13px">
+    <div class="tblwrap"><table class="gridtbl kotbl">
+      <tr>
+        <th class="stickL" style="left:0;width:36px">番号</th>
+        <th class="stickL stickEdge" style="left:56px;min-width:84px">名前</th>
+        ${KO_ITEMS.map(it=>`<th class="kohd" onclick="openKoItem('${it.id}')" title="${esc(it.text)}(押すと説明)"><span class="kono">${KO_BY[it.id].no}</span><span>${esc(it.short)}</span></th>`).join('')}
+        <th class="kohd" style="cursor:default">○の数</th>
+      </tr>
+      ${sts.map(st=>`<tr>
+        <td class="sub stickL" style="left:0;width:36px">${esc(st['出席番号'])}</td>
+        <td class="stickL stickEdge" style="left:56px"><span class="jump" onclick="KV.open={};koTab('stu','${q(st['児童ID'])}')">${esc(st['名前'])}</span></td>
+        ${KO_ITEMS.map(it=>cell(st, it)).join('')}
+        <td class="kosum">${KO_ITEMS.filter(it=>koOn(st['児童ID'], it.id, term)).length}</td>
+      </tr>`).join('')}
+      <tr class="cntrow"><td class="stickL" style="left:0"></td><td class="stickL stickEdge" style="left:56px">○の人数</td>
+        ${KO_ITEMS.map(it=>`<td class="kosum">${cnt(it)}</td>`).join('')}<td></td></tr>
+    </table></div>
+    <p class="sub" style="margin-top:10px">${term}の○を、マスの「○」の場所を押してつけます(もう一度押すと外れます)。○は、項目の趣旨に照らして<b>十分満足できる状況</b>のときにつけます。
+      ・「メモ3」はその${annual?'1年間':'学期'}のメモの数、「＋」はまだメモがないマス。押すと、その子のメモを見たり書いたりできます。
+      ${annual ? '・ 年間では、各学期に○をつけた学期(1・2・3)が小さく出ます。' : ''}
+      ・ 項目名を押すと、趣旨と具体的な姿の例が見られます。 ・ 名前を押すと、その子の12項目をまとめて見られます。</p>
+  </div>`;
+}
+// メモを書く:日付・項目を選び、見つけた子(何人でも)を押して、メモを書く
+function koWriteHtml(){
+  const sts = allStudents();
+  const it = KO_BY[KV.item] || KO_BY.k01;
+  const nPick = sts.filter(s=>KV.picked[s['児童ID']]).length;
+  const recent = S.kmemo.slice().sort((a,b)=>a['更新日時']<b['更新日時'] ? 1 : a['更新日時']>b['更新日時'] ? -1 : (a['日付']<b['日付']?1:-1)).slice(0, 20);
+  const nameOf = id=>{ const s = S.b.students.find(x=>x['児童ID']===id); return s ? s['名前'] : '(名簿にない子)'; };
+  return `<div class="panel">
+    <div class="kowrite">
+      <div class="row" style="gap:10px;flex-wrap:wrap">
+        <label class="lbl-inline">日付 <input id="kwDate" type="date" value="${esc(KV.date)}" onchange="koDateChange(this.value)"></label>
+        <label class="lbl-inline">学期 <select id="kwTerm" onchange="KV.wterm=this.value;KV.termManual=true">${TERMS.map(t=>`<option ${t===KV.wterm?'selected':''}>${t}</option>`).join('')}</select></label>
+      </div>
+      <div class="plabel" style="margin-top:14px">1. 項目</div>
+      <div class="kochips" role="radiogroup" aria-label="項目">${KO_ITEMS.map(t=>`<button class="chip${t.id===it.id?' on':''}" role="radio" aria-checked="${t.id===it.id}" title="${esc(t.text)}" onclick="KV.item='${t.id}';KV.text=$('kwText').value;render()">${KO_BY[t.id].no}. ${esc(t.short)}</button>`).join('')}</div>
+      <div class="kosel"><b>${it.no}. ${esc(it.text)}</b> <span class="tag gray">${esc(it.cat)}</span> <span class="jump" style="font-size:12.5px;white-space:nowrap" onclick="openKoItem('${it.id}')">趣旨と例を見る</span></div>
+      <div class="plabel" style="margin-top:14px">2. 見つけた子(何人でも)
+        <span class="sub" style="font-weight:400">${nPick}人を選択中</span>
+        ${nPick ? `<span class="jump" style="font-size:12.5px;margin-left:8px" onclick="KV.picked={};KV.text=$('kwText').value;render()">選び直す</span>` : ''}</div>
+      <div class="kochips stu" aria-label="児童">${sts.map(s=>`<button class="chip${KV.picked[s['児童ID']]?' on':''}" aria-pressed="${!!KV.picked[s['児童ID']]}" onclick="koPick(this,'${q(s['児童ID'])}')"><span class="sub" style="font-size:11px">${esc(s['出席番号'])}</span> ${esc(s['名前'])}</button>`).join('')}</div>
+      <div class="plabel" style="margin-top:14px">3. メモ</div>
+      <textarea id="kwText" rows="3" maxlength="400" style="width:100%" placeholder="例:休み時間に、一人でいた友達を遊びに誘っていた" oninput="KV.text=this.value">${esc(KV.text)}</textarea>
+      <div class="koex" id="kwEx">${koExChips(it.id, 'kwText')}</div>
+      <div class="row" style="justify-content:flex-end;margin-top:12px">
+        <button class="btn pri" id="kwGo" onclick="koWriteSave()">${nPick ? nPick+'人に保存' : '保存'}</button>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="plabel">最近書いたメモ(${recent.length}件)</div>
+    ${recent.length ? `<div class="komemos">${recent.map(x=>`<div class="komemo">
+        <div class="kometa"><span class="sub">${esc(fmtDate(x['日付'])||x['日付'])} ・ ${esc(x['学期'])}</span>
+          <b>${esc(nameOf(x['児童ID']))}</b><span class="tag gray">${KO_BY[x['項目']] ? KO_BY[x['項目']].no+'. '+esc(KO_BY[x['項目']].short) : esc(x['項目'])}</span>
+          <span class="grow"></span><button class="btn ghost sm" onclick="openKoMemo(null,null,'${q(x['メモID'])}')">${ic('pencil-simple')}直す</button></div>
+        <div class="kotext">${esc(x['本文'])}</div></div>`).join('')}</div>` : '<p class="sub">まだメモはありません。</p>'}
+  </div>`;
+}
+function koDateChange(v){
+  KV.date = v;
+  if (!KV.termManual){ KV.wterm = termOfDate(v); const s = $('kwTerm'); if (s) s.value = KV.wterm; }
+}
+// 子どもを選ぶときは画面を描きなおさない(書きかけのメモがそのまま残る)
+function koPick(el, id){
+  if (KV.picked[id]) delete KV.picked[id]; else KV.picked[id] = 1;
+  const on = !!KV.picked[id];
+  el.classList.toggle('on', on); el.setAttribute('aria-pressed', on);
+  const n = Object.keys(KV.picked).filter(k=>S.b.students.find(s=>s['児童ID']===k)).length;
+  const b = $('kwGo'); if (b) b.textContent = n ? n+'人に保存' : '保存';
+  const lab = el.closest('.kowrite').querySelectorAll('.plabel')[1].querySelector('.sub');
+  if (lab) lab.textContent = n + '人を選択中';
+}
+function koWriteSave(){
+  KV.text = $('kwText').value;
+  const date = $('kwDate').value, term = $('kwTerm').value;
+  const ids = allStudents().map(s=>s['児童ID']).filter(id=>KV.picked[id]);
+  if (!ids.length){ toast('見つけた子を選んでください'); return; }
+  if (!KV.text.trim()){ toast('メモを書いてください'); $('kwText').focus(); return; }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('日付を入れてください'); return; }
+  KV.date = date; KV.wterm = term;
+  koSaveMemo({stuIds: ids, item: KV.item, date, term, text: KV.text}, ()=>{ KV.text = ''; KV.picked = {}; });
+}
+// 児童ごと:12項目それぞれの○(学期・年間)とメモ
+function koStuHtml(){
+  const sts = allStudents(), idx = sts.findIndex(s=>s['児童ID']===KV.stu), st = sts[idx];
+  const prev = sts[idx-1], next = sts[idx+1], term = KV.term, id = st['児童ID'];
+  const total = KO_ITEMS.reduce((a,it)=>a + koMemos(id, it.id, term).length, 0);
+  return `<div class="bar">
+      <button class="btn sec sm" onclick="koTab('list')">‹ 一覧へ</button>
+      <div class="stuhead"><div class="initial">${esc((st['名前']||'?').slice(0,1))}</div>
+        <div><h2>${esc(st['名前'])}</h2><div class="sub">${esc(st['出席番号'])}番 ・ ${term}のメモ ${total}件 ・ ○ ${KO_ITEMS.filter(it=>koOn(id, it.id, term)).length}</div></div></div>
+      <span class="grow"></span>
+      <button class="btn sec sm" ${prev?'':'disabled'} onclick="koTab('stu','${prev?q(prev['児童ID']):''}')">‹ 前の子</button>
+      <button class="btn sec sm" ${next?'':'disabled'} onclick="koTab('stu','${next?q(next['児童ID']):''}')">次の子 ›</button>
+    </div>
+    <div class="kostu">${KO_ITEMS.map(it=>{
+      const ms = koMemos(id, it.id, term);
+      const open = !!KV.open[it.id];
+      return `<div class="panel kocard">
+        <div class="kohead"><span class="kono">${KO_BY[it.id].no}</span><b class="kottl">${esc(it.text)}</b>
+          <div class="kotoggles">${KO_TERMS.map(t=>`<button class="kobtn sm${koOn(id, it.id, t)?' on':''}${t===term?' cur':''}" aria-pressed="${koOn(id, it.id, t)}" title="${t}の○" onclick="koToggle('${q(id)}','${it.id}','${t}')"><small>${t==='年間'?'年':t.charAt(0)}</small>${koOn(id, it.id, t)?'○':''}</button>`).join('')}</div>
+        </div>
+        ${ms.length ? `<div class="komemos">${ms.map(x=>`<div class="komemo"><div class="kometa"><span class="sub">${esc(fmtDate(x['日付'])||x['日付'])}${term==='年間'?' ・ '+esc(x['学期']):''}</span><span class="grow"></span>
+            <button class="btn ghost sm" onclick="openKoMemo(null,null,'${q(x['メモID'])}')">${ic('pencil-simple')}直す</button></div>
+            <div class="kotext">${esc(x['本文'])}</div></div>`).join('')}</div>` : `<p class="sub" style="font-size:12.5px;margin:4px 0 0">${term==='年間'?'':term+'の'}メモはまだありません。</p>`}
+        <div class="row" style="gap:8px;margin-top:8px">
+          <button class="btn sec sm" onclick="openKoMemo('${q(id)}','${it.id}')">＋ メモを書く</button>
+          <button class="btn ghost sm" aria-expanded="${open}" onclick="KV.open['${it.id}']=${open?0:1};render()">${open?'説明を閉じる':'趣旨と具体的な姿の例'}</button>
+        </div>
+        ${open ? `<div style="margin-top:8px">${koItemHtml(it.id, true)}</div>` : ''}
+      </div>`;
+    }).join('')}</div>
+    <p class="sub" style="margin-top:6px">○のボタンは 1=1学期・2=2学期・3=3学期・年=年間。いま見ている${term}のボタンは枠が太くなっています。出典(趣旨):${esc(KO_SRC)}。</p>`;
+}
+// 項目の説明:12項目すべての趣旨と具体的な姿の例
+function koItemsHtml(){
+  return `<div class="panel" style="margin-bottom:10px">
+      <p><b>行動の記録の○のつけ方</b>:各教科・道徳科・特別活動など、学校生活全体で見られた子どもの行動について、項目ごとに<b>趣旨に照らして十分満足できる状況にあると判断されるとき</b>に○をつけます(文部科学省の通知の別紙1)。</p>
+      <p class="sub" style="margin-top:6px">ふだんは「メモを書く」で見つけた姿を残しておき、学期末に「一覧と○」でメモを見ながら○をつけると、根拠のある評価になります。</p>
+    </div>
+    <div class="kogrid">${KO_ITEMS.map(it=>`<div class="panel">${koItemHtml(it.id, true)}</div>`).join('')}</div>
+    <p class="sub" style="margin-top:10px">出典(趣旨):${esc(KO_SRC)}。上の項目名は学校の様式のもので、「基本的な生活習慣」は安全・あいさつ・整理整とんの3つに分かれています。具体的な姿の例と見取る場面は、趣旨をもとに作った参考です。学校や学年の目標に合わせて読みかえてください。</p>`;
+}
+// Excel出力:○の一覧と、メモの一覧
+function exportKoudou(){
+  const sts = allStudents(), term = KV.term;
+  if (!sts.length){ alertBox('出力できません', '名簿がまだありません。'); return; }
+  const head = ['番号','名前'].concat(KO_ITEMS.map(it=>KO_BY[it.id].no+'. '+it.short), ['○の数']);
+  const rows = sts.map(st=>{
+    const id = st['児童ID'];
+    return [st['出席番号'], st['名前']].concat(KO_ITEMS.map(it=>koOn(id, it.id, term)?'○':''), [String(KO_ITEMS.filter(it=>koOn(id, it.id, term)).length)]);
+  });
+  const memos = [];
+  sts.forEach(st=>KO_ITEMS.forEach(it=>koMemos(st['児童ID'], it.id, term).slice().reverse().forEach(x=>
+    memos.push([st['出席番号'], st['名前'], KO_BY[it.id].no+'. '+it.text, x['学期'], x['日付'], x['本文']]))));
+  ovl('Excelファイルを作成中…');
+  call('exportKoudou', {
+    title: `${cls()['クラス名']} 行動の記録(${term})`,
+    note: `○は趣旨に照らして十分満足できる状況 / メモ ${memos.length}件`,
+    blocks: [
+      {heading: '○の一覧(' + term + ')', header: head, rows},
+      {heading: '項目', header: ['番号','項目','指導要録の項目'], rows: KO_ITEMS.map(it=>[String(KO_BY[it.id].no), it.text, it.cat])},
+      {heading: 'メモ(' + term + ')', header: ['番号','名前','項目','学期','日付','メモ'], rows: memos}
+    ]
+  }).then(r=>{ unovl(); showDownload(r.url); }).catch(fail('出力できませんでした'));
+}
+
 /* ================= 使い方 ================= */
 let GOPEN = {};
 const GUIDE = [
@@ -4007,6 +4490,15 @@ const GUIDE = [
       <li>このファイルは<b>1クラス専用</b>です。別のクラスを扱うときは、スプレッドシートをコピーして別ファイルとして使ってください。</li>
     </ul>` },
 
+  { t:'行動の記録(見つけた姿のメモと○)', b:`
+    <p>ホームの「行動の記録」から開きます。指導要録の「行動の記録」の12項目(安全に気をつけて生活する 〜 約束やきまりを守って生活し…)について、ふだん見つけた子どもの姿をメモしておき、学期末に○をつけるための画面です。</p>
+    <ul style="padding-left:20px;line-height:1.9">
+      <li><b>メモを書く</b> … 日付と項目を選び、見つけた子を押して(何人でも)、メモを書いて保存します。同じことを何人かがしていたら、まとめて保存できます。学期は日付から自動で決まります(4〜8月=1学期、9〜12月=2学期、1〜3月=3学期。変えることもできます)。</li>
+      <li><b>一覧と○</b> … 全員×12項目の表です。マスの丸いボタンを押すと○がつき、もう一度押すと外れます(自動で保存)。「メモ3」はその学期のメモの数で、押すとその子のメモを見たり書き直したりできます。上の「1学期/2学期/3学期/年間」で切りかえます。</li>
+      <li><b>名前を押すと</b>、その子の12項目をまとめて見られます。学期・年間の○もここでつけられます。</li>
+      <li><b>項目の説明</b> … 指導要録の趣旨(文部科学省の通知の原文)と、具体的な姿の例・見取る場面をのせています。メモを書くときも、例を押すとメモ欄に入ります。</li>
+      <li>○は「趣旨に照らして<b>十分満足できる状況</b>」のときにつけます。Excel出力で、○の一覧とメモの一覧を出せます。</li>
+    </ul>` },
   { t:'困ったとき', b:`
     <ul style="padding-left:20px;line-height:1.9">
       <li><b>「保存できていません」と出た</b>:通信の一時的なエラーです。その表示を押すと、もう一度送られます。入力した内容は消えていません。</li>
