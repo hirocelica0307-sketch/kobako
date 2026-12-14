@@ -52,6 +52,8 @@ const ATELIER_CARDS = {
     { grade: 'low', file: 'muse-ohana', name: 'おはなばたけ' },
     { grade: 'high', file: 'muse-panya', name: 'まちの パンやさん' },
     { grade: 'low', file: 'muse-densha', name: 'でんしゃの うんてんし' },
+    { grade: 'low', file: 'muse-kisha', name: 'きしゃぽっぽ' },
+    { grade: 'low', file: 'muse-hitsuji', name: 'ひつじの ぼくじょう' },
   ],
   g1: [
     { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
@@ -148,6 +150,7 @@ const ATELIER_CARDS = {
     { grade: 'high', file: 'muse-tablet', name: 'おしごと タブレット' },
     { grade: 'low', file: 'muse-shinbun', name: 'おしごと しんぶん' },
     { grade: 'high', file: 'muse-hotchkiss', name: 'おしごと ホッチキス' },
+    { grade: 'low', file: 'muse-mitsubachi', name: 'ミツバチの チーム' },
   ],
   shoujou: [
     { grade: 'low', file: 'muse-nijishoujou', name: 'にじの しょうじょう（カラー）' },
@@ -200,6 +203,7 @@ const ATELIER_CARDS = {
     { grade: 'low', file: 'muse-gakkoutankenbingo', name: 'がっこう たんけん ビンゴ' },
     { grade: 'high', file: 'muse-natsumatsuribingo', name: '夏祭りわっしょいビンゴ' },
     { grade: 'low', file: 'muse-fuyutedukuribingo', name: 'ふゆやすみ てづくりビンゴ' },
+    { grade: 'low', file: 'muse-fuyuyasumibingo', name: 'ふゆやすみ ビンゴ' },
   ],
   sugoroku: [
     { grade: 'low', file: 'muse-oshougatsu', name: 'おしょうがつ すごろく', landscape: true },
@@ -218,6 +222,7 @@ const ATELIER_CARDS = {
     { grade: 'high', file: 'muse-sakuradensha', name: 'さくらでんしゃ 新学期すごろく', landscape: true },
     { grade: 'low', file: 'muse-campsugoroku', name: 'キャンプ すごろく', landscape: true },
     { grade: 'high', file: 'muse-hoshizorasugoroku', name: '冬の星空すごろく', landscape: true },
+    { grade: 'low', file: 'muse-fuyuyasumisugoroku', name: 'ふゆやすみ すごろく', landscape: true },
   ],
   marathon: [
     { grade: 'high', file: 'muse-boukenmarathon', name: 'ぼうけん マラソン', landscape: true },
