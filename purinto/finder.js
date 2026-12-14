@@ -130,6 +130,9 @@
         { cat: 'arigato', title: 'ありがとう・いいところ', icon: '💌', p: 'gakkyu', m: [2, 3], desc: 'ともだちに ありがとう・いいところを つたえる きりとり カード。', kw: '感謝 ありがとう いいところ見つけ メッセージ', s: ['gakkatsu', 'dotoku'] },
         { cat: 'kakari', title: '係カード', icon: '🧹', p: 'gakkyu', m: [4, 9, 1], desc: '係の なまえ・メンバー・しごとを 書く カード。', kw: '係 係活動 当番 掲示' },
         { cat: 'ichiran', title: '係 いちらん表', icon: '📋', p: 'gakkyu', m: [4, 9, 1], desc: 'クラスの 係を 1まいに まとめた 表。', kw: '係 一覧 当番表 掲示' },
+        { cat: 'bingo', title: 'ビンゴ（絵の カード）', icon: '🎯', p: 'bingo', m: [4, 7, 8, 12, 1], g: ['low', 'high'], desc: '新学期・夏休み・冬休みの 絵入り ビンゴ。', kw: 'ビンゴ 冬休み 夏休み 新学期 ともだち 交流', s: ['gakkatsu', 'seikatsu'] },
+        { cat: 'sugoroku', title: 'すごろく（絵の カード）', icon: '🎲', p: 'bingo', m: [4, 7, 8, 12, 1], g: ['low', 'high'], desc: 'おしょうがつ・新学期・夏休み・冬休みの 絵入り すごろく（よこ）。', kw: 'すごろく 双六 冬休み 夏休み 新学期 お正月 おしょうがつ', s: ['gakkatsu', 'seikatsu'] },
+        { cat: 'marathon', title: 'マラソン カード', icon: '👟', p: 'challenge', m: [11, 12, 1, 2], desc: 'マラソン大会・持久走の きろく（よこ）。', kw: 'マラソン 持久走 じきゅうそう 記録 体育', s: ['taiiku', 'gakkatsu'] },
     ];
 
     /* award: 賞状メーカー（文字を 入れて つくる。デザインは award.js） */

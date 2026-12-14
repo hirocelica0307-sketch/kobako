@@ -197,7 +197,6 @@ body[data-view="top"] .top .search { visibility: hidden; }
 
 @media (max-width: 1100px) {
   .tgroups { grid-template-columns: 1fr 1fr; }
-  .tgr-print { grid-row: span 2; }
   .trec .ftiles { grid-template-columns: repeat(3, 1fr); }
   .ebody { grid-template-columns: 340px 1fr; }
   .dgrid { grid-template-columns: repeat(2, 1fr); }
@@ -232,7 +231,6 @@ body[data-view="top"] .top .search { visibility: hidden; }
   .btn-go { padding: 9px 14px; font-size: 14px; }
   .tq { font-size: 20px; margin-top: 20px; }
   .tgroups { grid-template-columns: 1fr; }
-  .tgr-print { grid-row: auto; }
   .trec .ftiles { grid-template-columns: repeat(2, 1fr); }
   .ftiles { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .tdesc { display: none; }
@@ -815,12 +813,71 @@ table.tl { width: 100%; border-collapse: collapse; }
 .sgc.on { background: #fff59d; box-shadow: inset 0 0 0 .8mm #d32f2f; border-radius: 50%; }
 .sg-found { text-align: center; font-size: 4.6mm; }
 
+/* ---------- トップ（3つ）・たな（項目 → いちらん） ---------- */
+.thero-s { padding: 16px 22px; }
+.thero-s .thero-ic { width: 64px; height: 64px; }
+.tbig { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 22px; }
+.tbtn { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 30px 18px 22px; background: #fff; border: 2px solid var(--line); border-top: 10px solid var(--gc); border-radius: 24px; color: var(--ink); text-decoration: none; transition: transform .12s, box-shadow .12s, border-color .12s; }
+.tbtn:hover, .tbtn:focus-visible { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0,0,0,.12); border-color: var(--gc); outline: none; }
+.tbtn-ic { font-size: 84px; line-height: 1; }
+.tbtn-ic img.e3d { width: 1em; height: 1em; }
+.tbtn-t { display: flex; flex-direction: column; gap: 6px; }
+.tbtn-t b { font: 400 34px var(--title-font); color: var(--gc); }
+.tbtn-t small { font-size: 13px; font-weight: 700; color: #7a6b5c; }
+.tbtn-n { background: var(--gl); color: var(--gc); font-weight: 700; font-size: 14px; border-radius: 999px; padding: 4px 14px; }
+.shelf { max-width: 1180px; margin: 0 auto; padding: 16px 18px 60px; }
+.sbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; }
+.sback { text-decoration: none; }
+.stitle { margin: 0; font: 400 28px var(--title-font); color: var(--gc, #c2560f); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.stitle img.e3d { width: 1.1em; height: 1.1em; }
+.stitle small { font: 700 14px var(--ui-font); color: #fff; background: var(--gc, var(--accent)); border-radius: 999px; padding: 3px 12px; }
+.slead { margin: 0 0 14px; font-weight: 700; color: #6b5d4f; }
+.scats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.shead { grid-column: 1 / -1; margin: 14px 2px 0; font-size: 18px; color: #6b5d4f; }
+.shead:first-child { margin-top: 0; }
+.shead img.e3d { width: 1.2em; height: 1.2em; vertical-align: -4px; }
+.scat { position: relative; display: flex; flex-direction: column; background: #fff; border: 2px solid var(--line); border-radius: 16px; overflow: hidden; color: var(--ink); text-decoration: none; transition: transform .12s, box-shadow .12s, border-color .12s; }
+.scat:hover, .scat:focus-visible { border-color: var(--gc); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.12); outline: none; }
+.scat .thumb { aspect-ratio: 4 / 3; }
+.scat .thumb .th-svg, .scat .thumb .th-page { opacity: .95; }
+.scat-t { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px 12px; }
+.scat-t b { font-size: 16px; display: flex; align-items: center; gap: 6px; }
+.scat-ic img.e3d { width: 26px; height: 26px; vertical-align: middle; }
+.scat-t small { font-size: 12px; font-weight: 700; color: #7a6b5c; line-height: 1.5; }
+.scat-n { position: absolute; top: 8px; right: 8px; background: var(--gc); color: #fff; font-weight: 700; font-size: 14px; border-radius: 999px; padding: 3px 12px; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.spdf { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; }
+.spdf .btn-print { width: auto; margin: 0; padding: 13px 22px; font-size: 17px; }
+.spdf .uhint { flex-basis: 100%; margin: 0; }
+.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; align-items: start; }
+.stile { display: flex; flex-direction: column; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.12); border: 2px solid transparent; color: var(--ink); text-decoration: none; transition: transform .12s, border-color .12s; }
+.stile:hover, .stile:focus-visible { border-color: var(--gc, var(--accent)); transform: translateY(-2px); outline: none; }
+.stile-t { padding: 7px 9px 9px; font-size: 13px; font-weight: 700; line-height: 1.45; }
+.stile-t .gr { margin-right: 5px; }
+.thumb.land { aspect-ratio: 297 / 210; }
+.sheet.land { width: 297mm; height: 210mm; }
+@media (max-width: 900px) {
+  .tbig { grid-template-columns: 1fr; gap: 12px; }
+  .tbtn { flex-direction: row; text-align: left; padding: 16px 18px; gap: 16px; }
+  .tbtn-ic { font-size: 56px; }
+  .tbtn-t { flex: 1; }
+  .tbtn-t b { font-size: 28px; }
+  .tbtn-n { align-self: center; }
+}
+@media (max-width: 600px) {
+  .shelf { padding: 12px 12px 40px; }
+  .stitle { font-size: 22px; }
+  .scats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .sgrid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .tbtn-t small { display: none; }
+}
+
 @media print {
   html, body { background: #fff; }
   body > *:not(#print) { display: none !important; }
   #print { display: block; }
   #print > .page { box-shadow: none; break-after: page; page-break-after: always; margin: 0; }
   #print > .sheet { width: 210mm; height: 297mm; overflow: hidden; break-after: page; page-break-after: always; }
+  #print > .sheet.land { width: 297mm; height: 210mm; page: land; }
   #print > :last-child { break-after: auto; page-break-after: auto; }
 }
 

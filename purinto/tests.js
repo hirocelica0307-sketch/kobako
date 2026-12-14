@@ -367,7 +367,7 @@
         t('さがす：id が かぶらない', new Set(items.map(it => it.id)).size === items.length);
         t('さがす：目的・教科・学年が ただしい', items.every(it => F.purposeOf(it.purpose) && it.subjects.length && it.subjects.every(F.subjLabel) && it.grades.length && it.grades.every(g => F.GRADES.some(x => x.k === g))));
         t('さがす：月は 1〜12', items.every(it => it.months.every(m => m >= 1 && m <= 12)));
-        t('さがす：めあてカード 19カテゴリ', items.filter(it => it.kind === 'meate').length === 19);
+        t('さがす：めあてカード 22カテゴリ（ビンゴ・すごろく・マラソンを ふくむ）', items.filter(it => it.kind === 'meate').length === 22);
         const ids = f => F.filter(items, f).map(it => it.id);
         for (const [q, want] of [['くく', 'kentei'], ['九九', 'kentei'], ['てつぼう', 'tetsubou'], ['鉄棒', 'tetsubou'], ['ナンプレ', 'sudoku'], ['すうどく', 'sudoku'],
             ['うんどうかい', 'meate:undo'], ['運動会', 'meate:undo'], ['目標', 'meate:g1'], ['2がっき', 'meate:g2'], ['さくぶん', 'anone'], ['かかり', 'meate:kakari'], ['コグトレ', 'diffs'], ['あのね にっき', 'anone']])
