@@ -503,14 +503,14 @@ const G = window.Manabi, MM = window.ManabiMondai;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/* ---------- 絵（Fluent Emoji 3D。assets/README.txt） ---------- */
+/* ---------- 絵（Canva の AI で 作った もの。assets/README.txt） ---------- */
 const EMO = {
     island: 'desert-island', ki: 'wood', ishi: 'rock', hana: 'tulip', kakera: 'sparkles',
     ie1: 'hut', ie2: 'house', ie3: 'house-with-garden',
     mori1: 'seedling', mori2: 'evergreen-tree', mori3: 'deciduous-tree',
     funsui1: 'fountain', funsui2: 'fountain', funsui3: 'fountain',
 };
-const emoSrc = k => 'assets/emoji/' + (EMO[k] || k) + '.webp';
+const emoSrc = k => 'assets/img/' + (EMO[k] || k) + '.webp';
 const emoImg = (k, cls) => `<img class="${cls || ''}" src="${emoSrc(k)}" alt="">`;
 function fillEmo(root) { (root || document).querySelectorAll('img[data-emo]').forEach(im => { im.src = emoSrc(im.dataset.emo); }); }
 function fillIcons(root) { if (window.ManabiIcons) window.ManabiIcons.fill(root || document); }

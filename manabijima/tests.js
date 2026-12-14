@@ -191,6 +191,16 @@ t('単元・しま・たてものの 名前も', names.length === 0, names);
 /* ---------- ファイル ---------- */
 t('そとの サイトを よまない', !/<script[^>]+src=["']https?:/i.test(html) && !/<link[^>]+href=["']https?:/i.test(html));
 t('lib/qrcode.js が ある', fs.existsSync(path.join(__dirname, 'lib', 'qrcode.js')));
+const emoMap = (html.match(/const EMO = \{([\s\S]*?)\};/) || [])[1] || '';
+const imgNames = [...new Set([...emoMap.matchAll(/'([a-z-]+)'/g)].map(m => m[1]))];
+const missImg = imgNames.filter(n => !fs.existsSync(path.join(__dirname, 'assets', 'img', n + '.webp')));
+t('つかう 絵が ぜんぶ assets/img に ある', imgNames.length >= 12 && missImg.length === 0, missImg);
+const ib = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'assets', 'icons.js'), 'utf8'), { globalThis: ib, window: undefined });
+const icNames = [...new Set([...html.matchAll(/data-ic="([a-z-]+)"/g), ...html.matchAll(/data-ic=\\?"\$\{sound \? '([a-z-]+)' : '([a-z-]+)'\}/g)].flatMap(m => m.slice(1)).filter(Boolean))];
+const missIc = icNames.filter(n => !ib.ManabiIcons.ICONS[n]);
+t('つかう アイコンが ぜんぶ icons.js に ある', icNames.length >= 8 && missIc.length === 0, missIc);
+t('アプリの アイコンが ある', ['app-icon.png', 'app-icon-180.png'].every(f => fs.existsSync(path.join(__dirname, 'assets', f))));
+t('素材の 一覧が ある', fs.existsSync(path.join(__dirname, 'assets', 'README.txt')));
 
 /* ---------- けっか ---------- */
 let fail = 0;
