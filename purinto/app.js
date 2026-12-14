@@ -37,13 +37,7 @@
     const aw = Object.assign(AW.defaults(), store.get('purinto-award', {}), { names: store.get('purinto-award-names', '', true) });
     const find = Object.assign({ q: '', purpose: '', subject: '', grade: '', month: '' }, store.get('purinto-find', {}), { q: '' });
     let homeScroll = 0, backTo = '';
-
-    /* トップ画面の まとまり（finder.js の 目的を 3つに わける） */
-    const TOP_GROUPS = [
-        { k: 'print', icon: '📝', label: 'プリント', sub: 'もんだい・あそび・作文・パズル', ps: ['asobu', 'kuku', 'kaku', 'atama', 'e', 'bingo'] },
-        { k: 'card', icon: '🌸', label: 'カード', sub: 'めあて・行事・けんてい・学級づくり', ps: ['meate', 'gyoji', 'challenge', 'gakkyu'] },
-        { k: 'award', icon: '🏆', label: '賞状', sub: 'かわいい・かっこいい・カラー／白黒・なまえ入り', ps: ['shou'] },
-    ];
+    const shelf = { g: '', k: '', grade: '', mono: false };
 
     /* めあてカードの せってい（meate/core.js の S） */
     (function loadCardOpts() {
@@ -66,6 +60,11 @@
     function readHash() {
         const raw = location.hash.slice(1);
         const h = new URLSearchParams(raw);
+        if (h.has('g')) {
+            shelf.g = h.get('g');
+            shelf.k = h.get('k') || '';
+            return 'shelf';
+        }
         if (h.has('list')) {
             const k = h.get('list');
             find.purpose = F.purposeOf(k) ? k : '';
@@ -242,34 +241,139 @@
         window.scrollTo(0, 0);
     }
 
-    /* ================= トップ 画面 ================= */
+    /* ================= トップ（3つ）→ 項目 → いちらん・PDF ================= */
+    /* たな：#g=print|card|award（項目と まいすう）→ #g=…&k=項目（いちらん。まとめて いんさつ／PDF） */
+    const LAND_RE = /viewBox="0 0 297 210"/;
+    const sheetItem = it => {
+        const e = SH.CATALOG.find(c => c.id === it.id);
+        let page = null;
+        const pg = () => page || (page = SH.buildSheet(e, {}, 7).page);
+        return { key: 'p:' + it.id, name: noEmoji(it.title), href: it.href, grades: it.grades, kind: 'sheet',
+            thumb: () => `<span class="th-page">${pg()}</span>`, page: pg, land: () => pg().includes('page land') };
+    };
+    const cardItem = ds => {
+        let svg = null;
+        const sv = () => svg || (svg = renderDesign(ds));
+        return { key: 'c:' + ds.id, name: ds.name.replace(/（線画カード）$/, ''), href: `#c=${ds.cat}&d=${ds.id}`, grade: ds.grade, kind: 'card',
+            thumb: () => `<span class="th-svg">${sv()}</span>`, page: () => sheetWrap(sv()), land: () => LAND_RE.test(sv()) };
+    };
+    const awardItem = d => ({ key: 'a:' + d.id, name: d.name, href: `#a=${d.id}&s=${d.style}`, kind: 'award',
+        thumb: () => `<span class="th-svg">${AW.render(d, AW_SAMPLE, 'なまえ', { mono: shelf.mono })}</span>`,
+        page: () => sheetWrap(AW.render(d, AW_SAMPLE, 'なまえ', { mono: shelf.mono })), land: () => false });
+
+    let SHELF = null;
+    function buildShelf() {
+        const sheets = p => ITEMS.filter(it => it.kind === 'sheet' && it.purpose === p);
+        const P = k => F.purposeOf(k);
+        const print = ['asobu', 'kuku', 'kaku', 'atama', 'e'].map(k => ({ k, icon: P(k).icon, label: P(k).label, sub: P(k).sub, items: sheets(k).map(sheetItem) }));
+        print.push(
+            { k: 'bingo', icon: '🎯', label: 'ビンゴ', sub: 'たんけん・きせつ・やさしさ・冬休み など', items: [...sheets('bingo').filter(it => it.id !== 'sugoroku').map(sheetItem), ...cardList('bingo').map(cardItem)] },
+            { k: 'sugoroku', icon: '🎲', label: 'すごろく', sub: 'うんどう・おしょうがつ・新学期・冬休み など（よこ）', items: [...sheets('bingo').filter(it => it.id === 'sugoroku').map(sheetItem), ...cardList('sugoroku').map(cardItem)] },
+            { k: 'challenge', icon: P('challenge').icon, label: 'けんてい・てつぼう', sub: '音読・九九けんてい・てつぼう わざ', items: sheets('challenge').map(sheetItem) },
+            { k: 'kokoro', icon: '😊', label: 'きもち・こころ', sub: 'きもちの かお', items: sheets('gakkyu').map(sheetItem) },
+        );
+        const tagOf = cat => F.MEATE_TAGS.find(t => t.cat === cat) || {};
+        const cardCat = (cat, extra) => { const t = Object.assign({}, tagOf(cat), extra); return { k: cat, icon: t.icon || CAT_ICONS[cat] || '📝', label: t.title || CATS[cat].name, sub: t.desc || '', head: t.head, items: cardList(cat).map(cardItem) }; };
+        const card = [];
+        const groups = [['meate', ['jiko', 'g1', 'g2', 'g3', 'matome', 'seicho']], ['gyoji', ['undo', 'ongaku', 'ensoku', 'natsu', 'tanjoubi', 'sotsugyo']],
+            ['challenge', ['dokusho', 'ganbari', 'nawa', 'marathon']], ['gakkyu', ['arigato', 'kakari', 'ichiran']]];
+        const GHEAD = { meate: '🌸 めあて・ふりかえり', gyoji: '🎈 行事・おいわい', challenge: '🏅 きろく・チャレンジ', gakkyu: '🤝 学級づくり' };
+        for (const [g, cats] of groups) cats.forEach((cat, i) => {
+            if (!CATS[cat]) return;
+            const c = cardCat(cat);
+            if (i === 0) c.head = GHEAD[g];
+            card.push(c);
+        });
+        const at = s => F.AWARD_TAGS.find(t => t.style === s);
+        const award = ['cute', 'cool'].map(s => ({ k: s, icon: at(s).icon, label: at(s).title, sub: at(s).desc, mono: true, items: AW.DESIGNS.filter(d => d.style === s).map(awardItem) }));
+        award.push(cardCat('shoujou', { title: 'しょうじょう カード（ぬりえ・カラー）', desc: '絵が 入った しょうじょう。線画は 子どもが 色を ぬる。' }));
+        const all = [
+            { k: 'print', icon: '📝', label: 'プリント', sub: 'あそんで まなぶ・九九・作文・ビンゴ・すごろく', cats: print },
+            { k: 'card', icon: '🌸', label: 'カード', sub: 'じこしょうかい・めあて・行事・係', cats: card },
+            { k: 'award', icon: '🏆', label: '賞状', sub: 'かわいい・かっこいい・ぬりえ', cats: award },
+        ];
+        for (const g of all) g.cats = g.cats.filter(c => c.items.length);
+        return all;
+    }
+    const shelfGroup = k => (SHELF || (SHELF = buildShelf())).find(g => g.k === k);
+    const countOf = g => g.cats.reduce((n, c) => n + c.items.length, 0);
+    const gradeOk = it => !shelf.grade || (it.grade ? it.grade === shelf.grade : !it.grades || it.grades.includes(shelf.grade));
+    const SGRADE = [['', 'ぜんぶ'], ['low', '低学年'], ['mid', '中学年'], ['high', '高学年']];
+
+    /* 見本の 絵（見えた ものから じゅんに） */
+    const STHUMB = new Map();
+    function shelfItemByKey(key) {
+        for (const g of SHELF) for (const c of g.cats) { const it = c.items.find(x => x.key === key); if (it) return it; }
+        return null;
+    }
+    function fillShelfThumb(el) {
+        const key = el.dataset.sth, mk = key + (shelf.mono ? '|m' : '');
+        try {
+            if (!STHUMB.has(mk)) { const it = shelfItemByKey(key); STHUMB.set(mk, it ? it.thumb() : ''); }
+            el.innerHTML = STHUMB.get(mk);
+            el.classList.add('filled');
+            emojify(el);
+            scaleThumb(el);
+        } catch (e) { console.warn('thumb', key, e); }
+    }
+    const sio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(en => {
+        if (en.isIntersecting) { sio.unobserve(en.target); fillShelfThumb(en.target); }
+    }), { rootMargin: '300px 0px' }) : null;
+    const watchShelf = box => box.querySelectorAll('.thumb[data-sth]:not(.filled)').forEach(el => sio ? sio.observe(el) : fillShelfThumb(el));
+
     function renderTop() {
-        $('topGroups').innerHTML = TOP_GROUPS.map(g => {
-            const cnt = ITEMS.filter(it => g.ps.includes(it.purpose)).length;
-            /* 賞状は しゅるいが すくないので、それぞれを じかに ひらく */
-            const btns = g.k === 'award' ? ITEMS.filter(it => it.purpose === 'shou').map(it =>
-                `<a class="tpu" href="${it.href}"><span class="tpu-ic">${it.icon}</span><span class="tpu-t"><b>${esc(noEmoji(it.title))}</b><small>${esc(noEmoji(it.desc))}</small></span></a>`).join('') : g.ps.map(k => {
-                const p = F.purposeOf(k), n = ITEMS.filter(it => it.purpose === k).length;
-                return `<a class="tpu" href="#list=${k}"><span class="tpu-ic">${p.icon}</span><span class="tpu-t"><b>${esc(p.label)}</b><small>${esc(p.sub)}</small></span><span class="tpu-n">${n}</span></a>`;
-            }).join('');
-            return `<section class="tgroup tgr-${g.k}"><h3><span class="tgr-ic">${g.icon}</span>${esc(g.label)}<small>${esc(g.sub)}${g.k === 'award' ? '' : `・${cnt}しゅるい`}</small></h3><div class="tpus">${btns}</div></section>`;
-        }).join('');
-        const rec = F.forMonth(ITEMS, NOW_MONTH).slice(0, 6);
-        $('topRec').innerHTML = rec.length ? `<h3>🌟 ${NOW_MONTH}月の おすすめ</h3><div class="ftiles">${rec.map(tile).join('')}</div>` : '';
-        $('topRec').hidden = !rec.length;
-        $('qTop').value = '';
+        if (!SHELF) SHELF = buildShelf();
+        $('topGroups').innerHTML = SHELF.map(g => `<a class="tbtn tgr-${g.k}" href="#g=${g.k}">
+            <span class="tbtn-ic">${g.icon}</span><span class="tbtn-t"><b>${esc(g.label)}</b><small>${esc(g.sub)}</small></span>
+            <span class="tbtn-n">${g.cats.length}こうもく・${countOf(g)}まい</span></a>`).join('');
         emojify($('topScr'));
-        watchThumbs($('topRec'));
+    }
+
+    function renderShelf() {
+        const g = shelfGroup(shelf.g);
+        if (!g) { location.hash = ''; return; }
+        const c = shelf.k && g.cats.find(x => x.k === shelf.k);
+        const scr = $('shelfScr');
+        scr.className = `shelf tgr-${g.k}`;
+        if (!c) {
+            /* 項目と まいすう */
+            $('shelfBack').href = '#';
+            $('shelfBack').textContent = '← トップへ';
+            $('shelfTitle').innerHTML = `${g.icon} ${esc(g.label)} <small>${g.cats.length}こうもく・${countOf(g)}まい</small>`;
+            $('shelfBody').innerHTML = `<p class="slead">こうもくを えらぶと、ぜんぶの 見本が ならび、PDF で まとめて 見たり いんさつ したり できます。</p><div class="scats">${g.cats.map(c =>
+                `${c.head ? `<h3 class="shead">${c.head}</h3>` : ''}<a class="scat" href="#g=${g.k}&k=${c.k}">
+                  <span class="thumb${c.items[0].land() ? ' land' : ''}" data-sth="${esc(c.items[0].key)}"><span class="th-ic">${c.icon}</span></span>
+                  <span class="scat-t"><b><span class="scat-ic">${c.icon}</span>${esc(noEmoji(c.label))}</b><small>${esc(noEmoji(c.sub))}</small></span>
+                  <span class="scat-n">${c.items.length}まい</span></a>`).join('')}</div>`;
+            document.title = `${g.label} ― プリント＆カード工房`;
+        } else {
+            /* いちらん（PDF・いんさつ） */
+            const grades = new Set(c.items.map(it => it.grade).filter(Boolean));
+            if (grades.size < 2) shelf.grade = '';
+            const list = c.items.filter(gradeOk);
+            $('shelfBack').href = `#g=${g.k}`;
+            $('shelfBack').textContent = `← ${g.label}へ`;
+            $('shelfTitle').innerHTML = `${c.icon} ${esc(noEmoji(c.label))} <small>${list.length}まい</small>`;
+            const seg = grades.size > 1 ? `<div class="seg seg-s" id="sGrade">${SGRADE.filter(([k]) => !k || grades.has(k)).map(([k, lb]) =>
+                `<button type="button" data-g="${k}" class="${shelf.grade === k ? 'on' : ''}">${lb}</button>`).join('')}</div>` : '';
+            const mono = c.mono ? `<div class="seg seg-s" id="sMono"><button type="button" data-m="" class="${shelf.mono ? '' : 'on'}">カラー</button><button type="button" data-m="1" class="${shelf.mono ? 'on' : ''}">白黒</button></div>` : '';
+            $('shelfBody').innerHTML = `<div class="spdf">
+                <button type="button" class="btn btn-print" id="shelfPdf"><span class="ui-ic" data-ic="printer"></span> ${list.length}まいを PDF で 見る・いんさつ</button>
+                ${seg}${mono}
+                <p class="uhint">いんさつ がめんの「送信先」を「PDF に保存」に すると、PDF ファイルに なります。1まいだけ なおして つかう ときは、見本を おして ください。</p></div>
+              <div class="sgrid">${list.map(it => `<a class="stile" href="${it.href}">
+                  <span class="thumb${it.land() ? ' land' : ''}" data-sth="${esc(it.key)}"></span>
+                  <span class="stile-t">${it.grade ? `<i class="gr gr-${it.grade}">${GRADE_NAME[it.grade]}</i>` : ''}${esc(noEmoji(it.name))}</span></a>`).join('')}</div>`;
+            $('shelfPdf').onclick = () => doPrint(list.map(it => it.page()));
+            if ($('sGrade')) $('sGrade').onclick = e => { const b = e.target.closest('[data-g]'); if (b) { shelf.grade = b.dataset.g; renderShelf(); } };
+            if ($('sMono')) $('sMono').onclick = e => { const b = e.target.closest('[data-m]'); if (b) { shelf.mono = b.dataset.m === '1'; renderShelf(); } };
+            document.title = `${noEmoji(c.label)} ― プリント＆カード工房`;
+        }
+        emojify(scr); icons(scr);
+        watchShelf(scr);
     }
 
     function initHome() {
-        $('topSearch').addEventListener('submit', e => {
-            e.preventDefault();
-            const q = $('qTop').value.trim();
-            find.q = q; $('q').value = q;
-            find.purpose = '';
-            location.hash = 'list';
-        });
         $('purposes').addEventListener('click', e => {
             if (e.target.closest('#toTop')) { location.hash = ''; return; }
             const b = e.target.closest('[data-purpose]');
@@ -498,7 +602,7 @@
     }
 
     /* ================= ページ（見本・いんさつ・ダウンロード） ================= */
-    const sheetWrap = svg => `<div class="sheet">${svg}</div>`;
+    const sheetWrap = svg => `<div class="sheet${LAND_RE.test(svg) ? ' land' : ''}">${svg}</div>`;
 
     /** mode：'view'（見本）| 'print' | 'file'（ダウンロード） */
     function pagesFor(mode) {
@@ -547,7 +651,7 @@
     function fit() {
         if ($('editor').hidden) return;
         const w = $('previewWrap').clientWidth - 24;
-        const base = $('pages').querySelector('.page.land') ? 1140 : 800;
+        const base = $('pages').querySelector('.page.land, .sheet.land') ? 1140 : 800;
         $('pages').style.zoom = Math.min(1, w / base);
     }
 
@@ -611,12 +715,14 @@
     /** トップ（# なし）・いちらん（#list=目的）・つくる 画面（#p= #c= #a=） */
     function route() {
         const kind = readHash();
-        const view = kind === 'list' ? 'list' : kind ? 'editor' : 'top';
-        const was = document.body.dataset.view;
-        if (was === 'list' && view === 'editor') homeScroll = window.scrollY;
+        const view = kind === 'list' ? 'list' : kind === 'shelf' ? 'shelf' : kind ? 'editor' : 'top';
+        const was = document.body.dataset.view, wasHash = document.body.dataset.hash;
+        if ((was === 'list' || was === 'shelf') && view === 'editor') homeScroll = window.scrollY;
         if (view !== 'editor') backTo = location.hash;
         document.body.dataset.view = view;
+        document.body.dataset.hash = location.hash;
         $('topScr').hidden = view !== 'top';
+        $('shelfScr').hidden = view !== 'shelf';
         $('home').hidden = view !== 'list';
         $('editor').hidden = view !== 'editor';
         if (view === 'editor') {
@@ -627,10 +733,14 @@
         }
         st.kind = null;
         document.title = 'プリント＆カード工房';
+        const back = was === 'editor' && location.hash === backTo;
         if (view === 'list') {
             $('q').value = find.q;
             renderHome();
-            window.scrollTo(0, was === 'editor' ? homeScroll : 0);
+            window.scrollTo(0, back ? homeScroll : 0);
+        } else if (view === 'shelf') {
+            renderShelf();
+            window.scrollTo(0, back ? homeScroll : 0);
         } else {
             find.q = ''; $('q').value = '';
             renderTop();
