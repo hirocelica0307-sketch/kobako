@@ -58,6 +58,7 @@ Phosphor Icons（duotone・fill・regular）
                 shugo-ninja/assets/icons.js（ことばにんじゃ道場 の ボタンの アイコン。duotone）
                 ikimono-zukan/assets/icons.js（いきもの ひみつずかん の ボタンの アイコン。duotone）
                 mukashi-banashi/assets/icons.js（むかしばなし文庫 の ボタンの アイコン。duotone）
+                manabijima/assets/icons.js（まなびじま の ボタンの アイコン。duotone）
   入手もと: Iconify の Phosphor（ph）データ https://github.com/iconify/icon-sets/blob/master/json/ph.json
             もとの プロジェクト https://github.com/phosphor-icons/core
   ライセンス: MIT License
@@ -327,6 +328,7 @@ Material Design Icons（Pictogrammers）
 QR Code Generator for JavaScript（qrcode-generator 1.4.4）
   つかう ところ: hyakumasu/lib/qrcode.js（百マス計算 の 配布用リンクの QRコード）
                 genkou-renshuu/lib/qrcode.js（げんこうようし れんしゅう の つづきの あいことばの QRコード）
+                manabijima/lib/qrcode.js（まなびじま の つづきの あいことばの QRコード）
   入手もと: npm の qrcode-generator 1.4.4 https://www.npmjs.com/package/qrcode-generator
             もとの プロジェクト https://github.com/kazuhikoarase/qrcode-generator
   ライセンス: MIT License（package.json の "license": "MIT" と qrcode.js の 先頭の 表記で 確認）
