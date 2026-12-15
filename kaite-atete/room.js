@@ -7,6 +7,7 @@ import { connect, watchMembers, enterRoom, leaveRoom, myMemberId, readStore, wri
          setupRound, armRound, finishRound, watchRound, markAnswered,
          startGame, watchGame, setTurn, watchScores, addScores,
          removeMember, cancelMyDisconnect, writeSecret, watchSecret, markSlotDone,
+         claimFinish, watchReacts, watchConnection, markPresent, memberExists,
          updateRound, updateGame, bumpMiss,
          addTeamScore, watchTeamScores,
          sendReact, saveGallery, loadGallery,
@@ -19,6 +20,7 @@ import { makeTeams, telSteps, isDrawStep, chainFor } from './tel.js';
 import { confetti, toast, floatEmoji } from './effects.js';
 import { createStepper } from './stepper.js';
 import { sound } from './audio.js';
+import { now } from './clock.js';
 
 const $ = id => document.getElementById(id);
 
@@ -63,6 +65,9 @@ const MIN_SECONDS = 30, MAX_SECONDS = 120;
 /* かく人が いなく なって 止まったとき、ぬしが すすめるまでの 待ち時間 */
 const STUCK_SETUP_MS = 8000;  // おだいが 出ないまま
 const STUCK_END_MS = 3000;    // 時間が すぎたのに おわらない
+/* かく人が つながって いるのに すすまない とき（端末が おそい・画面が とまって いる）*/
+const STUCK_SETUP_ONLINE_MS = 20000;
+const STUCK_END_ONLINE_MS = 12000;
 /* あたらしい かく人に かわってから これだけ たつまでは「つぎの 人へ」を おせません
    （つづけて おして、かく人が とばされない ように）*/
 const NEXT_GUARD_MS = 3000;
@@ -89,7 +94,11 @@ let wasDone = false, wasMyTurn = false, lastTick = -1, resultPlayed = false;
 let lastReroll = 0;   /* ぬしから「おだいを かえて」と たのまれた しるし */
 let hintWriting = false;
 /* もりあげ：もう 見せた せいかい・リアクション */
-let seenAnswered = new Set(), seenReacts = new Set(), allCheered = false, lastReactAt = 0;
+let seenAnswered = new Set(), allCheered = false, lastReactAt = 0;
+/* リアクションの かず（かいごと。ギャラリーに のこす ため）*/
+const reactTally = {};
+/* つうしん：いちど つながったか・いま つながって いるか ／ じぶんで でる とき */
+let everConnected = false, online = true, leaving = false;
 /* けっかで 見せる 絵（ギャラリー）と でんごんの すじ */
 let galleryData = null, telData = null, resultTab = 'rank';
 /* でんごん：いまの だんの ようす */
@@ -157,7 +166,7 @@ const amAdmin = () => adminId() === myId;
 /* あそぶ 人だけ（かんりする ぬしは ふくみません）*/
 const playerIds = () => onlineIds().filter(id => id !== adminId());
 const paused = () => !!(game && game.pausedAt);
-const gameLeftMs = () => (game && game.endsAt ? game.endsAt - Date.now() : null);
+const gameLeftMs = () => (game && game.endsAt ? game.endsAt - now() : null);
 const isTeam = () => !!game && game.mode === 'team';
 const isTel = () => !!game && game.mode === 'tel';
 const teamOf = id => (game && game.teams && game.teams[id]) || null;
@@ -306,7 +315,17 @@ const ansPad = createHiraganaKeypad({
 });
 
 /* ── 画面の ぬりかえ ─────────────────────── */
+/* つうしんの しらせが つづけて とどいても、画面の ぬりかえは 1コマに 1かいに まとめます
+   （30人で あそぶと しらせが とても 多く、Chromebook が おもく なって 画面が かわらなく なるため）*/
+let renderQueued = false;
 function render() {
+    if (renderQueued) return;
+    renderQueued = true;
+    const run = () => { if (!renderQueued) return; renderQueued = false; renderNow(); };
+    if (document.hidden) setTimeout(run, 60);
+    else { requestAnimationFrame(run); setTimeout(run, 250); }   /* rAF が こない ときの 予備 */
+}
+function renderNow() {
     const playing = phase === 'playing';
     const result = phase === 'result';
     const waiting = !playing && !result;
@@ -378,7 +397,7 @@ function render() {
     /* つぎの 人が おだいを うけとる あいだは おせません
        （つづけて おすと、まだ かいて いない 子が とばされて しまう ため。
         8びょう たっても はじまらない ときは 見はりが じどうで すすめます）*/
-    const since = Date.now() - ((round && round.setupAt) || 0);
+    const since = now() - ((round && round.setupAt) || 0);
     const preparing = playing && round && !round.done
         && (since < NEXT_GUARD_MS || (!round.hash && since < STUCK_SETUP_MS));
     $('nextTurn').disabled = !!preparing || advancing;
@@ -503,11 +522,9 @@ function drawTeacher() {
         $('tWordHide').textContent = tWordHidden ? 'みる' : 'かくす';
         $('tWordHide').classList.toggle('hidden', !word || (amDrawer() && !done));
         $('tRuleNote').classList.toggle('hidden', !secretDenied || !!word);
-        $('tCount').previousElementSibling.textContent = 'せいかい';
-        const targets = answerTargets();
-        $('tCount').textContent = round && round.hash
-            ? correctCount() + ' / ' + targets.length + 'にん' + (done ? '（おしまい）' : '')
-            : '－';
+        /* だれが・なんにん あてたかは せんせいの 画面にも 出しません（いらない ため）*/
+        $('tCount').previousElementSibling.textContent = 'この かい';
+        $('tCount').textContent = !round || !round.hash ? 'じゅんびちゅう' : done ? 'おしまい' : 'かいている ところ';
         /* つぎに かく 人（じゅんばん・チームせん）*/
         const next = nextDrawerPreview();
         $('tNextRow').classList.toggle('hidden', !next);
@@ -552,9 +569,7 @@ const canPick = () => isHost && game && !isTel();
 function drawWatchlist() {
     const box = $('watchlist');
     box.textContent = '';
-    const answered = (round && round.answered) || {};
     const misses = (round && round.misses) || {};
-    const order = Object.entries(answered).sort((a, b) => a[1] - b[1]).map(e => e[0]);
     const telNow = isTel() ? (telDone[game.step] || {}) : null;
 
     /* せんせい じしん（じゅんばん・ランダムでは「かく」で じぶんが かける）*/
@@ -582,7 +597,7 @@ function drawWatchlist() {
         if (m.id === adminId() || m.isHost) continue;
         const row = document.createElement('div');
         let cls = 'watchrow';
-        let st = 'まだ';
+        let st = 'こたえる 人';
         if (telNow) {
             if (!game.order.includes(m.id)) st = 'みている';
             else if (telNow[m.id]) { cls += ' ok'; st = 'できた！'; }
@@ -590,7 +605,6 @@ function drawWatchlist() {
         }
         else if (round && round.drawer === m.id) { cls += ' draw'; st = 'かいています'; }
         else if (isTeam() && round && teamOf(m.id) !== teamOf(round.drawer)) { st = teamOf(m.id) ? 'おうえん中' : 'みている'; }
-        else if (answered[m.id]) { cls += ' ok'; st = (order.indexOf(m.id) + 1) + 'ばんめに せいかい'; }
         if (m.online === false) { cls += ' off'; st = 'はなれて います'; }
         row.className = cls;
 
@@ -952,7 +966,7 @@ setInterval(() => {
     /* 1かいの のこり時間 */
     if (!round || !round.endsAt) { $('timer').textContent = '－'; hideTimeFx(); return; }
     if (round.done) { $('timer').textContent = 'おしまい'; hideTimeFx(); return; }
-    const left = paintTime(round.endsAt - Date.now(), ((game && game.seconds) || DEFAULT_SECONDS) * 1000);
+    const left = paintTime(round.endsAt - now(), ((game && game.seconds) || DEFAULT_SECONDS) * 1000);
     if (left === 0 && amDrawer()) endRound();
 
     writeHint();
@@ -962,7 +976,7 @@ setInterval(() => {
 /* つぎの 人が おだいを うけとる あいだは「じゅんびちゅう…」。8びょう すぎたら また おせる ように ぬりなおします */
 setInterval(() => {
     if (phase !== 'playing' || !isHost || isTel() || !round || round.done) return;
-    const since = Date.now() - (round.setupAt || 0);
+    const since = now() - (round.setupAt || 0);
     if (since < NEXT_GUARD_MS + 600 || (!round.hash && since < STUCK_SETUP_MS + 600)) render();
 }, 500);
 
@@ -972,7 +986,7 @@ setInterval(() => {
 function writeHint() {
     if (!conn || !amDrawer() || !myWord || !round || !round.hash || round.done || hintWriting) return;
     const total = ((game && game.seconds) || DEFAULT_SECONDS) * 1000;
-    const frac = 1 - Math.max(0, round.endsAt - Date.now()) / total;
+    const frac = 1 - Math.max(0, round.endsAt - now()) / total;
     const h = hintFor(myWord, frac);
     if (h === round.hint) return;
     hintWriting = true;
@@ -986,10 +1000,9 @@ async function archiveRound() {
     if (!conn || !isHost || !game || isTel() || !round || !round.hash || !board || board.count() === 0) return;
     /* 1かいに つき 1まい。おなじ かいを なんど のこしても 上書きに なる ように、
        その かいが はじまった 時こくを 名まえに します（同じ 絵が なんまいも 入らない）*/
-    const key = String(round.startedAt || Date.now());
+    const key = String(round.startedAt || now());
     try {
-        const tally = {};
-        for (const r of Object.values(round.reacts || {})) if (r && r.e) tally[r.e] = (tally[r.e] || 0) + 1;
+        const tally = { ...(reactTally[round.startedAt] || {}) };
         await saveGallery(conn, code, key, {
             drawer: round.drawer,
             word: round.word || null,
@@ -1004,7 +1017,7 @@ async function archiveRound() {
 function telTick() {
     const s = game.step || 0;
     $('clock').textContent = '';
-    const left = paintTime((game.stepEndsAt || Date.now()) - Date.now(), telSecondsFor(s) * 1000);
+    const left = paintTime((game.stepEndsAt || now()) - now(), telSecondsFor(s) * 1000);
 
     /* じぶんの だんが かわったら、まわってきた ものを とりに いきます */
     if (tel.step !== s) telEnter(s);
@@ -1018,7 +1031,7 @@ function telTick() {
         const doneNow = telDone[s] || {};
         const here = game.order.filter(id => onlineIds().includes(id));
         const all = here.length > 0 && here.every(id => doneNow[id]);
-        const late = Date.now() > (game.stepEndsAt || 0) + STUCK_END_MS;
+        const late = now() > (game.stepEndsAt || 0) + STUCK_END_MS;
         if (all || late) telAdvance();
     }
 }
@@ -1083,7 +1096,7 @@ async function telAdvance() {
             await submitTel(conn, code, chainFor(i, s, n), s, id, isDrawStep(s) ? { img: null } : { text: '？' });
         }
         if (s + 1 >= (game.steps || 0)) await setPhase(conn, code, 'result');
-        else await updateGame(conn, code, { step: s + 1, stepEndsAt: Date.now() + telSecondsFor(s + 1) * 1000 });
+        else await updateGame(conn, code, { step: s + 1, stepEndsAt: now() + telSecondsFor(s + 1) * 1000 });
     } catch (e) {
         say('つぎの だんに いけませんでした', true);
     } finally {
@@ -1108,7 +1121,7 @@ async function armIfMine(force) {
         await armRound(conn, code, hash, (game && game.seconds) || DEFAULT_SECONDS,
                        nearHashes(word), hintFor(word, 0));
         /* せんせい だけが 読める ところに ことばを おきます（ルールが まだなら ことわられるだけ）*/
-        writeSecret(conn, code, { word, drawer: myId, hash, at: Date.now() }).catch(() => {});
+        writeSecret(conn, code, { word, drawer: myId, hash, at: now() }).catch(() => {});
     } catch (e) {
         say('おだいを くばれませんでした', true);
     } finally {
@@ -1121,6 +1134,8 @@ async function endRound() {
     if (!conn || !round || round.done || finishing || !amDrawer()) return;
     finishing = true;
     try {
+        /* せんせいの タブと 同時に おわらせて、てんすうが 2かい つかない ように */
+        if (!(await claimFinish(conn, code, round.startedAt))) return;
         const deltas = scoreRound(round.answered, myId);
         if (Object.keys(deltas).length) await addScores(conn, code, deltas);
         await addTeamPoints();
@@ -1149,18 +1164,22 @@ async function addTeamPoints() {
 function watchdog() {
     if (!conn || phase !== 'playing' || !isHost || !game || !round || advancing || finishing) return;
     if (paused()) return;      /* 止めている あいだは 見はりも 止めます */
-    const now = Date.now();
+    const t = now();
     const drawerHere = onlineIds().includes(round.drawer);
 
-    /* おだいが 出ないまま 止まっている */
-    if (!round.hash && !round.done && round.setupAt && now - round.setupAt > STUCK_SETUP_MS) {
-        say('かく人が いないので、つぎの 人に すすみます');
+    /* おだいが 出ないまま 止まっている。
+       かく人が いなければ 8びょう、いるのに 出ない（端末が おそい）ときは 20びょう まちます
+       （すぐ とばすと、つうしんが おそい 子が かけない まま とばされて しまう）*/
+    const setupWait = drawerHere ? STUCK_SETUP_ONLINE_MS : STUCK_SETUP_MS;
+    if (!round.hash && !round.done && round.setupAt && t - round.setupAt > setupWait) {
+        say(drawerHere ? 'かく人の 画面が うごかないので、つぎの 人に すすみます' : 'かく人が いないので、つぎの 人に すすみます');
         advance();
         return;
     }
-    /* 時間が すぎたのに おわっていない（かく人が いない）*/
-    if (round.hash && !round.done && round.endsAt && !drawerHere
-        && now > round.endsAt + STUCK_END_MS) {
+    /* 時間が すぎたのに おわっていない。
+       かく人が いなければ 3びょう、いても（画面が とまって いる）12びょうで せんせいが おわらせます */
+    const endWait = drawerHere ? STUCK_END_ONLINE_MS : STUCK_END_MS;
+    if (round.hash && !round.done && round.endsAt && t > round.endsAt + endWait) {
         hostFinish();
     }
 }
@@ -1171,10 +1190,13 @@ async function hostFinish() {
     if (!conn || !round || round.done || finishing) return;
     finishing = true;
     try {
+        if (!(await claimFinish(conn, code, round.startedAt))) return;
         const deltas = scoreRound(round.answered, round.drawer);
         if (Object.keys(deltas).length) await addScores(conn, code, deltas);
         await addTeamPoints();
-        await finishRound(conn, code, null);
+        /* せんせいは おだいを 知って いる（kaiteSecret）ので、こたえも 出せます */
+        const word = secret && round && secret.hash === round.hash ? secret.word : null;
+        await finishRound(conn, code, word);
     } catch (e) {
         say('この かいを おわれませんでした', true);
     } finally {
@@ -1231,8 +1253,8 @@ async function advance() {
 function drawLots() {
     /* せんせいも かく ときは、くじに せんせいも 入れます */
     const here = playerIds().concat(game && game.teacherDraws && onlineIds().includes(adminId()) ? [adminId()] : []);
-    const now = round ? round.drawer : null;
-    const pool = here.length > 1 ? here.filter(id => id !== now) : here;
+    const cur = round ? round.drawer : null;
+    const pool = here.length > 1 ? here.filter(id => id !== cur) : here;
     return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -1296,10 +1318,10 @@ function buildReactions() {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'react'; b.textContent = e;
         b.addEventListener('click', () => {
-            const now = Date.now();
-            if (!conn || !round || now - lastReactAt < REACT_GAP) return;
-            lastReactAt = now;
-            sendReact(conn, code, myId, e).catch(() => {});
+            const t = now();
+            if (!conn || !round || t - lastReactAt < REACT_GAP) return;
+            lastReactAt = t;
+            sendReact(conn, code, myId, e, round.startedAt).catch(() => {});
         });
         bar.appendChild(b);
     }
@@ -1316,6 +1338,7 @@ function cheer(r, fresh) {
         seenAnswered.add(id);
         if (fresh || phase !== 'playing') continue;
         const rank = order.indexOf(id) + 1;
+        if (isHost) continue;                 /* せんせいの 画面には だれが・なんばんめ かは 出しません */
         if (id === myId) {
             confetti({ from: 'center' });
         } else {
@@ -1324,16 +1347,11 @@ function cheer(r, fresh) {
             if (r.drawer === myId) sound.ok();
         }
     }
-    for (const [k, v] of Object.entries((r && r.reacts) || {})) {
-        if (seenReacts.has(k)) continue;
-        seenReacts.add(k);
-        if (!fresh && v && v.e && phase === 'playing') floatEmoji(box, v.e);
-    }
     /* ぜんいん あてたら みんなで おいわい */
     const targets = answerTargets();
     if (r && r.done && !allCheered && targets.length && targets.every(id => answered[id])) {
         allCheered = true;
-        if (!fresh) { toast(box, 'ぜんいん せいかい！ 🎉', '#46a83c'); confetti({ count: 70 }); }
+        if (!fresh && !isHost) { toast(box, 'ぜんいん せいかい！ 🎉', '#46a83c'); confetti({ count: 70 }); }
     }
 }
 
@@ -1348,7 +1366,7 @@ function onRound(r) {
         $('judge').dataset.wrong = '';
         clearStore('ka_myans');
         if (r && r.drawer !== myId) myWord = null;
-        seenAnswered = new Set(); seenReacts = new Set(); allCheered = false;
+        seenAnswered = new Set(); allCheered = false;
     }
     /* ── 音 ──────────────────────────────── */
     const nowDone = !!(r && r.done);
@@ -1360,13 +1378,13 @@ function onRound(r) {
     wasMyTurn = myTurn;
 
     round = r;
-    cheer(r, fresh && !!(r && r.startedAt) && Date.now() - r.startedAt > 4000);
+    cheer(r, fresh && !!(r && r.startedAt) && now() - r.startedAt > 4000);
     /* 画面を 読みこみ なおしたときは、おぼえている ことばを つかいます */
     if (round && round.drawer === myId && round.hash && !myWord) {
         const kept = readStore('ka_word');
         if (kept && hashWord(kept) === round.hash) {
             myWord = kept;
-            writeSecret(conn, code, { word: kept, drawer: myId, hash: round.hash, at: Date.now() }).catch(() => {});
+            writeSecret(conn, code, { word: kept, drawer: myId, hash: round.hash, at: now() }).catch(() => {});
         }
     }
     render();
@@ -1392,10 +1410,37 @@ function onRound(r) {
 
         watchMembers(c, code, list => {
             members = list;
-            /* せんせいに へやから 出された */
+            /* せんせいに へやから 出された？（一しゅん 見えなく なっただけ のことも あるので、たしかめてから）*/
             if (list.some(m => m.id === myId)) joined = true;
-            else if (joined && !kicked) { kicked = true; onKicked(); return; }
+            else if (joined && !kicked && !leaving) confirmKicked();
             drawMembers(); render();
+        });
+        /* つながる たびに「いる」しるしを つけなおします（切れた あと「いない」ままに しない）*/
+        watchConnection(c, async connected => {
+            online = connected;
+            if (!connected) {
+                if (everConnected && !leaving && !kicked) say('つうしんが きれました。つながりなおしています…', true);
+                return;
+            }
+            const first = !everConnected;
+            everConnected = true;
+            try {
+                const here = await markPresent(c, code, myId);
+                if (!here && joined && !leaving) { confirmKicked(); return; }
+            } catch (e) { /* つぎに つながった ときに また ためします */ }
+            if (!first) say('つながりました');
+            setTimeout(() => { if (online && $('notice').textContent === 'つながりました') hideSay(); }, 1500);
+        });
+        /* リアクション（round とは べつの ところ）*/
+        watchReacts(c, code, (k, v) => {
+            if (!v || !v.e) return;
+            const rid = v.rid || 0;
+            reactTally[rid] = reactTally[rid] || {};
+            reactTally[rid][v.e] = (reactTally[rid][v.e] || 0) + 1;
+            /* いまの かいの、さっき おされた ものだけ うかべます（読みこみ なおした ときに いっぺんに 出さない）*/
+            if (phase === 'playing' && round && rid === round.startedAt && now() - (v.at || 0) < 5000) {
+                floatEmoji(document.querySelector('.board-wrap'), v.e);
+            }
         });
         if (isHost) {
             watchSecret(c, code, v => { secret = v; secretDenied = false; render(); },
@@ -1470,7 +1515,7 @@ $('start').addEventListener('click', async () => {
             players.forEach((id, c) => { const w = pickWord(level, used); used.push(w); words[c] = w; });
             await startGame(conn, code, {
                 mode, order: players, seconds, admin, steps: telSteps(players.length),
-                stepEndsAt: Date.now() + seconds * 1000
+                stepEndsAt: now() + seconds * 1000
             });
             await setTelWords(conn, code, words);
             await clearBoard(conn, code);
@@ -1487,7 +1532,7 @@ $('start').addEventListener('click', async () => {
         await startGame(conn, code, {
             mode, order, seconds, admin, teams, teacherDraws: withTeacher,
             laps: mode === 'order' || mode === 'team' ? laps : null,
-            endsAt: mode === 'random' ? Date.now() + minutes * 60000 : null
+            endsAt: mode === 'random' ? now() + minutes * 60000 : null
         });
         await setupRound(conn, code, order[0], level, mode === 'random' ? null : 0);
         await setPhase(conn, code, 'playing');
@@ -1506,8 +1551,8 @@ $('nextTurn').addEventListener('click', () => { $('nextTurn').disabled = true;
    まだの 人の 画面が とちゅうまでの 絵や ことばを だしてから、つぎへ すすみます。 */
 async function telHurry() {
     if (!conn || !game) return;
-    if ((game.stepEndsAt || 0) <= Date.now()) { await telAdvance(); return; }   /* 2回目は すぐ すすむ */
-    try { await updateGame(conn, code, { stepEndsAt: Date.now() }); } catch (e) { say('できませんでした', true); }
+    if ((game.stepEndsAt || 0) <= now()) { await telAdvance(); return; }   /* 2回目は すぐ すすむ */
+    try { await updateGame(conn, code, { stepEndsAt: now() }); } catch (e) { say('できませんでした', true); }
 }
 
 $('endGame').addEventListener('click', async () => {
@@ -1570,7 +1615,7 @@ paintSound();
 $('changeOdai').addEventListener('click', async () => {
     if (!conn || !round) return;
     $('changeOdai').disabled = true;
-    try { await updateRound(conn, code, { reroll: Date.now() }); }
+    try { await updateRound(conn, code, { reroll: now() }); }
     catch (e) { say('おだいを かえられませんでした', true); }
     finally { $('changeOdai').disabled = false; }
 });
@@ -1582,14 +1627,14 @@ $('pauseBtn').addEventListener('click', async () => {
     $('pauseBtn').disabled = true;
     try {
         if (paused()) {
-            const delta = Date.now() - game.pausedAt;
+            const delta = now() - game.pausedAt;
             if (round && round.endsAt && !isTel()) await updateRound(conn, code, { endsAt: round.endsAt + delta });
             const patch = { pausedAt: null };
             if (game.endsAt) patch.endsAt = game.endsAt + delta;
             if (game.stepEndsAt) patch.stepEndsAt = game.stepEndsAt + delta;
             await updateGame(conn, code, patch);
         } else {
-            await updateGame(conn, code, { pausedAt: Date.now() });
+            await updateGame(conn, code, { pausedAt: now() });
         }
     } catch (e) {
         say('できませんでした', true);
@@ -1615,6 +1660,9 @@ $('clear').addEventListener('click', async () => {
 $('leave').addEventListener('click', async () => {
     /* せんせいが でると、だれも すすめられなく なります */
     if (isHost && phase !== 'waiting' && !confirm('せんせいが でると、ゲームが すすまなく なります。でますか？')) return;
+    /* こどもが まちがえて おして 抜けて しまわない ように */
+    if (!isHost && !confirm('へやから でますか？')) return;
+    leaving = true;
     $('leave').disabled = true;
     try { if (conn) { await clearLive(conn, code, myId); await leaveRoom(conn, code, myId); } } catch (e) {}
     clearStore('ka_room'); clearStore('ka_host'); clearStore('ka_word');
@@ -1648,9 +1696,9 @@ $('addTime').addEventListener('click', async () => {
     if (!conn || !game) return;
     $('addTime').disabled = true;
     try {
-        if (isTel()) await updateGame(conn, code, { stepEndsAt: Math.max(game.stepEndsAt || 0, Date.now()) + ADD_SECONDS * 1000 });
+        if (isTel()) await updateGame(conn, code, { stepEndsAt: Math.max(game.stepEndsAt || 0, now()) + ADD_SECONDS * 1000 });
         else if (round && round.endsAt && !round.done) {
-            await updateRound(conn, code, { endsAt: Math.max(round.endsAt, Date.now()) + ADD_SECONDS * 1000 });
+            await updateRound(conn, code, { endsAt: Math.max(round.endsAt, now()) + ADD_SECONDS * 1000 });
         }
     } catch (e) {
         say('のばせませんでした', true);
@@ -1688,3 +1736,23 @@ async function pickNext(id) {
     try { await updateGame(conn, code, { nextPick: id || null }); }
     catch (e) { say('えらべませんでした', true); }
 }
+
+/* せんせいに 出された かを たしかめます（2びょう まって、まだ 席が なければ 出された）*/
+let kickCheck = null;
+function confirmKicked() {
+    if (kickCheck || kicked || leaving) return;
+    kickCheck = setTimeout(async () => {
+        kickCheck = null;
+        if (kicked || leaving || members.some(m => m.id === myId)) return;
+        try { if (await memberExists(conn, code, myId)) return; } catch (e) { return; }
+        kicked = true;
+        onKicked();
+    }, 2000);
+}
+
+/* ゲームの とちゅうで まちがえて ページを はなれ（もどる・とじる・読みこみ）ない ように たしかめます */
+window.addEventListener('beforeunload', e => {
+    if (leaving || kicked || phase !== 'playing') return;
+    e.preventDefault();
+    e.returnValue = '';
+});
