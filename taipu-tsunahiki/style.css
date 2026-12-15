@@ -559,3 +559,9 @@ body{
 .key.wide .label{ font-size:.82em; }
 .key.mark .glyph{ color:var(--accent-dk); }
 
+
+/* せいせき（○かち ○まけ）… あいてにも 見えます */
+.vs .team{ flex-wrap:wrap; justify-content:center; }
+.rec{ font-size:clamp(10px,1.8vh,14px); color:var(--ink-thin); font-weight:800; }
+.vs .rec{ flex-basis:100%; text-align:center; }
+.stats td.rec{ font-family:var(--round); font-size:.8em; font-weight:800; white-space:nowrap; }

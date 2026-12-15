@@ -6,11 +6,14 @@
    ・へやばんごうは ありません。「さがす」を おした 子どうしが 2人組に なります
    ・2人とも むずかしさを えらんだら、じゃんけんを して かった 子の むずかしさで たいせん
    ・かちまけは「先に 書きこんだ ほう」で きまります（Firebase の トランザクション）
+   ・あいてが きまったら、たいせんが おわるまで やめられません
+     （タブを とじると まけ。つぎに ひらいた ときに まけとして かぞえます）
+   ・人との たいせんの せいせき（○かち ○まけ）は あいてにも 見えます
    ------------------------------------------------------------------ */
 import { connect, serverNow, myMemberId, readStore, writeStore, readLocal, writeLocal,
-         findOrQueue, heartbeat, watchAssign, leaveQueue,
+         findOrQueue, heartbeat, watchQueueEntry, watchAssign, leaveQueue,
          createMatch, watchMatch, markHere, chooseLevel, changeMatchOnce,
-         sendProg, watchProg, leaveMatch } from './firebase.js';
+         sendProg, watchProg, leaveMatch, getMatch, getProg } from './firebase.js';
 import { LEVELS, levelOf, CPU_LEVELS, cpuLevelOf, wordList } from './words.js';
 import { createHiraganaKeypad } from './keypad.js';
 import { startGame, stopGame, setupGameScreen } from './game.js';
@@ -80,23 +83,83 @@ function paintMusic() { $('musicBtn').classList.toggle('off', !music.isOn()); }
 $('musicBtn').addEventListener('click', () => { music.toggle(); paintMusic(); });
 paintMusic();
 
-/* ── せいせき（この 端末に のこします）────────────── */
-function record() {
-    try { return JSON.parse(readLocal('tt_record') || '{}') || {}; } catch (e) { return {}; }
+/* ── せいせき（この 端末に のこします）──────────────
+   人との たいせん（あいてにも 見せる）と、コンピューターとの たいせんは 別に かぞえます。
+   ------------------------------------------------------------------ */
+const REC_VS = 'tt_rec_vs', REC_CPU = 'tt_rec_cpu';
+function readRec(key) {
+    let r = {};
+    try { r = JSON.parse(readLocal(key) || '{}') || {}; } catch (e) { r = {}; }
+    return { win: r.win || 0, lose: r.lose || 0, draw: r.draw || 0 };
 }
-function addRecord(kind) {
-    const r = record();
+function addRec(key, kind) {
+    const r = readRec(key);
     r[kind] = (r[kind] || 0) + 1;
-    writeLocal('tt_record', JSON.stringify(r));
+    writeLocal(key, JSON.stringify(r));
+}
+const vsRecord = () => readRec(REC_VS);
+/** せいせきを ことばに します（はじめてなら「はじめての たいせん」）*/
+function recText(r) {
+    if (!r) return '';
+    const w = r.win || 0, l = r.lose || 0, d = r.draw || 0;
+    if (!w && !l && !d) return 'はじめての たいせん';
+    return `${w}かち ${l}まけ` + (d ? ` ${d}ひきわけ` : '');
+}
+/** この たいせんの けっかを たした せいせき */
+function plus(r, kind) {
+    const x = { win: (r && r.win) || 0, lose: (r && r.lose) || 0, draw: (r && r.draw) || 0 };
+    x[kind]++;
+    return x;
+}
+
+/* ── とちゅうで やめた たいせん ─────────────────────
+   たいせんが はじまったら「まだ おわっていない たいせん」として おぼえ、
+   けっかが 出たら けします。タブを とじて けっかを 見なかった ときは、
+   つぎに ひらいた ときに たしかめて、まけ（または ほんとうの けっか）を かぞえます。 */
+const PENDING = 'tt_pending';
+function pendings() {
+    try { return JSON.parse(readLocal(PENDING) || '{}') || {}; } catch (e) { return {}; }
+}
+function setPending(mid) {
+    const p = pendings();
+    p[mid] = { me: myId, at: Date.now() };
+    writeLocal(PENDING, JSON.stringify(p));
+}
+function clearPending(mid) {
+    const p = pendings();
+    delete p[mid];
+    writeLocal(PENDING, JSON.stringify(p));
+}
+async function settlePendings(skipMid) {
+    const ids = Object.keys(pendings()).filter(id => id !== skipMid);
+    if (!ids.length) return;
+    try { conn = conn || await connect(); } catch (e) { return; }
+    for (const mid of ids) {
+        const p = pendings()[mid];
+        if (!p) continue;
+        let d = null;
+        try { d = (await getMatch(conn, mid)) || null; } catch (e) { continue; }
+        /* まだ つづいている（べつの タブで あそんでいる）なら、あとで たしかめます */
+        if (d && !d.done && Date.now() - p.at < GAME_MS + 120000) continue;
+        const kind = !d || !d.done ? 'lose' : d.winner === 'draw' ? 'draw' : d.winner === p.me ? 'win' : 'lose';
+        addRec(REC_VS, kind);
+        clearPending(mid);
+    }
+    if (document.body.dataset.screen === 'sTitle') paintTitle();
 }
 
 /* ── タイトル ───────────────────────────────── */
+function paintTitle() {
+    $('tName').textContent = myName || '（まだ ないよ）';
+    const v = vsRecord(), c = readRec(REC_CPU);
+    const parts = [];
+    if (v.win + v.lose + v.draw) parts.push('人と：' + recText(v));
+    if (c.win + c.lose + c.draw) parts.push('コンピューターと：' + recText(c));
+    $('tRecord').textContent = parts.join(' ／ ');
+}
 function goTitle() {
     stopGame();
-    $('tName').textContent = myName || '（まだ ないよ）';
-    const r = record();
-    const total = (r.win || 0) + (r.lose || 0) + (r.draw || 0);
-    $('tRecord').textContent = total ? `これまで ${r.win || 0}かち ${r.lose || 0}まけ ${r.draw || 0}ひきわけ` : '';
+    paintTitle();
     show('sTitle');
 }
 
@@ -189,7 +252,10 @@ function goCpuLevel() {
     $('lvTitle').textContent = 'コンピューターの つよさを えらんでね';
     $('lvHint').textContent = 'レベルが 1つ 上がるごとに 1ぷんに 5もじ はやく なるよ';
     $('lvStatus').textContent = '';
+    $('lvMeRec').textContent = '';
+    $('lvFoeRec').textContent = '';
     $('lvBack').textContent = 'もどる';
+    $('lvBack').classList.remove('hidden');
     $('lvBack').onclick = goTitle;
     const last = Number(readLocal('tt_cpulv')) || 1;
     buildLevelCards('cpu', last, n => { writeLocal('tt_cpulv', n); startCpu(n); });
@@ -208,7 +274,7 @@ function startCpu(n) {
         if (run.ended) return;
         run.ended = true;
         run.cpu.stop();
-        addRecord(draw ? 'draw' : won ? 'win' : 'lose');
+        addRec(REC_CPU, draw ? 'draw' : won ? 'win' : 'lose');
         run.game.showResult({
             won, draw, reason, foe: run.cpu.stats(), endedAt: Date.now(),
             buttons: [
@@ -256,15 +322,34 @@ let search = null;
 async function goSearch() {
     stopCpu();
     stopOnline();
-    const s = { alive: true, hb: null, unAssign: null };
+    const s = { alive: true, hb: null, unAssign: null, unQueue: null, dropTimer: null, joining: false };
     search = s;
     $('searchTitle').textContent = 'あいてを さがしています…';
+    $('searchTitle').classList.add('searching');
     $('searchSub').textContent = 'だれかが「たいせん あいてを さがす」を おすと はじまるよ';
     show('sSearch');
     try {
         conn = await connect();
         if (!s.alive) return;
-        const found = await findOrQueue(conn, myId, myName, lastFoe);
+        await joinLobby(s);
+    } catch (e) {
+        searchFailed(s, e);
+    }
+}
+
+function searchFailed(s, e) {
+    if (!s.alive) return;
+    $('searchTitle').textContent = 'つうしんが できませんでした';
+    $('searchSub').textContent = (e && e.message) || 'ネットに つながっているか たしかめてね。コンピューターとは たいせん できるよ';
+    $('searchTitle').classList.remove('searching');
+}
+
+/** ならびを 見て、あいてが いれば 組む。いなければ ならんで まつ */
+async function joinLobby(s) {
+    if (!s.alive || s.joining) return;
+    s.joining = true;
+    try {
+        const found = await findOrQueue(conn, myId, myName, lastFoe, vsRecord());
         if (!s.alive) {
             /* まっている あいだに「やめる」が おされた */
             if (!found) leaveQueue(conn, myId);
@@ -273,24 +358,32 @@ async function goSearch() {
         if (found) {
             stopSearch(false);
             await createMatch(conn, found.mid, {
-                a: found.foe, b: myId, na: found.foeName, nb: myName, createdAt: serverNow(conn)
+                a: found.foe, b: myId, na: found.foeName, nb: myName,
+                ra: found.foeRec, rb: vsRecord(), createdAt: serverNow(conn)
             });
             enterMatch(found.mid);
             return;
         }
         /* ならんだ。あいてが 見つけて くれるのを まちます */
-        s.hb = setInterval(() => heartbeat(conn, myId), HEARTBEAT_MS);
-        s.unAssign = watchAssign(conn, myId, a => {
+        if (!s.hb) s.hb = setInterval(() => heartbeat(conn, myId), HEARTBEAT_MS);
+        if (!s.unAssign) s.unAssign = watchAssign(conn, myId, a => {
             if (!s.alive || !a || !a.mid) return;
             stopSearch(false);
             leaveQueue(conn, myId);
             enterMatch(a.mid);
         });
-    } catch (e) {
-        if (!s.alive) return;
-        $('searchTitle').textContent = 'つうしんが できませんでした';
-        $('searchSub').textContent = (e && e.message) || 'ネットに つながっているか たしかめてね。コンピューターとは たいせん できるよ';
-        $('searchTitle').classList.remove('searching');
+        /* ならびから はずれたら（タブが ねむっていて「まだ いるよ」が とどかなかった など）、
+           ならびなおします。組まれた ときも はずれますが、その ときは すぐ しらせが くるので
+           すこし まってから たしかめます */
+        if (!s.unQueue) s.unQueue = watchQueueEntry(conn, myId, inQueue => {
+            clearTimeout(s.dropTimer);
+            if (inQueue || !s.alive) return;
+            s.dropTimer = setTimeout(() => {
+                if (s.alive) joinLobby(s).catch(e => searchFailed(s, e));
+            }, 2500);
+        });
+    } finally {
+        s.joining = false;
     }
 }
 
@@ -299,7 +392,9 @@ function stopSearch(tellServer) {
     if (!s) return;
     s.alive = false;
     clearInterval(s.hb);
+    clearTimeout(s.dropTimer);
     if (s.unAssign) s.unAssign();
+    if (s.unQueue) s.unQueue();
     search = null;
     if (tellServer && conn) leaveQueue(conn, myId).catch(() => {});
 }
@@ -316,7 +411,7 @@ function enterMatch(mid) {
     const m = {
         mid, match: null, prog: {}, unsub: [], game: null, shownResult: false,
         foeGoneSince: null, choosing: false, jkSpoken: -1, jkPon: -1, jkWinSpoken: false,
-        settling: false, timeUpAt: null, cancelled: false, sawFoe: false
+        settling: false, timeUpAt: null, cancelled: false, sawFoe: false, enteredAt: Date.now()
     };
     on = m;
     markHere(conn, mid, myId).catch(() => {});
@@ -342,12 +437,16 @@ function stopOnline() {
 
 const foeOf = m => (m.match ? (m.match.a === myId ? m.match.b : m.match.a) : null);
 const foeNameOf = m => (m.match ? (m.match.a === myId ? m.match.nb : m.match.na) : '');
+/* たいせんが はじまった ときの せいせき（じぶんは この 端末の もの、あいては たいせんに 書かれた もの）*/
+const myRecOf = m => (m.match ? (m.match.a === myId ? m.match.ra : m.match.rb) : null) || vsRecord();
+const foeRecOf = m => (m.match ? (m.match.a === myId ? m.match.rb : m.match.ra) : null);
 const now = () => serverNow(conn);
 
 /* あいてが いなく なった / こなかった とき */
 function backToSearch(text) {
     const m = on;
-    if (m) leaveMatch(conn, m.mid, myId);
+    /* とりやめに なった たいせんは かちまけを かぞえません */
+    if (m) { clearPending(m.mid); leaveMatch(conn, m.mid, myId); }
     stopOnline();
     say(text);
     goSearch();
@@ -357,10 +456,13 @@ function backToSearch(text) {
 function update() {
     const m = on;
     if (!m) return;
-    const d = m.match;
+    /* じぶんの「きたよ」の しるし（here）だけ 先に 書かれて、中身が まだ ない ことも あります */
+    const d = m.match && m.match.a && m.match.b ? m.match : null;
     if (!d) {
         /* まだ とどいていない か、もう かたづけられた */
         if (m.seen) { if (!m.shownResult) backToSearch('あいてが いなく なったよ。もう一度 さがすね'); }
+        /* 見つけた がわが たいせんを 作る まえに いなく なった */
+        else if (Date.now() - m.enteredAt > ARRIVE_MS + 5000) backToSearch('あいてが いなく なったよ。もう一度 さがすね');
         return;
     }
     m.seen = true;
@@ -406,14 +508,12 @@ function showChoose(m, d, t) {
         $('lvMe').textContent = myName;
         $('lvFoe').textContent = foeNameOf(m);
         $('lvTitle').textContent = 'あいてが みつかった！ どの むずかしさで たいせん したい？';
-        $('lvHint').textContent = '2人が えらんだら じゃんけん！ かった 人の むずかしさで たいせん するよ';
-        $('lvBack').textContent = 'やめる';
-        $('lvBack').onclick = () => {
-            const mm = on;
-            if (mm) changeMatchOnce(conn, mm.mid, cur => (cur.janken || cur.cancel ? null : { cancel: true }));
-            stopOnline();
-            goTitle();
-        };
+        $('lvHint').textContent = '2人が えらんだら じゃんけん！ かった 人の むずかしさで たいせん。さいごまで やめられないよ';
+        $('lvMeRec').textContent = recText(myRecOf(m));
+        $('lvFoeRec').textContent = recText(foeRecOf(m)) || '－';
+        /* あいてが きまったら やめられません */
+        $('lvBack').classList.add('hidden');
+        $('lvBack').onclick = null;
         show('sLevel');
     }
     if (m.cards !== (mine || 0)) {
@@ -480,6 +580,8 @@ function showJanken(m, d, t) {
         const lvText = id => { const lv = levelOf(d.choice[id]); return `レベル${lv.n} ${lv.label}`; };
         $('jkMeLv').textContent = lvText(myId);
         $('jkFoeLv').textContent = lvText(foeOf(m));
+        $('jkMeRec').textContent = recText(myRecOf(m));
+        $('jkFoeRec').textContent = recText(foeRecOf(m)) || '－';
         $('jkResult').innerHTML = '&nbsp;';
         show('sJanken');
     }
@@ -533,6 +635,7 @@ function showMatchGame(m, d, t) {
             words: wordList(d.level, d.seed),
             goal: GOAL, startsAt: d.startsAt, endsAt: d.endsAt, now,
             meName: myName, foeName: foeNameOf(m), levelText: `レベル${lv.n} ${lv.label}`,
+            meSub: recText(myRecOf(m)), foeSub: recText(foeRecOf(m)),
             restore,
             onProg: p => sendProg(conn, m.mid, myId, p),
             onGoal: () => changeMatchOnce(conn, m.mid, cur => (cur.winner ? null : finish(myId, 'goal'))),
@@ -549,16 +652,23 @@ function showMatchGame(m, d, t) {
             }
         });
         m.game.setFoe(m.prog[foeOf(m)] || {});
+        /* けっかを 見ないで とじたら まけに なるように おぼえておきます */
+        if (!d.done) setPending(m.mid);
     }
     if (d.done && !m.shownResult) {
         m.shownResult = true;
         lastFoe = foeOf(m);
         const won = d.winner === myId, draw = d.winner === 'draw';
-        if (d.reason !== 'left') addRecord(draw ? 'draw' : won ? 'win' : 'lose');
+        const kind = draw ? 'draw' : won ? 'win' : 'lose';
+        const foeKind = draw ? 'draw' : won ? 'lose' : 'win';
+        /* とちゅうで いなく なった ときも かちまけを かぞえます（いなく なった ほうが まけ）*/
+        addRec(REC_VS, kind);
+        clearPending(m.mid);
         const leave = then => () => { leaveMatch(conn, m.mid, myId); stopOnline(); then(); };
         m.game.showResult({
             won, draw, reason: d.reason, endedAt: d.endedAt,
             foe: m.prog[foeOf(m)] || {},
+            records: { me: recText(plus(myRecOf(m), kind)), foe: foeRecOf(m) ? recText(plus(foeRecOf(m), foeKind)) : '－' },
             buttons: [
                 { label: 'もういちど さがす', cls: 'go', onClick: leave(goSearch) },
                 { label: 'タイトルへ', onClick: leave(goTitle) }
@@ -583,17 +693,25 @@ async function resume() {
     if (!mid || !myName) return false;
     try {
         conn = await connect();
-        const snap = await conn.fb.get(conn.fb.ref(conn.db, `tsunahiki/matches/${mid}`));
-        const d = snap.val();
+        const d = await getMatch(conn, mid);
         if (!d || d.done || d.cancel || (d.a !== myId && d.b !== myId)) { writeStore('tt_mid', ''); return false; }
-        const p = await conn.fb.get(conn.fb.ref(conn.db, `tsunahiki/prog/${mid}`));
+        const p = await getProg(conn, mid);
         enterMatch(mid);
-        on.prog = p.val() || {};
-        return true;
+        on.prog = p || {};
+        return mid;
     } catch (e) {
         return false;
     }
 }
 
+/* あいてが きまってから けっかが 出るまでは、ページを はなれる 前に たしかめます
+   （タブを とじる・まえの ページに もどる・ひらきなおす）*/
+window.addEventListener('beforeunload', e => {
+    if (on && on.match && !on.shownResult && !on.cancelled) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+
 goTitle();
-resume();
+resume().then(mid => settlePendings(mid || null));

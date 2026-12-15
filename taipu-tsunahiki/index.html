@@ -107,9 +107,9 @@
 <!-- ④ むずかしさを えらぶ（あいて・コンピューター どちらも）-->
 <section class="screen hidden" id="sLevel">
     <div class="vs" id="lvVs">
-        <span class="team red"><i></i><b id="lvMe">－</b></span>
+        <span class="team red"><i></i><b id="lvMe">－</b><small class="rec" id="lvMeRec"></small></span>
         <span class="vsmark">VS</span>
-        <span class="team white"><i></i><b id="lvFoe">－</b></span>
+        <span class="team white"><i></i><b id="lvFoe">－</b><small class="rec" id="lvFoeRec"></small></span>
     </div>
     <h2 class="head" id="lvTitle">どの むずかしさで たいせん したい？</h2>
     <p class="sub" id="lvHint">2人が えらんだら じゃんけん！ かった 人の むずかしさで たいせん するよ</p>
@@ -126,12 +126,12 @@
     <div class="jk-row">
         <div class="jk-side red">
             <div class="jk-hand" id="jkMe">✊</div>
-            <b id="jkMeName">－</b><span id="jkMeLv"></span>
+            <b id="jkMeName">－</b><span id="jkMeLv"></span><span class="rec" id="jkMeRec"></span>
         </div>
         <div class="vsmark">VS</div>
         <div class="jk-side white">
             <div class="jk-hand" id="jkFoe">✊</div>
-            <b id="jkFoeName">－</b><span id="jkFoeLv"></span>
+            <b id="jkFoeName">－</b><span id="jkFoeLv"></span><span class="rec" id="jkFoeRec"></span>
         </div>
     </div>
     <p class="jk-result" id="jkResult">&nbsp;</p>
@@ -183,6 +183,7 @@
                 <tr><th>打った もじ</th><td id="resN1"></td><td id="resN2"></td></tr>
                 <tr><th>1ぷんで</th><td id="resS1"></td><td id="resS2"></td></tr>
                 <tr><th>まちがい</th><td id="resM1"></td><td id="resM2"></td></tr>
+                <tr id="resRecRow"><th>せいせき</th><td class="rec" id="resR1"></td><td class="rec" id="resR2"></td></tr>
             </tbody>
         </table>
         <div class="row" id="resButtons"></div>

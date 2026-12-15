@@ -97,9 +97,10 @@ export function writeLocal(key, value) {
  * だれも いなければ、じぶんが ならびます。
  * ならびの 読みと 書きを 1回の トランザクションで するので、
  * 同じ 子が 2人に とられる ことは ありません。
- * @returns {Promise<{mid:string, foe:string, foeName:string}|null>} 組めたら その たいせん、ならんだら null
+ * @param rec じぶんの 人との たいせんの せいせき（{win, lose, draw}）。あいてに 見せます
+ * @returns {Promise<{mid:string, foe:string, foeName:string, foeRec:object}|null>} 組めたら その たいせん、ならんだら null
  */
-export async function findOrQueue(conn, myId, name, lastFoe) {
+export async function findOrQueue(conn, myId, name, lastFoe, rec) {
     const { fb } = conn;
     const mid = fb.push(at(conn, 'matches')).key;
     let decided = null;
@@ -125,11 +126,11 @@ export async function findOrQueue(conn, myId, name, lastFoe) {
         decided = null;
         if (pool.length) {
             const foe = pool[Math.floor(Math.random() * pool.length)];
-            decided = { mid, foe, foeName: queue[foe].name };
+            decided = { mid, foe, foeName: queue[foe].name, foeRec: queue[foe].rec || null };
             delete queue[foe];
             assign[foe] = { mid, t };
         } else {
-            queue[myId] = { name, t };
+            queue[myId] = { name, t, rec: rec || null };
         }
         return { queue, assign };
     });
@@ -141,13 +142,26 @@ export async function findOrQueue(conn, myId, name, lastFoe) {
     return decided;
 }
 
-/** ならんでいる あいだ「まだ いるよ」の しるしを 出します（もう ならびに いなければ 何も しません）*/
+/**
+ * ならんでいる あいだ「まだ いるよ」の しるしを 出します（もう ならびに いなければ 何も しません）。
+ * 本物の Firebase の トランザクションは、さいしょに「手もとの 写し」で ためします。
+ * 写しが ないと「いない」と 見えて 何も しないで おわるので、
+ * かならず watchQueueEntry で 見はりながら よびます（見はると 写しが できます）。
+ */
 export function heartbeat(conn, myId) {
     const { fb } = conn;
     return fb.runTransaction(at(conn, `lobby/queue/${myId}`), cur => {
         if (!cur) return;                       // もう 組まれた（ならびから 消えた）
         return { ...cur, t: serverNow(conn) };
     }).catch(() => {});
+}
+
+/** じぶんが まだ ならびに いるかを 見はります（いなく なったら cb(false)）。 */
+export function watchQueueEntry(conn, myId, cb) {
+    return conn.fb.onValue(at(conn, `lobby/queue/${myId}`), snap => {
+        const v = snap.val();
+        cb(!!(v && v.name));
+    });
 }
 
 /** 「あいてが きまったよ」の しらせを まちます。 */
@@ -237,4 +251,16 @@ export async function leaveMatch(conn, mid, myId) {
         return gone ? null : { ...cur, left, here };
     }).catch(() => {});
     if (gone) await fb.remove(at(conn, `prog/${mid}`)).catch(() => {});
+}
+
+/** たいせんを 1回だけ 読みます（なければ null）。 */
+export async function getMatch(conn, mid) {
+    const snap = await conn.fb.get(at(conn, `matches/${mid}`));
+    return snap.val();
+}
+
+/** たいせんの すすみを 1回だけ 読みます。 */
+export async function getProg(conn, mid) {
+    const snap = await conn.fb.get(at(conn, `prog/${mid}`));
+    return snap.val() || {};
 }

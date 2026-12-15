@@ -49,6 +49,7 @@ const wordMax = () => Math.max(26, Math.min(64, $('word').parentElement.clientHe
  *   o.endsAt    おわる 時こく
  *   o.now       いまの 時こくを 返す
  *   o.meName／o.foeName／o.levelText
+ *   o.meSub／o.foeSub  なまえの よこに 出す せいせき（人との たいせんだけ）
  *   o.restore   とちゅうから つづける ときの じぶんの すすみ（なければ null）
  *   o.onProg(p) じぶんの すすみが かわった（あいてに 送る）
  *   o.onGoal()  あいてより goal 多く 打てた
@@ -77,7 +78,9 @@ export function startGame(o) {
     $('foeName2').textContent = o.foeName;
     field.reset();
     $('gLevel').textContent = o.levelText || '';
-    $('cdVs').textContent = `${o.meName}（あか） たい ${o.foeName}（しろ）`;
+    $('cdVs').textContent = o.meSub
+        ? `${o.meName}（${o.meSub}） たい ${o.foeName}（${o.foeSub || '－'}）`
+        : `${o.meName}（あか） たい ${o.foeName}（しろ）`;
     $('resultBox').classList.add('hidden');
     $('countdown').classList.add('hidden');
     setCheer('');
@@ -330,7 +333,8 @@ function tick() {
 
 /* ── けっか ─────────────────────────────────── */
 /**
- * @param r {won, draw, reason, foe:{n, miss}, buttons:[{label, cls, onClick}]}
+ * @param r {won, draw, reason, foe:{n, miss}, records?:{me, foe}, buttons:[{label, cls, onClick}]}
+ *   records … この たいせんを たした あとの せいせき（人との たいせんだけ）
  */
 function showResult(g, r) {
     if (g.ended) return;
@@ -363,6 +367,11 @@ function showResult(g, r) {
     $('resS2').textContent = Math.round((r.foe.n || 0) / mins) + 'もじ';
     $('resM1').textContent = g.miss;
     $('resM2').textContent = r.foe.miss || 0;
+    $('resRecRow').classList.toggle('hidden', !r.records);
+    if (r.records) {
+        $('resR1').textContent = r.records.me;
+        $('resR2').textContent = r.records.foe;
+    }
 
     const row = $('resButtons');
     row.textContent = '';
