@@ -187,3 +187,23 @@ function makeRoomAsSensei() {
         goToRoom(code, SENSEI_NAME, true);
     });
 }
+
+/* ── まえの へやに もどる ─────────────────────────
+   ゲームの とちゅうで まちがえて「もどる」を おしたり、ページを とじかけたり しても、
+   この タブには へやの ばんごうと じぶんの 席（メンバーID）が のこって います。
+   そのまま へやに もどれば、おなじ 席（なまえ・色・てんすう）で つづけられます。 */
+const lastRoom = readStore('ka_room'), lastName = readStore('ka_name');
+if (lastRoom && lastName) {
+    $('resumeBtn').textContent = 'まえの へや（' + lastRoom + '）に もどる';
+    $('resumeBtn').classList.remove('hidden');
+}
+$('resumeBtn').addEventListener('click', () => {
+    withBusy($('resumeBtn'), 'へやを さがしています…', async () => {
+        const conn = await connect();
+        if (!(await findRoom(conn, lastRoom))) {
+            $('resumeBtn').classList.add('hidden');
+            throw new Error('その へやは もう ありません');
+        }
+        location.href = 'room.html';
+    });
+});

@@ -9,6 +9,7 @@
      先生が 1台で いくつも タブを 開いて ためすことも できます。
    ------------------------------------------------------------------ */
 import { FIREBASE_CONFIG } from './firebase-config.js';
+import { now, setClockOffset } from './clock.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.6.1/';
 const SIGNIN_TIMEOUT = 20000;   // サインインを これ以上 待たない（ミリ秒）
@@ -48,7 +49,10 @@ async function openConnection() {
 
     /* uid … この ブラウザの 匿名ID。せんせい だけが 読める ところ（おだい）の かぎに つかいます */
     const uid = (auth.currentUser && auth.currentUser.uid) || null;
-    return { db: dbMod.getDatabase(app), fb: dbMod, uid };
+    const db = dbMod.getDatabase(app);
+    /* サーバーとの 時計の ずれ（つながりなおす たびに こうしん されます）*/
+    dbMod.onValue(dbMod.ref(db, '.info/serverTimeOffset'), snap => setClockOffset(Number(snap.val()) || 0));
+    return { db, fb: dbMod, uid };
 }
 
 /* ── このタブを あらわす ID ────────────────────── */
@@ -56,7 +60,7 @@ async function openConnection() {
 export function myMemberId() {
     let id = readStore('ka_member');
     if (!id) {
-        id = 'm' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+        id = 'm' + Math.random().toString(36).slice(2, 10) + now().toString(36).slice(-4);
         writeStore('ka_member', id);
     }
     return id;
@@ -93,16 +97,16 @@ export async function createRoom(conn, hostId) {
     for (let tries = 0; tries < 30; tries++) {
         const code = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
         /* hostUid … つくった せんせいの 匿名ID。おだいを 読めるのは この ID だけ（database.rules.json）*/
-        const info = { createdAt: Date.now(), hostId, hostUid: conn.uid || null, phase: 'waiting' };
+        const info = { createdAt: now(), hostId, hostUid: conn.uid || null, phase: 'waiting' };
         const result = await fb.runTransaction(fb.ref(db, `rooms/${code}/info`), current => {
             /* だれかが つかっている 番号は とばします（古い 部屋は つかいまわし）*/
-            if (current && Date.now() - (current.createdAt || 0) < ROOM_LIFETIME) return;
+            if (current && now() - (current.createdAt || 0) < ROOM_LIFETIME) return;
             return info;
         });
         if (result.committed) {
             /* 前の 部屋の のこりを 消す */
             for (const part of ['members', 'game', 'round', 'scores', 'teamScores', 'strokes', 'live',
-                                'gallery', 'tel', 'telDone']) {
+                                'gallery', 'tel', 'telDone', 'reacts']) {
                 await fb.remove(fb.ref(db, `rooms/${code}/${part}`));
             }
             await fb.remove(fb.ref(db, `kaiteSecret/${code}`)).catch(() => {});
@@ -139,7 +143,7 @@ export async function enterRoom(conn, code, memberId, name, isHost) {
         color,
         isHost: !!isHost,
         online: true,
-        joinedAt: already.exists() ? already.val().joinedAt : Date.now()
+        joinedAt: already.exists() ? already.val().joinedAt : now()
     });
 
     /* つうしんが 切れたら「いない」印を つけます（席は のこします）*/
@@ -172,6 +176,13 @@ export async function cancelMyDisconnect(conn, code, memberId) {
     const { db, fb } = conn;
     await fb.onDisconnect(fb.ref(db, `rooms/${code}/members/${memberId}/online`)).cancel().catch(() => {});
     await fb.onDisconnect(fb.ref(db, `rooms/${code}/live/${memberId}`)).cancel().catch(() => {});
+}
+
+/** じぶんの 席が まだ あるか（へやから 出されたかの たしかめ）*/
+export async function memberExists(conn, code, memberId) {
+    const { db, fb } = conn;
+    const snap = await fb.get(fb.ref(db, `rooms/${code}/members/${memberId}`));
+    return snap.exists() && !!snap.val().name;
 }
 
 /** せんせいが こどもを へやから 出します */
@@ -276,7 +287,7 @@ export function setupRound(conn, code, drawer, level, slot) {
     return fb.set(fb.ref(db, `rooms/${code}/round`), {
         drawer, level,
         slot: Number.isInteger(slot) ? slot : null,
-        setupAt: Date.now(),          /* かく人が おだいを 出さないまま 止まるのを 見つける ため */
+        setupAt: now(),          /* かく人が おだいを 出さないまま 止まるのを 見つける ため */
         hash: null, startedAt: null, endsAt: null,
         answered: null, word: null, done: false
     });
@@ -285,11 +296,12 @@ export function setupRound(conn, code, drawer, level, slot) {
 /** かく人の タブが、えらんだ ことばの hash と 時間を 入れます。
     near は「おしい」ことばの hash です（odai.js の nearHashes）。
     ヒントは はじめ「○○○」（文字の 数）だけ 出します。 */
-export function armRound(conn, code, hash, seconds, near, hint) {
+export async function armRound(conn, code, hash, seconds, near, hint) {
     const { db, fb } = conn;
-    const now = Date.now();
+    const t = now();
+    await fb.remove(fb.ref(db, `rooms/${code}/reacts`)).catch(() => {});     /* まえの かいの リアクション */
     return fb.update(fb.ref(db, `rooms/${code}/round`), {
-        hash, startedAt: now, endsAt: now + seconds * 1000,
+        hash, startedAt: t, endsAt: t + seconds * 1000,
         near: near || null, hint: hint || null, reacts: null, misses: null,
         answered: null        /* おだいを かえた ときは、まえの ことばの せいかいを のこしません */
     });
@@ -310,7 +322,7 @@ export function watchRound(conn, code, cb) {
 /** せいかいした 人を しるします（はやい 順に ならべられるよう 時こくで）。 */
 export function markAnswered(conn, code, memberId) {
     const { db, fb } = conn;
-    return fb.set(fb.ref(db, `rooms/${code}/round/answered/${memberId}`), Date.now());
+    return fb.set(fb.ref(db, `rooms/${code}/round/answered/${memberId}`), now());
 }
 
 /** おだいの ことばを みんなに 見せます（おわった とき）。 */
@@ -340,7 +352,7 @@ export async function startGame(conn, code, game) {
         seconds: game.seconds,
         endsAt: game.endsAt || null,
         turn: 0,
-        startedAt: Date.now()
+        startedAt: now()
     });
     await fb.remove(fb.ref(db, `rooms/${code}/scores`));
     await fb.remove(fb.ref(db, `rooms/${code}/round`));      /* まえの ゲームの のこり */
@@ -380,15 +392,23 @@ export function watchScores(conn, code, cb) {
     return fb.onValue(fb.ref(db, `rooms/${code}/scores`), snap => cb(snap.val() || {}));
 }
 
-/** とくてんを たします。{メンバーID: たす数} を わたします。 */
+/** とくてんを たします。{メンバーID: たす数} を わたします。
+    1人ずつ「よんで たす」を ひとまとまりで（transaction）おこなうので、
+    2つの タブが 同時に たしても、かたほうが 消えません。 */
 export async function addScores(conn, code, deltas) {
     const { db, fb } = conn;
-    const ref = fb.ref(db, `rooms/${code}/scores`);
-    const snap = await fb.get(ref);
-    const now = snap.val() || {};
-    const next = { ...now };
-    for (const [id, add] of Object.entries(deltas)) next[id] = (now[id] || 0) + add;
-    return fb.set(ref, next);
+    await Promise.all(Object.entries(deltas).map(([id, add]) =>
+        fb.runTransaction(fb.ref(db, `rooms/${code}/scores/${id}`), n => (n || 0) + add)));
+}
+
+/** この かいを おわらせる 役を 1つの タブだけが とります（とれたら true）。
+    かく人の タブと せんせいの タブが 同時に おわらせて、てんすうが 2かい つくのを ふせぎます。
+    round は つぎの かいで まるごと 入れかわるので、この しるしも そのとき 消えます。 */
+export async function claimFinish(conn, code, startedAt) {
+    const { db, fb } = conn;
+    const r = await fb.runTransaction(fb.ref(db, `rooms/${code}/round/finishKey`),
+        cur => (cur ? undefined : (startedAt || 1)));
+    return !!(r && r.committed);
 }
 
 /* チームせんの てんすう（teamScores/red・blue）*/
@@ -431,9 +451,36 @@ export function bumpMiss(conn, code, memberId) {
 /* ── リアクション ───────────────────────────────
    絵を 見ている 人が 👍 などを おくります。みんなの 絵の 上に うかびます。
    その かいの 中に ためるので、つぎの かいに なると 消えます。 */
-export function sendReact(conn, code, memberId, emoji) {
+/* round の 中に 入れると、リアクションの たびに みんなの 画面が round を まるごと
+   よみなおして 重く なるので、べつの ところ（rooms/{へや}/reacts）に おきます。
+   rid … どの かいの リアクションか（その かいが はじまった 時こく）*/
+export function sendReact(conn, code, memberId, emoji, rid) {
     const { db, fb } = conn;
-    return Promise.resolve(fb.push(fb.ref(db, `rooms/${code}/round/reacts`), { by: memberId, e: emoji, at: Date.now() }));
+    return Promise.resolve(fb.push(fb.ref(db, `rooms/${code}/reacts`), { by: memberId, e: emoji, at: now(), rid: rid || 0 }));
+}
+export function watchReacts(conn, code, cb) {
+    const { db, fb } = conn;
+    return fb.onChildAdded(fb.ref(db, `rooms/${code}/reacts`), snap => cb(snap.key, snap.val()));
+}
+
+/* ── つながり ─────────────────────────────────
+   ネットが 一しゅん 切れると、Firebase は「いない」しるし（online: false）を つけます。
+   もどった ときに なにも しないと、つながって いるのに「いない」ままに なり、
+   かく じゅんばんを とばされたり、かいて いる とちゅうで おわらされたり します。
+   そこで つながる たびに「いる」しるしを つけなおし、切れた ときの よやくも かけなおします。 */
+export function watchConnection(conn, cb) {
+    const { db, fb } = conn;
+    return fb.onValue(fb.ref(db, '.info/connected'), snap => cb(snap.val() === true));
+}
+/** つながった ときに よびます。じぶんの 席が もう ない（せんせいに 出された）ときは false */
+export async function markPresent(conn, code, memberId) {
+    const { db, fb } = conn;
+    const me = await fb.get(fb.ref(db, `rooms/${code}/members/${memberId}`));
+    if (!me.exists() || !me.val().name) return false;
+    await fb.onDisconnect(fb.ref(db, `rooms/${code}/members/${memberId}/online`)).set(false);
+    await fb.onDisconnect(fb.ref(db, `rooms/${code}/live/${memberId}`)).remove();
+    await fb.set(fb.ref(db, `rooms/${code}/members/${memberId}/online`), true);
+    return true;
 }
 
 /* ── ギャラリー ────────────────────────────────
