@@ -171,6 +171,19 @@
         }).forEach(function (i) { issues.push(i); });
       });
 
+      /* --- かっこの中のかっこは『 』（完成版で直した表記） --- */
+      (function () {
+        var depth = 0;
+        for (var qi = 0; qi < text.length; qi++) {
+          var ch = text[qi];
+          if (ch === '「') {
+            if (depth >= 1) issues.push({ level: 'warn', kind: '表記', index: qi, length: 1, ng: '「「」の中の「「」',
+              ok: '『』', msg: 'かっこの中のかっこは『 』にします（例：「ぎゅっとしたいわたしの『お友だち』」）。' });
+            depth++;
+          } else if (ch === '」' && depth > 0) depth--;
+        }
+      })();
+
       /* --- 数字表記 --- */
       R.numberFormat.rules.forEach(function (f) {
         scan(text, f.re, function (m) { return { level: f.level, kind: '数字', msg: f.msg, ng: m[0], ok: '' }; })

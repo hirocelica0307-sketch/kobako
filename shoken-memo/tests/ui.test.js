@@ -403,6 +403,8 @@ test('所見のプロンプト：書き出しの形を必ず守らせる・チ�
   assert.match(prompt, /# 所見の形（厳守/);
   assert.match(prompt, /# 文の組み立て（勤務校の完成版の所見から）/);
   assert.match(prompt, /122〜132字くらいを目指す/);
+  assert.match(prompt, /## 勤務校の先生が、仕上げのときに直したところ/);
+  assert.match(prompt, /単元名は必ず「 」で囲む：「体育科のてつぼうあそびでは、」→「体育科「てつぼうあそび」では、」/);
   assert.match(prompt, /1\) 国語科「ごんぎつね」では、/);
   assert.match(prompt, /単元名：「ごんぎつね」（書き出しは、その案に割り当てた教科と単元名で「〇〇科「単元名」では、」の形にする）/);
   assert.match(prompt, /- 案1：国語科「ごんぎつね」 ＋ 生活：掃除/);
@@ -510,6 +512,8 @@ test('4 AIで見直す：全員分をコピーし、直した文を1人ずつ確
   const prompt = await page.textContent('#r-out');
   assert.match(prompt, /ベテラン教師/);
   assert.match(prompt, /# 変えてはいけないこと（厳守）/);
+  assert.match(prompt, /## 勤務校の先生の直し方（この直し方を参考にする）/);
+  assert.match(prompt, /対になる言葉の間に読点を打たない：「ゆっくり、はっきりと言う」→「ゆっくりはっきりと言う」/);
   assert.match(prompt, /書き出しの形「〇〇科「単元名」では、」は変えない/);
   assert.match(prompt, /人数：2人（出席番号 1・2）/);
   assert.match(prompt, new RegExp('#1\\n' + DRAFT_OK.slice(0, 10)));

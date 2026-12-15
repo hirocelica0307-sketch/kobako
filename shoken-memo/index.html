@@ -1490,6 +1490,10 @@ function buildPrompt(typeKey, nums, opt){
       R.style.points.forEach(x => L.push('- ' + x));
       L.push('## 形の見本（言い回しはまねしない。組み立てと長さ・語調だけを参考にする）');
       R.style.examples.forEach(x => L.push('○ ' + x));
+      if((R.style.edits || []).length){
+        L.push('## 勤務校の先生が、仕上げのときに直したところ（はじめからこの直しが要らない文にする）');
+        R.style.edits.forEach(x => L.push(`- ${x.why}：「${x.before}」→「${x.after}」`));
+      }
       L.push('');
     }
     L.push('# 所見の形（厳守。1案でも外れたら書き直す）');
@@ -2245,6 +2249,10 @@ function buildReviewPrompt(k, nums){
     L.push(`- 字数は${R.style.aim.min}〜${R.style.aim.max}字くらい。前半の1〜2文が教科、最後の1文が生活・行事。`);
     L.push('- 「〜ことができました。」は1つの所見で1〜2回まで。多いときは「〜しました。」「〜身に付けました。」などに言い換える。');
     L.push('- 同じ言葉（進んで・意欲的に・繰り返し など）を1つの所見で何度も使っていたら、言い換える。');
+    if((R.style.edits || []).length){
+      L.push('## 勤務校の先生の直し方（この直し方を参考にする）');
+      R.style.edits.forEach(x => L.push(`- ${x.why}：「${x.before}」→「${x.after}」`));
+    }
     L.push('');
   }
   L.push('# 直すこと');
