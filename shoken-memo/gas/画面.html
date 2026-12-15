@@ -3,7 +3,7 @@
      直すのは index.html / engine.js / rules/shoken-rules.js /
      rules/course-of-study.js のほうです。
      直したら  node build-gas.js  を実行して作り直します。
-     生成日時: 2026/12/15 17:54:39
+     生成日時: 2026/12/15 18:14:07
      ============================================================ -->
 <!DOCTYPE html>
 <html lang="ja">
@@ -1415,6 +1415,8 @@ window.SHOKEN_RULES = {
     { ng: "タンバリン",   ok: "タンブリン",         level: "error" },
     { ng: "指遣い",       ok: "指づかい",           level: "error" },
     { ng: "無駄遣い",     ok: "無駄づかい",         level: "error" },
+    { ng: "取組み",       ok: "取組",               level: "warn",
+      note: "送り仮名をつけずに「取組」とする（学校の完成版の書き方）" },
     { ng: "取り組み",     ok: "取組",               level: "warn", re: "取り組み(?=[がをはにのも])",
       note: "名詞のときだけ「取組」。「取り組みました」「取り組み、」はそのままでよい" },
     { ng: "繋がる",       ok: "つながる",           level: "error" },
@@ -1761,19 +1763,19 @@ window.SHOKEN_RULES = {
       { label: "学級会",         words: ["学級会", "話合い活動", "学級目標"] },
       { label: "朝読書・図書",   words: ["朝読書", "読書の時間", "図書室", "図書館"] },
       { label: "登下校",         words: ["登校", "下校", "登下校", "通学"] },
-      { label: "運動会",         words: ["運動会", "体育大会"] },
-      { label: "学習発表会",     re: "学習発表会|(?<!音楽)発表会" },
-      { label: "音楽発表会",     words: ["音楽発表会"] },
-      { label: "人権週間",       words: ["人権週間", "人権集会"] },
+      { label: "運動会",         event: true, words: ["運動会", "体育大会"] },
+      { label: "学習発表会",     event: true, re: "学習発表会|(?<!音楽)発表会" },
+      { label: "音楽発表会",     event: true, words: ["音楽発表会"] },
+      { label: "人権週間",       event: true, words: ["人権週間", "人権集会"] },
       { label: "学級の取組",     words: ["学級の取組", "学級の目標", "学級目標"] },
       { label: "日頃の取組",     words: ["日頃から", "毎日欠かさず", "毎朝"] },
-      { label: "音楽会",         words: ["音楽会"] },
-      { label: "遠足・校外学習", words: ["遠足", "校外学習", "社会見学"] },
-      { label: "宿泊学習・修学旅行", words: ["宿泊", "修学旅行", "林間学校"] },
-      { label: "なわとび・マラソン大会", words: ["なわとび大会", "マラソン大会", "持久走"] },
+      { label: "音楽会",         event: true, words: ["音楽会"] },
+      { label: "遠足・校外学習", event: true, words: ["遠足", "校外学習", "社会見学"] },
+      { label: "宿泊学習・修学旅行", event: true, words: ["宿泊", "修学旅行", "林間学校"] },
+      { label: "なわとび・マラソン大会", event: true, words: ["なわとび大会", "マラソン大会", "持久走"] },
       { label: "縦割り班",       words: ["縦割り"] },
-      { label: "集会",           words: ["集会"] },
-      { label: "避難訓練",       words: ["避難訓練"] }
+      { label: "集会",           event: true, words: ["集会"] },
+      { label: "避難訓練",       event: true, words: ["避難訓練"] }
     ],
     /* 書き出しを変えるときの例（プロンプトに入れる） */
     openingIdeas: [
@@ -3782,8 +3784,14 @@ let AI = { type:null, scope:'all', size:10, avoid1:true, avoid2:true, chunks:[],
 /* 同じ単元・同じ生活の項目は「何人まで」、同じ教科・同じ書き出しは「クラスの何分の1まで」 */
 function itemLimitNow(){ const v = S.variety ? S.variety.itemLimit : 0; return v > 0 ? v : Infinity; }
 function subjLimitNow(){ return E.limitOf(S.meta.count, S.variety ? S.variety.share : 1); }
+/* 行事（運動会・音楽発表会など）は全員が経験するので、人数をしぼらない */
+const EVENT_LABELS = new Set(((R.variety && R.variety.life) || []).filter(x => x.event).map(x => x.label));
+function isEventKey(key){
+  return key.slice(0, key.indexOf('|')) === '生活・行事' && EVENT_LABELS.has(key.slice(key.indexOf('|') + 1));
+}
 function limitFor(key){
   const cat = key.slice(0, key.indexOf('|'));
+  if(isEventKey(key)) return Infinity;
   return (cat === '単元' || cat === '生活・行事') ? itemLimitNow() : subjLimitNow();
 }
 /* 採用済みの本文（exclude の番号は除く） */
@@ -3838,7 +3846,7 @@ function varietyBlock(typeKey, nums){
   L.push('## 書き分けのきまり');
   if(isShoken){
     if(iLim !== Infinity){
-      L.push(`- **同じ単元・同じ生活の項目（廊下歩行・あいさつ・掃除など）を取り上げるのは、クラス全体（${S.meta.count}人）で${iLim}人まで。必ず守る。**`);
+      L.push(`- **同じ単元・同じ生活の項目（廊下歩行・あいさつ・掃除など）を取り上げるのは、クラス全体（${S.meta.count}人）で${iLim}人まで。必ず守る。**ただし、行事（${[...EVENT_LABELS].join('・')}）は全員が経験するので人数をしぼらない（同じ行事でも、場面や役割、言い回しは一人一人変える）。`);
       L.push(`  下の配分で${iLim}人に達している単元・項目は、どの案でも取り上げない（メモにほかの材料が無い子だけは例外。その場合は「※」の行でそのことを伝える）。`);
     }
     if(sLim !== Infinity) L.push(`- 同じ教科は、クラス全体で${sLim}人までを目安にする。`);
@@ -4727,7 +4735,7 @@ function drawVariety(k){
   const hasLimit = iLim !== Infinity || sLim !== Infinity;
   const entries = classEntries(k);
   $('#v-limit').textContent = (k === 'shoken'
-    ? `同じ単元・同じ生活の項目は${iLim === Infinity ? '人数をしぼらない' : iLim + '人まで'}／同じ教科・書き出しは${sLim === Infinity ? '目安なし' : sLim + '人まで'}`
+    ? `同じ単元・同じ生活の項目は${iLim === Infinity ? '人数をしぼらない' : iLim + '人まで'}（行事は人数をしぼらない）／同じ教科・書き出しは${sLim === Infinity ? '目安なし' : sLim + '人まで'}`
     : `同じ書き出しは${sLim === Infinity ? '目安なし' : sLim + '人まで'}`) + '（設定で変えられます）';
   if(!entries.length){ box.innerHTML = '<p class="mini" style="margin:0">本文がまだありません。</p>'; return; }
   const tally = E.tallyKeys(entries, k);
@@ -5165,7 +5173,7 @@ function openSettings(){
       <span>人数</span><div><input type="number" id="s-count" min="1" max="45" value="${S.meta.count}" style="width:80px"> 人</div>
       <span>同じ単元・項目</span><div><select id="s-item">${(R.variety ? R.variety.itemLimitOptions : []).map(o =>
         `<option value="${o.value}" ${o.value === S.variety.itemLimit ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
-        <div class="mini">同じ単元や、同じ生活の項目（廊下歩行・あいさつなど）を所見で取り上げてよい人数です。</div></div>
+        <div class="mini">同じ単元や、同じ生活の項目（廊下歩行・あいさつなど）を所見で取り上げてよい人数です。運動会・音楽発表会などの行事は人数をしぼりません。</div></div>
       <span>同じ教科・書き出し</span><div><select id="s-share">${(R.variety ? R.variety.shareOptions : []).map(o =>
         `<option value="${o.value}" ${Math.abs(o.value - S.variety.share) < 0.001 ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
         <div class="mini">AIへのお願いと「5 仕上げ」の偏りの表に使います。</div></div>

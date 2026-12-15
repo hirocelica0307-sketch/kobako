@@ -325,4 +325,14 @@ test('完成版で先生が直したところを、アプリの段階で見つ�
   assert.ok(!E.checkText('声に出して音読みました。', 'shoken', {}).some(i => i.ng === '読みました。'));
   /* 「生活することができました」「学校生活」は、教科名の科抜けにしない */
   assert.ok(!k('安全に気を付けて生活することができました。学校生活に慣れました。').some(x => x === '教科名:生活'));
+  /* 「取組み」は「取組」に（動詞の「取り組みました」はそのまま） */
+  assert.ok(k('学級の取組みに進んで参加しました。').includes('表記:取組み'));
+  assert.ok(!k('掃除に進んで取り組みました。').some(x => x.startsWith('表記:取')));
+});
+
+test('行事（運動会・音楽発表会など）は、同じ項目の人数をしぼらない', () => {
+  const life = load().R.variety.life;
+  const ev = life.filter(x => x.event).map(x => x.label);
+  for (const l of ['運動会', '学習発表会', '音楽発表会', '音楽会', '遠足・校外学習', '避難訓練']) assert.ok(ev.includes(l), l);
+  for (const l of ['掃除', '給食', 'あいさつ', '廊下歩行']) assert.ok(!ev.includes(l), l);
 });

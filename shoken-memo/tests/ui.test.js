@@ -469,6 +469,24 @@ test('所見のプロンプト：メモの教科と生活を、案ごとに違�
   await ctx.close();
 });
 
+test('行事は人数の上限をかけず、プロンプトにもそう書く', async () => {
+  const { page, errors, ctx } = await openLocal({ count: 3 });
+  const lim = await page.evaluate(() => [limitFor('生活・行事|音楽発表会'), limitFor('生活・行事|運動会'),
+    limitFor('生活・行事|掃除'), limitFor('単元|国語科「ごんぎつね」')]);
+  assert.equal(lim[0], Infinity);
+  assert.equal(lim[1], Infinity);
+  assert.equal(lim[2], 5);
+  assert.equal(lim[3], 5);
+  await page.click('.rbtn[data-no="1"]');
+  await page.fill('#memo-subject', '国語科「ごんぎつね」で、ごんの気持ちを考えた');
+  await page.fill('#memo-life', '音楽発表会で大きな声で歌った');
+  await page.click('nav [data-tab="ai"]');
+  await page.click('#btn-build');
+  assert.match(await page.textContent('#promptout'), /ただし、行事（運動会・[^）]*音楽発表会[^）]*）は全員が経験するので人数をしぼらない/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('メモ画面：書き方のきまりと、アプリの読み取り結果が見える', async () => {
   const { page, errors, ctx } = await openLocal();
   assert.ok(await page.isVisible('details.guide[open]'));

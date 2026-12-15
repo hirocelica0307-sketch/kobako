@@ -1211,8 +1211,14 @@ let AI = { type:null, scope:'all', size:10, avoid1:true, avoid2:true, chunks:[],
 /* 同じ単元・同じ生活の項目は「何人まで」、同じ教科・同じ書き出しは「クラスの何分の1まで」 */
 function itemLimitNow(){ const v = S.variety ? S.variety.itemLimit : 0; return v > 0 ? v : Infinity; }
 function subjLimitNow(){ return E.limitOf(S.meta.count, S.variety ? S.variety.share : 1); }
+/* 行事（運動会・音楽発表会など）は全員が経験するので、人数をしぼらない */
+const EVENT_LABELS = new Set(((R.variety && R.variety.life) || []).filter(x => x.event).map(x => x.label));
+function isEventKey(key){
+  return key.slice(0, key.indexOf('|')) === '生活・行事' && EVENT_LABELS.has(key.slice(key.indexOf('|') + 1));
+}
 function limitFor(key){
   const cat = key.slice(0, key.indexOf('|'));
+  if(isEventKey(key)) return Infinity;
   return (cat === '単元' || cat === '生活・行事') ? itemLimitNow() : subjLimitNow();
 }
 /* 採用済みの本文（exclude の番号は除く） */
@@ -1267,7 +1273,7 @@ function varietyBlock(typeKey, nums){
   L.push('## 書き分けのきまり');
   if(isShoken){
     if(iLim !== Infinity){
-      L.push(`- **同じ単元・同じ生活の項目（廊下歩行・あいさつ・掃除など）を取り上げるのは、クラス全体（${S.meta.count}人）で${iLim}人まで。必ず守る。**`);
+      L.push(`- **同じ単元・同じ生活の項目（廊下歩行・あいさつ・掃除など）を取り上げるのは、クラス全体（${S.meta.count}人）で${iLim}人まで。必ず守る。**ただし、行事（${[...EVENT_LABELS].join('・')}）は全員が経験するので人数をしぼらない（同じ行事でも、場面や役割、言い回しは一人一人変える）。`);
       L.push(`  下の配分で${iLim}人に達している単元・項目は、どの案でも取り上げない（メモにほかの材料が無い子だけは例外。その場合は「※」の行でそのことを伝える）。`);
     }
     if(sLim !== Infinity) L.push(`- 同じ教科は、クラス全体で${sLim}人までを目安にする。`);
@@ -2156,7 +2162,7 @@ function drawVariety(k){
   const hasLimit = iLim !== Infinity || sLim !== Infinity;
   const entries = classEntries(k);
   $('#v-limit').textContent = (k === 'shoken'
-    ? `同じ単元・同じ生活の項目は${iLim === Infinity ? '人数をしぼらない' : iLim + '人まで'}／同じ教科・書き出しは${sLim === Infinity ? '目安なし' : sLim + '人まで'}`
+    ? `同じ単元・同じ生活の項目は${iLim === Infinity ? '人数をしぼらない' : iLim + '人まで'}（行事は人数をしぼらない）／同じ教科・書き出しは${sLim === Infinity ? '目安なし' : sLim + '人まで'}`
     : `同じ書き出しは${sLim === Infinity ? '目安なし' : sLim + '人まで'}`) + '（設定で変えられます）';
   if(!entries.length){ box.innerHTML = '<p class="mini" style="margin:0">本文がまだありません。</p>'; return; }
   const tally = E.tallyKeys(entries, k);
@@ -2594,7 +2600,7 @@ function openSettings(){
       <span>人数</span><div><input type="number" id="s-count" min="1" max="45" value="${S.meta.count}" style="width:80px"> 人</div>
       <span>同じ単元・項目</span><div><select id="s-item">${(R.variety ? R.variety.itemLimitOptions : []).map(o =>
         `<option value="${o.value}" ${o.value === S.variety.itemLimit ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
-        <div class="mini">同じ単元や、同じ生活の項目（廊下歩行・あいさつなど）を所見で取り上げてよい人数です。</div></div>
+        <div class="mini">同じ単元や、同じ生活の項目（廊下歩行・あいさつなど）を所見で取り上げてよい人数です。運動会・音楽発表会などの行事は人数をしぼりません。</div></div>
       <span>同じ教科・書き出し</span><div><select id="s-share">${(R.variety ? R.variety.shareOptions : []).map(o =>
         `<option value="${o.value}" ${Math.abs(o.value - S.variety.share) < 0.001 ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>
         <div class="mini">AIへのお願いと「5 仕上げ」の偏りの表に使います。</div></div>
