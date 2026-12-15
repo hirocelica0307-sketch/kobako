@@ -1484,6 +1484,14 @@ function buildPrompt(typeKey, nums, opt){
     L.push('');
   }
   if(typeKey === 'shoken' && R.structure){
+    if(R.style){
+      L.push('# 文の組み立て（勤務校の完成版の所見から）');
+      L.push(`勤務校で完成とした所見は、次の形です。この形に寄せて書いてください。字数は${R.style.aim.min}〜${R.style.aim.max}字くらいを目指す（必ず${rg.min}〜${rg.max}字に収める）。`);
+      R.style.points.forEach(x => L.push('- ' + x));
+      L.push('## 形の見本（言い回しはまねしない。組み立てと長さ・語調だけを参考にする）');
+      R.style.examples.forEach(x => L.push('○ ' + x));
+      L.push('');
+    }
     L.push('# 所見の形（厳守。1案でも外れたら書き直す）');
     L.push(`1. **1文目は、必ず「${R.shokenOpening.form}」で書き始める。**`);
     L.push('   - 教科名は「〜〜科」（国語科・算数科・社会科・理科・音楽科・図画工作科・体育科 など）。「科」を落とさない。');
@@ -2232,6 +2240,13 @@ function buildReviewPrompt(k, nums){
   L.push(`- 種別：${t.label}（${rg.min}〜${rg.max}字）`);
   L.push(`- 人数：${nums.length}人（出席番号 ${nums.join('・')}）`);
   L.push('');
+  if(k === 'shoken' && R.style){
+    L.push('# 目指す形（勤務校の完成版の所見から）');
+    L.push(`- 字数は${R.style.aim.min}〜${R.style.aim.max}字くらい。前半の1〜2文が教科、最後の1文が生活・行事。`);
+    L.push('- 「〜ことができました。」は1つの所見で1〜2回まで。多いときは「〜しました。」「〜身に付けました。」などに言い換える。');
+    L.push('- 同じ言葉（進んで・意欲的に・繰り返し など）を1つの所見で何度も使っていたら、言い換える。');
+    L.push('');
+  }
   L.push('# 直すこと');
   L.push('- 誤字・脱字、助詞の誤り（「を」「に」「が」「で」など）、主語と述語のねじれ、係り受けの分かりにくさ。');
   L.push('- 同じ言葉のくり返し、回りくどい言い方、意味の重なり（例：「様々な体験や活動」）。');

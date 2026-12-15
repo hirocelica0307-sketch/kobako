@@ -401,6 +401,8 @@ test('所見のプロンプト：書き出しの形を必ず守らせる・チ�
   let prompt = await page.textContent('#promptout');
   assert.match(prompt, /書き出し：どの案も必ず「〇〇科「単元名」では、」で始める/);
   assert.match(prompt, /# 所見の形（厳守/);
+  assert.match(prompt, /# 文の組み立て（勤務校の完成版の所見から）/);
+  assert.match(prompt, /122〜132字くらいを目指す/);
   assert.match(prompt, /1\) 国語科「ごんぎつね」では、/);
   assert.match(prompt, /単元名：「ごんぎつね」（書き出しは、その案に割り当てた教科と単元名で「〇〇科「単元名」では、」の形にする）/);
   assert.match(prompt, /- 案1：国語科「ごんぎつね」 ＋ 生活：掃除/);

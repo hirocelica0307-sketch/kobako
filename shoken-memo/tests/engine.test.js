@@ -292,3 +292,20 @@ test('生活：1文に2つ以上の場面があれば知らせる', () => {
   assert.equal(r.items.length, 2);
   assert.ok(r.notes.some(n => n.line === 1 && /1行に1場面/.test(n.msg)));
 });
+
+test('完成版の所見で使われた生活・行事の言い方を、教科以外の記述として読む', () => {
+  const life = t => E.checkText('国語科「ニャーゴ」では、登場人物の様子を想像しました。' + t, 'shoken', { stage: '低' });
+  ['人権週間には、友達のよさを見付けました。', '日頃から九九の練習を重ねました。', '音楽発表会では、せりふを言いました。']
+    .forEach(t => assert.ok(!life(t).some(i => i.kind === '構成'), t));
+  assert.deepEqual([...E.topicsOf('音楽発表会では、せりふを言いました。', 'shoken').life], ['音楽発表会']);
+  assert.deepEqual([...E.topicsOf('学習発表会で歌った。', 'shoken').life], ['学習発表会']);
+  /* 「くつ屋さん」のような役名は名前にしない */
+  assert.ok(!E.checkText('音楽発表会では、くつ屋さんの役で踊りました。', 'shoken', {}).some(i => i.kind === '個人情報'));
+  /* 長い単元名（『 』入り）も単元として読む */
+  assert.deepEqual([...E.topicsOf('図画工作科「ぎゅっとしたいわたしの『お友だち』」では、', 'shoken').units], ['ぎゅっとしたいわたしの『お友だち』']);
+});
+
+test('「ことができました」が3回以上なら知らせる', () => {
+  const t = '国語科「ニャーゴ」では、想像することができました。音読することができました。掃除の時間には、ふくことができました。';
+  assert.ok(E.checkText(t, 'shoken', {}).some(i => i.kind === '文末' && /3回/.test(i.msg)));
+});

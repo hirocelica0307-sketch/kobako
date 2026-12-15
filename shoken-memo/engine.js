@@ -192,6 +192,12 @@
         }
       }
 
+      /* --- 文末が「ことができました」ばかりになっていないか（完成版では1つの所見で1〜2回） --- */
+      if (typeKey === 'shoken') {
+        var kd = (maskQuotes(text).match(/ことができました/g) || []).length;
+        if (kd >= 3) issues.push({ level: 'info', kind: '文末', msg: '「ことができました」が' + kd + '回あります。1〜2回にして、ほかは「〜しました。」「〜身に付けました。」などで結ぶと読みやすくなります。' });
+      }
+
       /* --- 構成：教科の所見1つ＋教科以外1つ／順序 --- */
       if (typeKey === 'shoken') {
         var has = function (w) { return masked.indexOf(w) >= 0; };
@@ -427,7 +433,7 @@
         if (re && subjects.indexOf(c.ok) < 0) { re.lastIndex = 0; if (re.test(masked)) subjects.push(c.ok); }
       });
       var units = [];
-      var ur = /「([^「」『』]+)」/g, m;
+      var ur = /「([^「」]+)」/g, m;
       while ((m = ur.exec(t))) {
         var u = m[1].trim();
         if (u && u.length <= (V.unitMaxLength || 15) && u.indexOf('。') < 0 && units.indexOf(u) < 0) units.push(u);
@@ -624,7 +630,7 @@
       return best && best.sc > second ? best.name : null;
     }
     function unitIn(text) {
-      var ur = /「([^「」『』]+)」/g, m;
+      var ur = /「([^「」]+)」/g, m;
       while ((m = ur.exec(String(text || '')))) {
         var u = m[1].trim();
         if (u && Array.from(u).length <= (V.unitMaxLength || 15) && u.indexOf('。') < 0) return u;

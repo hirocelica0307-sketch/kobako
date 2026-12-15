@@ -114,3 +114,12 @@ test('re を書いた表記ルールは、見つける文字が ng と同じ（�
       `${h.ng}: 見つかった文字「${m[0]}」`);
   });
 });
+
+test('完成版から作った「形の見本」は、字数も含めて指摘されない', () => {
+  R.style.examples.forEach(t => {
+    const p = E.checkText(t, 'shoken', { stage: '低' }).filter(i => i.level !== 'info').map(i => i.kind + ':' + (i.ng || i.msg));
+    assert.equal(p.length, 0, t + '\n' + p.join('\n'));
+    const n = E.countChars(t);
+    assert.ok(n >= R.style.aim.min - 2 && n <= R.style.aim.max, t + ' ' + n + '字');
+  });
+});
