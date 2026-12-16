@@ -106,7 +106,7 @@ export async function createRoom(conn, hostId) {
         if (result.committed) {
             /* 前の 部屋の のこりを 消す */
             for (const part of ['members', 'game', 'round', 'scores', 'teamScores', 'strokes', 'live',
-                                'gallery', 'tel', 'telDone', 'reacts']) {
+                                'gallery', 'tel', 'telDone', 'reacts', 'roll']) {
                 await fb.remove(fb.ref(db, `rooms/${code}/${part}`));
             }
             await fb.remove(fb.ref(db, `kaiteSecret/${code}`)).catch(() => {});
@@ -481,6 +481,38 @@ export async function markPresent(conn, code, memberId) {
     await fb.onDisconnect(fb.ref(db, `rooms/${code}/live/${memberId}`)).remove();
     await fb.set(fb.ref(db, `rooms/${code}/members/${memberId}/online`), true);
     return true;
+}
+
+/* ── つながりの たしかめ（てんこ）─────────────────
+   Wi‑Fi が 一しゅん 切れて すぐ つながりなおすと、サーバーが ふるい つながりの 切れに あとから 気づいて
+   「いない」しるしを つける ことが あります（つながって いるのに「はなれて います」に なる）。
+   せんせいが roll/at に 時こくを 書くと、つながって いる タブは roll/r/{メンバーID} に おなじ 時こくを
+   かえして、「いる」しるしも つけなおします。へんじが ない タブは ほんとうに 切れて います。 */
+export async function callRoll(conn, code) {
+    const { db, fb } = conn;
+    const t = now();
+    await fb.set(fb.ref(db, `rooms/${code}/roll`), { at: t });
+    return t;
+}
+export function watchRoll(conn, code, cb) {
+    const { db, fb } = conn;
+    return fb.onValue(fb.ref(db, `rooms/${code}/roll/at`), snap => cb(Number(snap.val()) || 0));
+}
+export function answerRoll(conn, code, memberId, at) {
+    const { db, fb } = conn;
+    return fb.set(fb.ref(db, `rooms/${code}/roll/r/${memberId}`), at);
+}
+export async function readRoll(conn, code) {
+    const { db, fb } = conn;
+    const snap = await fb.get(fb.ref(db, `rooms/${code}/roll/r`));
+    return snap.val() || {};
+}
+/** つながりを いちど きって つなぎなおします（タブレットが ねむった あと、だまって 切れて いる とき）*/
+export function reconnect(conn) {
+    const { db, fb } = conn;
+    if (!fb.goOffline || !fb.goOnline) return;
+    fb.goOffline(db);
+    setTimeout(() => fb.goOnline(db), 400);
 }
 
 /* ── ギャラリー ────────────────────────────────

@@ -8,6 +8,7 @@ import { connect, watchMembers, enterRoom, leaveRoom, myMemberId, readStore, wri
          startGame, watchGame, setTurn, watchScores, addScores,
          removeMember, cancelMyDisconnect, writeSecret, watchSecret, markSlotDone,
          claimFinish, watchReacts, watchConnection, markPresent, memberExists,
+         callRoll, watchRoll, answerRoll, readRoll, reconnect,
          updateRound, updateGame, bumpMiss,
          addTeamScore, watchTeamScores,
          sendReact, saveGallery, loadGallery,
@@ -99,6 +100,9 @@ let seenAnswered = new Set(), allCheered = false, lastReactAt = 0;
 const reactTally = {};
 /* つうしん：いちど つながったか・いま つながって いるか ／ じぶんで でる とき */
 let everConnected = false, online = true, leaving = false;
+/* つながりの なおし：じぶんで「いる」に もどす よやく・かくれた 時こく・さいごに こたえた てんこ */
+let healTimer = null, hiddenAt = 0, lastRoll = 0, rollBusy = false, wakeLock = null;
+const sleep = ms => new Promise(res => setTimeout(res, ms));
 /* けっかで 見せる 絵（ギャラリー）と でんごんの すじ */
 let galleryData = null, telData = null, resultTab = 'rank';
 /* でんごん：いまの だんの ようす */
@@ -1413,6 +1417,9 @@ function onRound(r) {
             /* せんせいに へやから 出された？（一しゅん 見えなく なっただけ のことも あるので、たしかめてから）*/
             if (list.some(m => m.id === myId)) joined = true;
             else if (joined && !kicked && !leaving) confirmKicked();
+            /* つながって いるのに「いない」に されて いたら、じぶんで もどします */
+            const meNow = list.find(m => m.id === myId);
+            if (meNow && meNow.online === false) healPresence();
             drawMembers(); render();
         });
         /* つながる たびに「いる」しるしを つけなおします（切れた あと「いない」ままに しない）*/
@@ -1431,6 +1438,16 @@ function onRound(r) {
             if (!first) say('つながりました');
             setTimeout(() => { if (online && $('notice').textContent === 'つながりました') hideSay(); }, 1500);
         });
+        /* せんせいの「つながりを たしかめる」に へんじを します */
+        if (!isHost) watchRoll(c, code, async at => {
+            if (!at || at <= lastRoll || now() - at > 60000 || leaving || kicked) return;
+            lastRoll = at;
+            try {
+                await answerRoll(c, code, myId, at);
+                if (!(await markPresent(c, code, myId)) && joined) confirmKicked();
+            } catch (e) { /* つながりなおした ときに もどります */ }
+        });
+        keepAwake();
         /* リアクション（round とは べつの ところ）*/
         watchReacts(c, code, (k, v) => {
             if (!v || !v.e) return;
@@ -1503,7 +1520,25 @@ $('start').addEventListener('click', async () => {
     $('start').disabled = true;
     try {
         const admin = myId;          /* へやを つくった せんせいは ゲームに 入りません */
-        const players = shuffle(onlineIds().filter(id => id !== admin));
+        /* はじめる まえに みんなに よびかけます。つながって いるのに「いない」に なって いる 子も
+           へんじが あれば じゅんばんに 入れます（入れないと さいごまで かく番が まわりません）*/
+        let rollAt = 0, got = {};
+        const away = members.filter(m => m.id !== admin && m.online === false).map(m => m.id);
+        if (away.length) {
+            $('start').textContent = 'みんなを たしかめて います…';
+            try {
+                rollAt = await callRoll(conn, code);
+                /* 「いない」に なって いる 子が みんな へんじを するか、2びょう たつ まで まちます */
+                for (let i = 0; i < 5; i++) {
+                    await sleep(400);
+                    got = await readRoll(conn, code);
+                    if (away.every(id => got[id] === rollAt)) break;
+                }
+            } catch (e) { /* へんじが なくても はじめます */ }
+        }
+        const players = shuffle(members
+            .filter(m => m.id !== admin && (m.online !== false || (rollAt && got[m.id] === rollAt)))
+            .map(m => m.id));
         if (!players.length) {
             throw new Error('まだ だれも 入って いません');
         }
@@ -1540,6 +1575,7 @@ $('start').addEventListener('click', async () => {
         say(e.message || 'はじめられませんでした', true);
     } finally {
         $('start').disabled = false;
+        $('start').textContent = 'はじめる';
     }
 });
 
@@ -1736,6 +1772,77 @@ async function pickNext(id) {
     try { await updateGame(conn, code, { nextPick: id || null }); }
     catch (e) { say('えらべませんでした', true); }
 }
+
+/* ── つながって いるのに「はなれて います」に しない ─────────────────
+   ① Wi‑Fi が 一しゅん 切れて すぐ もどると、サーバーが ふるい つながりの 切れに あとから 気づいて
+      「いない」しるしを つける ことが あります → じぶんの しるしを 見はって、つながって いれば もどします
+   ② タブレットが ねむったり、ほかの アプリに うつったり すると、つながりが だまって 切れます
+      → 画面に もどった ときに たしかめ、へんじが なければ つなぎなおします（ページの よみなおしは いりません）
+   ③ 画面が かってに ねむらない ように します（できる ブラウザだけ）*/
+function healPresence() {
+    if (healTimer || !conn || !online || leaving || kicked) return;
+    healTimer = setTimeout(async () => {
+        healTimer = null;
+        const me = members.find(m => m.id === myId);
+        if (!me || me.online !== false || !online || leaving || kicked) return;
+        try { await markPresent(conn, code, myId); } catch (e) { /* つぎの しらせで また ためします */ }
+    }, 600);
+}
+async function checkLink() {
+    if (!conn || leaving || kicked) return;
+    const res = await Promise.race([
+        markPresent(conn, code, myId).then(here => here ? 'ok' : 'gone'),
+        sleep(4000).then(() => 'slow')
+    ]).catch(() => 'slow');
+    if (res === 'gone') { if (joined) confirmKicked(); return; }
+    if (res === 'slow') reconnect(conn);
+}
+async function keepAwake() {
+    try {
+        if (wakeLock || document.hidden || leaving || !('wakeLock' in navigator)) return;
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch (e) { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    const away = hiddenAt ? Date.now() - hiddenAt : 0;
+    hiddenAt = 0;
+    keepAwake();
+    if (away > 1500) checkLink();
+});
+window.addEventListener('pageshow', e => { if (e.persisted) checkLink(); });
+window.addEventListener('online', () => checkLink());
+/* 画面を さわった ときにも（ブラウザに よっては さわった あとで ないと ねむりを とめられません）*/
+document.addEventListener('pointerdown', () => { if (!wakeLock) keepAwake(); }, true);
+
+/* せんせい：みんなに よびかけて、へんじが ない 子を おしえます */
+$('rollBtn').addEventListener('click', async () => {
+    if (!conn || !isHost || rollBusy) return;
+    rollBusy = true;
+    $('rollBtn').disabled = true;
+    const note = $('rollNote');
+    note.classList.remove('hidden', 'warn');
+    note.textContent = 'みんなに よびかけて います…';
+    try {
+        const t = await callRoll(conn, code);
+        await sleep(5000);
+        const got = await readRoll(conn, code);
+        const kids = members.filter(m => !m.isHost && m.id !== adminId());
+        const silent = kids.filter(m => got[m.id] !== t);
+        if (!silent.length) note.textContent = 'みんな（' + kids.length + '人）つながって います';
+        else {
+            note.classList.add('warn');
+            note.textContent = 'へんじが ない 人：' + silent.map(m => m.name).join('、') +
+                '（その 子の タブレットで この 画面を ひらいて もらうと もどります。もどらない ときは ページを よみなおして もらって ください）';
+        }
+    } catch (e) {
+        note.textContent = 'たしかめられませんでした。もう一度 おしてください';
+    } finally {
+        rollBusy = false;
+        $('rollBtn').disabled = false;
+    }
+});
 
 /* せんせいに 出された かを たしかめます（2びょう まって、まだ 席が なければ 出された）*/
 let kickCheck = null;
