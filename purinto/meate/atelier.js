@@ -54,6 +54,7 @@ const ATELIER_CARDS = {
     { grade: 'low', file: 'muse-densha', name: 'でんしゃの うんてんし' },
     { grade: 'low', file: 'muse-kisha', name: 'きしゃぽっぽ' },
     { grade: 'low', file: 'muse-hitsuji', name: 'ひつじの ぼくじょう' },
+    { grade: 'high', file: 'muse-tokeitou', name: '時計塔の ぼうけん' },
   ],
   g1: [
     { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
