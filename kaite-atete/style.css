@@ -424,7 +424,13 @@ h1.logo span:nth-of-type(6){ --c:#e0569b; transform:rotate(3deg);  animation-del
 /* ── せんせいの 見え方 ─────────────────────── */
 /* 入りきらない ときは この 中だけ スクロール。下の ボタン（つぎの 人へ など）は かならず 見えて おせます */
 #adminPanel{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:4px; overflow-y:auto; }
-#adminPanel > .tcard, #adminPanel > .tlisthead{ flex:none; }
+#adminPanel > .tcard, #adminPanel > .tlisthead, #adminPanel > .tlistbar, #adminPanel > #rollNote{ flex:none; }
+/* みんなの ようす の 見出しと「つながりを たしかめる」*/
+.tlistbar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.tlistbar .tlisthead{ flex:1 1 12em; margin:0; }
+.tlistbar .btn{ flex:none; }
+#rollNote{ color:var(--go-dk); text-align:left; font-size:clamp(12px,1.5vw,14px); }
+#rollNote.warn{ color:#b3402f; }
 .watchlist{ min-height:3.2em; }
 #hostRow{ flex:none; }
 .tcard{
