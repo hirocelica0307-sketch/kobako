@@ -74,6 +74,7 @@ const ATELIER_CARDS = {
     { grade: 'low', file: 'muse-camp', name: 'ゆめの キャンプ' },
     { grade: 'high', file: 'muse-toshokan', name: 'ゆめの としょかん' },
     { grade: 'low', file: 'muse-boukenchizu', name: 'ゆめの ぼうけんちず' },
+    { grade: 'high', file: 'muse-bijutsukan', name: 'ゆめの びじゅつかん' },
   ],
   g2: [
     { grade: 'low', file: 'muse-fune', name: 'ぼうけんの ふね' },
@@ -93,6 +94,7 @@ const ATELIER_CARDS = {
     { grade: 'low', file: 'muse-camp', name: 'ゆめの キャンプ' },
     { grade: 'high', file: 'muse-toshokan', name: 'ゆめの としょかん' },
     { grade: 'low', file: 'muse-boukenchizu', name: 'ゆめの ぼうけんちず' },
+    { grade: 'high', file: 'muse-bijutsukan', name: 'ゆめの びじゅつかん' },
   ],
   undo: [
     { grade: 'low', file: 'muse-undoukai', name: 'うんどうかい がんばるぞ' },
@@ -133,6 +135,7 @@ const ATELIER_CARDS = {
     { grade: 'low', file: 'muse-camp', name: 'ゆめの キャンプ' },
     { grade: 'high', file: 'muse-toshokan', name: 'ゆめの としょかん' },
     { grade: 'low', file: 'muse-boukenchizu', name: 'ゆめの ぼうけんちず' },
+    { grade: 'high', file: 'muse-bijutsukan', name: 'ゆめの びじゅつかん' },
   ],
   kakari: [
     { grade: 'low', file: 'muse-oshigotodesk', name: 'おしごと デスク' },
