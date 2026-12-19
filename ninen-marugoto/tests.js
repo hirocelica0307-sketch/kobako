@@ -3544,6 +3544,84 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     !/\?\s*([^:;]+?)\s*:\s*\1\s*;/.test(appF.replace(/\/\*[\s\S]*?\*\//g, '')));
 }
 
+/* ---------- ふりがなの 読み（2026-12-20 指摘：何時間 → なんじ あいだ） ---------- */
+{
+  const R = s => M.rubyHtml(s, true).replace(/<ruby>(.*?)<rt>(.*?)<\/rt><\/ruby>/g, '$1($2)');
+  const cases = [
+    ['1日は 何時間ですか。', '何時間(なんじかん)'],
+    ['午前7時から 午後3時までは 何時間ですか。', '何時間(なんじかん)'],
+    ['2時30分から 3時までは 何分間ですか。', '何分間(なんぷんかん)'],
+    ['○分あとと 1日の 時間', '○分(ふん)あと'],
+    ['□時□分', '□分(ふん)'],
+    ['3分の1', '分(ぶん)の1'],
+    ['下の 数は 分けた 数、上の 数は その うちの いくつ{分|ぶん}かを', 'いくつ分(ぶん)か'],
+    ['なかま分け', '分(わ)け'],
+    ['よく 分かる', '分(わ)かる'],
+    ['だんを声に出して', '声(こえ)に'],
+    ['なき声', '声(ごえ)'],
+    ['かけ算です', '算(ざん)'],
+    ['たし算と ひき算', 'ひき算(ざん)'],
+    ['むかし話', '話(ばなし)'],
+    ['お話', '話(はなし)'],
+    ['今週は、あおいが せわを する 当番です。', '今週(こんしゅう)'],
+    ['今週は、あおいが せわを する 当番です。', '当番(とうばん)'],
+    ['それは 六角形です。', '六角形(ろっかっけい)'],
+    ['この 形は 五角形で', '五角形(ごかっけい)'],
+    ['川原で たこを あげました。', '川原(かわら)'],
+    ['2行目は 名前の 行です。', '行(ぎょう)です'],
+    ['さいごの 行では ありません。', '行(ぎょう)では'],
+    ['公園へ 行って', '行(い)って'],
+    ['名前は 2行目の 下の方です。', '方(ほう)'],
+    ['先生に 教わった とおり', '教(おそ)わった'],
+    ['「。」が 来そうな とき', '来(き)そう'],
+    ['公園を 一回り しました', '一回(ひとまわ)り'],
+    ['もう 一回 ペダルを', '一回(いっかい)'],
+    ['「何色の くつなの。」', '何色(なにいろ)'],
+    ['たて{書|が}きで', '書(が)き'],
+    ['6時間目', '時間目(じかんめ)'],
+    ['時こくと 時間', '時(じ)こく']
+  ];
+  const bad = cases.filter(([s, want]) => !R(s).includes(want)).map(([s, want]) => want + ' ← ' + R(s));
+  t('ふりがな：まちがえやすい 読みを 正しく ふる（何時間・○分・いくつ分か・声に・当番 など）', bad.length === 0, bad.join(' / '));
+
+  /* 子どもに 見せる 文の 2年の 漢字の つながりは、辞書に まるごと ある
+     （ない と 1字ずつ に 分かれて「なんじ＋あいだ」の ような まちがいに なる） */
+  const F = box.MarugotoFurigana, G2 = new Set([...box.MarugotoKanji.g2]);
+  const walkS = (v, out) => {
+    if (v == null) return;
+    if (typeof v === 'string') { out.push(v); return; }
+    if (Array.isArray(v)) { v.forEach(x => walkS(x, out)); return; }
+    if (typeof v === 'object') Object.keys(v).forEach(k => {
+      if (['type', 'kind', 'color', 'shape', 'id', 'mode', 'who', 'scene', 'path', 'icon', 'unit'].includes(k)) return;
+      walkS(v[k], out);
+    });
+  };
+  const strsF = [];
+  let seedF = 700001;
+  UNITS.forEach(u => {
+    if (u.id === 'kokugo-10') return; /* かん字の 単元は 読みが 答えなので ふりがなを 出さない */
+    walkS(u.wakaru, strsF);
+    ['yatte', 'renshu', 'tashikame'].forEach(mode => {
+      for (let lv = 0; lv <= 3; lv++) for (let k = 0; k < 12; k++) {
+        const q = u.mondai.make(M.makeRng(seedF++), lv, mode, 0);
+        walkS([q.text, q.choices, q.hint, q.explain, q.machigai, q.visual], strsF);
+      }
+    });
+  });
+  const split = new Set();
+  strsF.forEach(s0 => {
+    const s = String(s0).replace(/\{[^|{}]+\|[^{}]+\}/g, ' ');
+    for (const m of s.matchAll(/([0-9○□]?)([一-鿿々]+)/g)) {
+      const run = m[2];
+      if (![...run].some(c => G2.has(c))) continue;
+      if (F[run] || (m[1] && F['#' + run])) continue;
+      if (/^一万[一二三四五六七八九十]+$/.test(run)) continue; /* 数の 読み（一万 だけ ふる） */
+      split.add((m[1] ? '#' : '') + run);
+    }
+  });
+  t('ふりがな：2年の 漢字の ことばは 辞書に まるごと ある（1字ずつに 分けて 読まない）', split.size === 0, [...split].join(' '));
+}
+
 /* ---------- 結果 ---------- */
 let fail = 0;
 rows.forEach(r => {

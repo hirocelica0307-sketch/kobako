@@ -492,6 +492,7 @@
   var autoRuby = true;
   var KANJI_CH = /[\u3400-\u9fff\u3005]/;
   var HIRA_CH = /[\u3041-\u3093]/;
+  var PARTICLE_CH = /[をにがはのへもやとで]/;
   function htmlText(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -508,11 +509,12 @@
     var dict = g.MarugotoFurigana;
     var e = dict && Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : null;
     if (!e) return null;
+    /* ひらがなの すぐ あとの にごり（なき声・かけ算）は、つづく かなより 先に みる */
+    if (afterHira && e['^']) return e['^'];
     if (next) {
       if (next.length >= 2 && e[next.slice(0, 2)]) return e[next.slice(0, 2)];
       if (e[next.charAt(0)]) return e[next.charAt(0)];
     }
-    if (afterHira && e['^']) return e['^'];
     if (!next && e.$) return e.$;
     return e[''] || null;
   }
@@ -553,10 +555,13 @@
       /* 「3分の1」のように「の」の あとに 数字が つづく ときは「の#」 */
       if (next.charAt(0) === 'の' && /[0-9０-９]/.test(chars[j + 1] || '')) next = 'の#';
       var prev = i > 0 ? chars[i - 1] : '';
-      var digit = /[0-9]/.test(prev) ? prev : (/[０-９]/.test(prev) ? String.fromCharCode(prev.charCodeAt(0) - 0xfee0) : null);
+      var digit = /[0-9]/.test(prev) ? prev : (/[０-９]/.test(prev) ? String.fromCharCode(prev.charCodeAt(0) - 0xfee0) :
+        /* 「○分あと」「□時□分」の ○・□ も 数字と して 読む（ふん・じ） */
+        (/[○□]/.test(prev) ? '2' : null));
       /* 「なき声」の ように ひらがなに つづく ときは にごる。ただし
-         ことばの 頭の「お」「ご」（お話・ご本）は べつ */
-      var afterHira = HIRA_CH.test(prev) &&
+         ことばの 頭の「お」「ご」（お話・ご本）と、前が 助詞の とき
+         （声に・だんを声に など）は べつ */
+      var afterHira = HIRA_CH.test(prev) && !PARTICLE_CH.test(prev) &&
         !(/[おご]/.test(prev) && !(i > 1 && HIRA_CH.test(chars[i - 2])));
       out += rubyRun(run, next, afterHira, digit);
       i = j;

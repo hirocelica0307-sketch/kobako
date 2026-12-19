@@ -700,7 +700,7 @@
       ]);
       ans = est.ans;
       q = uniqStrChoices(rng, ans, est.wrongs.map(function (w) {
-        return [w, '1cmは ゆびの 太さくらいです。何こ分かを 考えましょう。'];
+        return [w, '1cmは ゆびの 太さくらいです。何こ{分|ぶん}かを 考えましょう。'];
       }));
       return {
         text: est.thing + 'の 長さは どれくらいですか。',
@@ -1771,7 +1771,7 @@
       return {
         text: est.thing + 'は どれくらいですか。',
         choices: q.choices, answer: q.answer, machigai: q.machigai,
-        hint: '1mは、りょう手を ひろげた 長さに 近いです。何m分か 考えましょう。',
+        hint: '1mは、りょう手を ひろげた 長さに 近いです。何m{分|ぶん}か 考えましょう。',
         explain: est.thing + 'は ' + ans + 'です。',
         check: { kind: 'm-estimate', thing: est.thing, ans: est.ans }
       };
@@ -2363,7 +2363,7 @@
         q = uniqStrChoices(rng, correct9, [
           ['10×' + b + '－1', '9れつは 10れつより 1れつ分、つまり ' + b + 'こ 少ないです。'],
           ['10×' + b + '＋' + b, '9×' + b + 'は 10×' + b + 'より 小さいです。1れつ分を ひきましょう。'],
-          ['10×' + (b - 1), '分けるのは 9の ほうです。10れつ分から 1れつ分を ひきましょう。']
+          ['10×' + (b - 1), '分けるのは 9の ほうです。10れつ{分|ぶん}から 1れつ分を ひきましょう。']
         ]);
         return {
           text: '9×' + b + 'を、10×' + b + 'を つかって 計算する しきは どれですか。',
@@ -4222,10 +4222,10 @@
           : '正方形 ' + counts4.square + 'まい、長方形 ' + counts4.rect + 'まい';
         q = uniqStrChoices(rng, ans, [
           ['正方形 ' + counts4.rect + 'まい、長方形 ' + counts4.square + 'まい',
-            '正方形と 長方形の まい数が はんたいに なって いませんか。'],
+            '正方形と 長方形の まい{数|すう}が はんたいに なって いませんか。'],
           ['正方形 6まい', 'めんの 形を 1つずつ たしかめましょう。'],
           ['長方形 6まい', 'めんの 形を 1つずつ たしかめましょう。'],
-          ['正方形 3まい、長方形 3まい', 'むかいあう めんは 同じ 形なので、まい数は 2まいずつの 組に なります。']
+          ['正方形 3まい、長方形 3まい', 'むかいあう めんは 同じ 形なので、まい{数|すう}は 2まいずつの 組に なります。']
         ]);
         return {
           text: 'この はこを 紙で 作ります。どんな 紙が 何まい いりますか。',
@@ -5089,7 +5089,7 @@
         text: fracStr(1, d6) + 'の ' + (askLower ? '下' : '上') + 'の 数 ' + (askLower ? d6 : 1) +
           'は、何を あらわして いますか。',
         choices: q.choices, answer: q.answer, machigai: q.machigai,
-        hint: '下の 数は 分けた 数、上の 数は その うちの いくつ分かを あらわします。',
+        hint: '下の 数は 分けた 数、上の 数は その うちの いくつ{分|ぶん}かを あらわします。',
         explain: fracStr(1, d6) + 'は、同じ 大きさに ' + d6 + 'つに 分けた 1つ分です。',
         visual: { type: 'bunsu', items: [bunsuItem('tape', d6, 1)] },
         check: { kind: 'bunsu17-notation', form: askLower ? 'lower' : 'upper', denom: d6, numer: 1,
@@ -5575,7 +5575,7 @@
           scene: 'scene-bunsu',
           visual: { type: 'bunsu', items: [{ shape: 'circle', denom: 2, numer: 1, label: '1/2' }] } },
         { title: '1/3と 1/4',
-          body: '同じ 大きさに 3つに 分けた 1つ分が 1/3、4つに 分けた 1つ分が 1/4です。下の 数は 分けた 数、上の 数は その うちの いくつ分かを あらわします。',
+          body: '同じ 大きさに 3つに 分けた 1つ分が 1/3、4つに 分けた 1つ分が 1/4です。下の 数は 分けた 数、上の 数は その うちの いくつ{分|ぶん}かを あらわします。',
           visual: { type: 'bunsu', items: [
             { shape: 'rect', denom: 3, numer: 1, label: '1/3' },
             { shape: 'rect', denom: 4, numer: 1, label: '1/4' }
@@ -5590,7 +5590,7 @@
       mondai: { make: makeSansu17 },
       machigai: [
         { id: 'tou-bun-de-nai', when: '同じ大きさに分けていないのに分数と言う', hint: '分数と いえるのは、同じ 大きさに 分けた ときだけです。' },
-        { id: 'ue-shita-gyaku', when: '上の数と下の数を逆にする', hint: '下の 数は 分けた 数、上の 数は その うちの いくつ分かです。' },
+        { id: 'ue-shita-gyaku', when: '上の数と下の数を逆にする', hint: '下の 数は 分けた 数、上の 数は その うちの いくつ{分|ぶん}かです。' },
         { id: 'moto-wasure', when: 'もとの大きさを求めるときに1つ分だけ答える', hint: 'もとは、1つ分が 分けた 数だけ あつまった 大きさです。' }
       ],
       tashikame: { count: 5, goukaku: 4 } }
