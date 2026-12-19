@@ -9,7 +9,11 @@
   var UNIT_ORDER = UNITS.map(function (u) { return u.id; });
 
   function makeRng(seed) {
-    var s = (seed >>> 0) || 1;
+    /* 近い種（時こくなど）でも 最初の数が かたよらないように、種を かきまぜてから つかう */
+    var s = seed >>> 0;
+    s = Math.imul(s ^ (s >>> 16), 0x85ebca6b) >>> 0;
+    s = Math.imul(s ^ (s >>> 13), 0xc2b2ae35) >>> 0;
+    s = (s ^ (s >>> 16)) >>> 0 || 1;
     function next() { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }
     return {
       next: next,
@@ -77,6 +81,10 @@
     var n = clearedCount(state), stage = 0;
     HERO_STAGE_AT.forEach(function (at, i) { if (n >= at) stage = i; });
     return stage;
+  }
+  /* れんしゅうの けっか：ぜんぶ せいかい★3・8わり以上★2・それ以外★1 */
+  function sessionStars(correct, total) {
+    return correct >= total ? 3 : correct >= Math.ceil(total * 0.8) ? 2 : 1;
   }
   function bossClear(correct, total) { return total > 0 && correct === total; }
   function bossLevel(level) { return Math.max(1, Math.min(3, (level | 0) + 1)); }
@@ -757,7 +765,7 @@
     AK: AK, AK_LEN: AK_LEN, akEncode: akEncode, akDecode: akDecode, akGroups: akGroups,
     RPG: RPG, HERO_PATTERNS: HERO_PATTERNS, HERO_STAGE_AT: HERO_STAGE_AT,
     rpgOf: rpgOf, clearedCount: clearedCount, heroStage: heroStage,
-    bossClear: bossClear, bossLevel: bossLevel,
+    bossClear: bossClear, bossLevel: bossLevel, sessionStars: sessionStars,
     REWARD_FRAMES: REWARD_FRAMES, rewardFramePosition: rewardFramePosition,
     ISLAND_LAND_POLYGON: ISLAND_LAND_POLYGON,
     ISLAND_WALK_POLYGON: ISLAND_WALK_POLYGON, ISLAND_POND: ISLAND_POND,
@@ -837,9 +845,7 @@
   fitStage();
   function esc(s) { return rubyHtml(s); }
   function unitById(id) { return UNITS.filter(function (u) { return u.id === id; })[0]; }
-  function stars(u) {
-    var t = store.state.units[u.id].tashikame;
-    var n = t === 3 ? 3 : t === 2 ? 2 : t === 1 ? 1 : 0;
+  function starRow(n) {
     var html = '';
     for (var i = 0; i < 3; i++) html += '<img class="star' + (i < n ? '' : ' off') + '" src="assets/img/star.svg" alt="">';
     return html;
@@ -3057,7 +3063,8 @@
         : img('star', 'result-img')) +
       '<div class="result-msg">' + esc(msg) + '</div>' +
       '<div class="result-sub">' + esc(sub) + '</div>' +
-      (s.mode === 'tashikame' ? '' : '<div class="result-stars">' + stars(u) + '</div>') +
+      (s.mode === 'renshu'
+        ? '<div class="result-stars">' + starRow(sessionStars(s.correct, s.total)) + '</div>' : '') +
       (teacher.showLinks && u.links && u.links.length && s.mode === 'tashikame' && bossWon
         ? '<div class="deep-links">もっと れんしゅうは こちら：' + u.links.map(function (l) {
             return '<a href="' + l.path + '">' + esc(l.name) + '</a>';

@@ -15,6 +15,27 @@ const UNITS = M.UNITS;
 const rows = [];
 const t = (name, ok, detail) => rows.push({ name, ok: !!ok, detail: detail === undefined ? '' : String(detail) });
 const J = x => JSON.stringify(x);
+/* 選択肢が「答え＋データの誤答」か。誤答は、2つの誤答の かえた ところを
+   かさねた もの（答えだけが 目立たないように する しくみ）でも よい */
+const editOfT = (c, w) => {
+  let p = 0, s = 0;
+  while (p < c.length && p < w.length && c[p] === w[p]) p++;
+  while (s < c.length - p && s < w.length - p && c[c.length - 1 - s] === w[w.length - 1 - s]) s++;
+  return { p, del: c.length - p - s, ins: w.slice(p, w.length - s) };
+};
+const combineT = (c, w1, w2) => {
+  const e1 = editOfT(c, w1), e2 = editOfT(c, w2);
+  const f = e1.p <= e2.p ? e1 : e2, g2 = f === e1 ? e2 : e1;
+  if (f.p + f.del > g2.p || f.p === g2.p) return null;
+  let out = c.slice(0, g2.p) + g2.ins + c.slice(g2.p + g2.del);
+  return out.slice(0, f.p) + f.ins + out.slice(f.p + f.del);
+};
+const choicesFromData = (choices, ans, wrongs) => {
+  if (choices.length !== 1 + wrongs.length || new Set(choices).size !== choices.length) return false;
+  if (choices.filter(c => c === ans).length !== 1) return false;
+  return choices.every(c => c === ans || wrongs.includes(c) ||
+    wrongs.some((a, i) => wrongs.some((b, j) => i !== j && combineT(ans, a, b) === c)));
+};
 
 /* ---------- 単元の表と網羅 ---------- */
 t('単元は32（国語15＋算数17）', UNITS.length === 32 &&
@@ -1038,7 +1059,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
       else if (c.form === 'dots') expect = c.n === 3 ? '三角形' : '四角形';
     }
     else if (c.kind === 'box16-count') {
-      expect = { faces: '6つ', edges: '12本', vertices: '8つ', visible: '3つ',
+      expect = { faces: '6つ', edges: '12本', vertices: '8こ', visible: '3つ',
                  all: 'めん 6・へん 12・ちょうてん 8' }[c.form];
     }
     else if (c.kind === 'box16-face') {
@@ -1198,9 +1219,9 @@ checkUnit(kokugo15, '国語「読書のきろく」');
         expect = ans;
       }
     } else {
-      /* 分けた図：部分の合計は1、等分なら分母どおり、分母は2〜4 */
+      /* 分けた図：部分の合計は1、等分なら分母どおり、分母は2・3・4・8 */
       (v.items || []).forEach(it => {
-        if (!(it.denom >= 2 && it.denom <= 4)) ng++;
+        if (![2, 3, 4, 8].includes(it.denom)) ng++;
         if (!(it.numer >= 1 && it.numer <= it.denom)) ng++;
         if (it.parts) {
           if (it.parts.length !== it.denom) ng++;
@@ -1253,7 +1274,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
         expect = c.denom + 'こ';
         if (v.items[0].numer !== v.items[0].denom) ng++;
       } else if (c.kind === 'bunsu17-combine' && c.form === 'rest') {
-        expect = c.numer + '/' + c.denom;
+        expect = c.numer + 'つ分';
         if (c.numer !== c.denom - 1) ng++;
       }
     }
@@ -1452,7 +1473,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
       expect = mora(c.word) + '音';
       if (c.n !== mora(c.word)) ng++;
       const nums = q.choices.map(ch => parseInt(ch, 10)).sort((a, b) => a - b);
-      if (J(nums) !== J([c.n - 1, c.n, c.n + 1, c.n + 2])) ng++;
+      if (new Set(nums).size !== 4 || nums.some(x => !(x >= 1)) || !nums.includes(c.n)) ng++;
     } else if (c.kind === 'kaki-fix') {
       const entry = KK.fix.find(f => f.text === c.text);
       if (!entry || entry.wrong !== c.wrong || entry.correct !== c.correct) ng++;
@@ -1462,7 +1483,10 @@ checkUnit(kokugo15, '国語「読書のきろく」');
       } else {
         expect = c.text.replace(c.wrong, c.correct);
         if (q.choices.filter(ch => ch === expect).length !== 1) ng++;
-        if (q.choices.some(ch => ch.includes(c.wrong) && ch !== c.text)) ng++;
+        /* まちがいの 字を ふくむ 選択肢は、もとの 文か、もとの 文に べつの
+           まちがいを かさねた もの（どちらも 正しくは ない）だけ */
+        if (q.choices.some(ch => ch.includes(c.wrong) && ch !== c.text &&
+            ch.replace(c.wrong, c.correct) === expect)) ng++;
       }
     }
     checked++;
@@ -1539,7 +1563,11 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   });
   /* 国5の文：4まとまり、主語1つ・述語は文の終わり、主語は「は・が」で終わる */
   SG.sentences.forEach(s => {
-    if (s.parts.length !== 4 || s.roles.length !== 4) vocabNg++;
+    /* 「何だ」の文は「2年生です」のように です までで1まとまりなので 3まとまりもよい */
+    const nParts = s.type === 'mono' ? [3, 4] : [4];
+    if (!nParts.includes(s.parts.length) || s.roles.length !== s.parts.length) vocabNg++;
+    if (s.roles.filter(r => r === 'pred').length !== 1) vocabNg++;
+    if (s.parts.includes('です')) vocabNg++;
     if (s.roles.filter(r => r === 'subj').length !== 1) vocabNg++;
     if (s.roles[s.roles.length - 1] !== 'pred') vocabNg++;
     const subj = s.parts[s.roles.indexOf('subj')];
@@ -1776,8 +1804,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
       if (!sc || sc.ans !== c.ans) ng++;
       if (!q.text.includes(sc.scene)) ng++;
       expect = sc && sc.ans;
-      if (J(q.choices.slice().sort()) !==
-          J([sc.ans, ...sc.wrongs.map(w => w[0])].sort())) ng++;
+      if (!choicesFromData(q.choices, sc.ans, sc.wrongs.map(w => w[0]))) ng++;
     } else if (c.kind === 'teinei-fill') {
       const f = TN.fill[c.fillIndex];
       if (!f || f.ans !== c.ans || f.text !== c.text) ng++;
@@ -2246,19 +2273,23 @@ checkUnit(kokugo15, '国語「読書のきろく」');
                      'hanasu-tsunagu': HK.tsunagu, 'kaku-find': KM.finds }[c.kind];
       const x = list[c.index];
       expect = x && x.ans;
-      if (!x || !sameSet(q.choices, [x.ans, ...x.wrongs.map(w => w[0])])) ng++;
+      if (!x || !choicesFromData(q.choices, x.ans, x.wrongs.map(w => w[0]))) ng++;
       if (!visualStrings(q.visual).some(s => s.includes(x.scene))) ng++;
     } else if (c.kind === 'kiku-memo') {
       const x = HK.kiku[c.index];
       if (!x) ng++;
       else if (c.form === 'memo') {
         expect = x.ans;
-        if (!sameSet(q.choices, [x.ans, ...x.wrongs.map(w => w[0])])) ng++;
+        if (!choicesFromData(q.choices, x.ans, x.wrongs.map(w => w[0]))) ng++;
         if (!q.visual || q.visual.text !== '「' + x.text + '」') ng++;
       } else {
         expect = x.fill[1];
         if (c.shown !== x.fill[0] || !x.text.includes(ans)) ng++;
-        if (!sameSet(q.choices, [x.fill[1], ...x.fill[2]])) ng++;
+        /* 数の □ は 答えが まん中に かたよらないよう ずらした 数で おぎなう ことが ある */
+        if (!(sameSet(q.choices, [x.fill[1], ...x.fill[2]]) ||
+              (/^[0-9]+$/.test(x.fill[1]) && new Set(q.choices).size === 4 &&
+               q.choices.filter(ch => ch === x.fill[1]).length === 1 &&
+               q.choices.every(ch => /^[0-9]+$/.test(ch) && +ch > 0)))) ng++;
         if (!q.visual || q.visual.type !== 'memo' ||
             q.visual.cards[1].text !== x.fill[0]) ng++;
       }
@@ -2267,14 +2298,14 @@ checkUnit(kokugo15, '国語「読書のきろく」');
                      'kaku-check': KM.checks }[c.kind];
       const x = list[c.index];
       expect = x && x.ans;
-      if (!x || !sameSet(q.choices, [x.ans, ...x.wrongs.map(w => w[0])])) ng++;
+      if (!x || !choicesFromData(q.choices, x.ans, x.wrongs.map(w => w[0]))) ng++;
       /* チェックリストは□のままで、答えが図に出ていない（自己チェック） */
       if (!q.visual || q.visual.type !== 'memo' || q.visual.mode !== 'check' ||
           J(q.visual.items) !== J([...x.items, '□'])) ng++;
     } else if (c.kind === 'kaku-fix') {
       const x = KM.fixes[c.index];
       expect = x && x.ans;
-      if (!x || !sameSet(q.choices, [x.ans, ...x.wrongs.map(w => w[0])])) ng++;
+      if (!x || !choicesFromData(q.choices, x.ans, x.wrongs.map(w => w[0]))) ng++;
       if (!q.visual || q.visual.text !== x.wrong || ans === x.wrong) ng++;
     } else if (c.kind === 'genkou') {
       if (!q.visual || q.visual.type !== 'genkou') ng++;
@@ -2301,7 +2332,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
         const r = KM.genkouRules[c.ruleIndex];
         expect = r && r.ans;
         if (!r || r.form !== c.ruleForm ||
-            !sameSet(q.choices, [r.ans, ...r.wrongs.map(w => w[0])])) ng++;
+            !choicesFromData(q.choices, r.ans, r.wrongs.map(w => w[0]))) ng++;
         const flat = cols.flat().filter(ch => ch !== '');
         if (r.form === 'gyoutou') {
           /* 行のはじめに「。」がなく、前の字と同じマスの形がある */
@@ -2462,7 +2493,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     } else if (c.kind === 'mono-check') {
       const x = MN.checks[c.index];
       expect = x && x.ans;
-      if (!x || !sameSet13(q.choices, [x.ans, ...x.wrongs.map(w => w[0])])) ng++;
+      if (!x || !choicesFromData(q.choices, x.ans, x.wrongs.map(w => w[0]))) ng++;
       /* チェックリストは□のままで、答えが図に出ていない（自己チェック） */
       if (!q.visual || q.visual.type !== 'memo' || q.visual.mode !== 'check' ||
           J(q.visual.items) !== J([...x.items, '□'])) ng++;
@@ -2482,7 +2513,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
       } else if (c.kind === 'setsumei-kotae' || c.kind === 'setsumei-detail') {
         const x = c.kind === 'setsumei-kotae' ? text.kotae : text.detail;
         expect = x.ans;
-        if (!sameSet13(q.choices, [x.ans, ...x.wrongs.map(w => w[0])])) ng++;
+        if (!choicesFromData(q.choices, x.ans, x.wrongs.map(w => w[0]))) ng++;
       } else if (c.kind === 'setsumei-daiji') {
         expect = text.daiji.word;
         /* 出現回数がいちばん多い選択肢は答えだけ */
@@ -2505,7 +2536,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
         const x = { 'mono-kimochi': text.kimochi, 'mono-kotoba': text.kotoba,
                     'mono-detail': text.detail }[c.kind];
         expect = x.ans;
-        if (!sameSet13(q.choices, [x.ans, ...x.wrongs.map(w => w[0])])) ng++;
+        if (!choicesFromData(q.choices, x.ans, x.wrongs.map(w => w[0]))) ng++;
         if (c.kind === 'mono-kimochi' &&
             !text.paras.join('').includes(text.kimochi.evidence)) ng++;
         if (c.kind === 'mono-kotoba' &&
@@ -2656,7 +2687,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     } else if (c.kind === 'dokusho-check') {
       const x = DK.checks[c.index];
       expect = x && x.ans;
-      if (!x || !sameSet15(q.choices, [x.ans, ...x.wrongs.map(w => w[0])])) ng++;
+      if (!x || !choicesFromData(q.choices, x.ans, x.wrongs.map(w => w[0]))) ng++;
       /* チェックリストは□のままで、答えが図に出ていない（自己チェック） */
       if (!q.visual || q.visual.type !== 'memo' || q.visual.mode !== 'check' ||
           J(q.visual.items) !== J([...x.items, '□'])) ng++;
@@ -2680,7 +2711,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     } else if (lists15[c.kind]) {
       const x = lists15[c.kind][c.index];
       expect = x && x.ans;
-      if (!x || !sameSet15(q.choices, [x.ans, ...x.wrongs.map(w => w[0])])) ng++;
+      if (!x || !choicesFromData(q.choices, x.ans, x.wrongs.map(w => w[0]))) ng++;
       if (q.choices.filter(ch => ch === expect).length !== 1) ng++;
       if (c.kind === 'dokusho-card') {
         /* きろくカードの図は、だい名と□の欄だけ（答えは出ていない） */
@@ -3279,6 +3310,90 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     (appSrcA.match(/if \(tries === 0 && !q\._retried\) \{ s\.correct\+\+/g) || []).length === 2);
   t('ボスせん：国10のボスは160字ぜんぶから出る',
     appSrcA.includes("var group = mode === 'tashikame' ? 0 : (store.kanjiGroup || 0);"));
+}
+
+/* ---------- 見直し（問題の質） ---------- */
+{
+  const C = box.MarugotoChoice;
+  const P = x => M.plainText(String(x));
+  /* 数の選択肢：答えが いつも まん中に ならない（4つの どの順位にも 来る） */
+  const rank = [0, 0, 0, 0];
+  for (let i = 0; i < 2000; i++) {
+    const rng = M.makeRng(i + 1);
+    const ans = rng.range(20, 80);
+    const q = C.uniqChoices(rng, ans, [ans - 1, ans + 1, ans + 10]);
+    const sorted = q.choices.map(Number).slice().sort((a, b) => a - b);
+    rank[sorted.indexOf(ans)]++;
+  }
+  t('選択肢：数の答えは 小さい順の どの位置にも 来る（まん中に かたよらない）',
+    rank.every(n => n > 2000 * 0.15), J(rank));
+  const bw = C.balancedWrongs(M.makeRng(7), '1m20cm',
+    [{ c: '1m10cm', m: '' }, { c: '1m30cm', m: '' }, { c: '2m20cm', m: '' }]);
+  t('選択肢：長さの答えも 大きさで ならべて かたよらない', bw && bw.length === 3 &&
+    bw.every(x => C.choiceValue(x.c) !== C.choiceValue('1m20cm')), J(bw));
+  t('選択肢：「くらい」の 見つもりは そのまま（ならべかえない）',
+    C.balancedWrongs(M.makeRng(1), '10mくらい', [{ c: '1mくらい' }, { c: '100cmくらい' }, { c: '100mくらい' }]) === null);
+
+  /* 「ほかの 3つに いちばん にて いる 選択肢」を えらぶだけで 当たらない */
+  const hubBad = [];
+  UNITS.forEach(u => {
+    let tot = 0, hub = 0;
+    for (let i = 0; i < 600; i++) {
+      const q = u.mondai.make(M.makeRng(i * 101 + 9), i % 4, 'renshu', 0);
+      if (!q.choices || q.choices.length !== 4) continue;
+      const cs = q.choices.map(P);
+      tot++;
+      if (C.isHub(cs[q.answer], cs.filter((_, j) => j !== q.answer))) hub++;
+    }
+    if (tot && hub / tot > 0.35) hubBad.push(u.id + ':' + Math.round(100 * hub / tot) + '%');
+  });
+  t('選択肢：いちばん にて いる ものを えらぶだけでは 当たらない（どの単元も35%以下）',
+    hubBad.length === 0, hubBad.join(' '));
+
+  /* 2年の分数は 1/2・1/3・1/4・1/8 だけ（2/4・3/4 などの 書き方は 3年） */
+  const u17 = UNITS.find(u => u.id === 'sansu-17');
+  let nonUnit = 0, labelOrder = 0;
+  for (let i = 0; i < 3000; i++) {
+    const q = u17.mondai.make(M.makeRng(i * 7 + 3), i % 4, 'renshu', 0);
+    const strs = [q.text, q.explain, q.hint, ...(q.choices || []), ...Object.values(q.machigai || {})].map(P);
+    if (strs.some(x => /(^|[^0-9])[2-9]\/[0-9]/.test(x))) nonUnit++;
+    if ((q.choices || []).every(c => /^[アイウエ]$/.test(c)) &&
+        J(q.choices) !== J(q.choices.slice().sort())) labelOrder++;
+  }
+  t('分数：2/4・3/4 のような 2年で ならわない 書き方は 出ない', nonUnit === 0, nonUnit);
+  t('図を えらぶ 問題：ア・イ・ウ・エの ボタンは じゅんばんに ならぶ', labelOrder === 0, labelOrder);
+  const wakaru17 = J(u17.wakaru || u17);
+  t('分数：わかるの せつめいにも 2/4 を 書かない', !/2\/4/.test(wakaru17));
+
+  /* はこの形：ちょうてんは「12つ」のような 数え方を しない */
+  const u16 = UNITS.find(u => u.id === 'sansu-16');
+  let badCount = 0;
+  for (let i = 0; i < 3000; i++) {
+    const q = u16.mondai.make(M.makeRng(i * 13 + 5), i % 4, 'renshu', 0);
+    if ((q.choices || []).some(c => /(1[0-9]|[2-9][0-9])つ/.test(P(c)))) badCount++;
+  }
+  t('はこの形：「12つ」のような 数え方は 出ない', badCount === 0, badCount);
+
+  /* しゅごと じゅつ語：「です」だけを 1まとまりに しない */
+  const u05 = UNITS.find(u => u.id === 'kokugo-05');
+  let desu = 0;
+  for (let i = 0; i < 2000; i++) {
+    const q = u05.mondai.make(M.makeRng(i * 17 + 1), 3, 'renshu', 0);
+    if ((q.choices || []).some(c => P(c) === 'です') ||
+        (q.visual && (q.visual.parts || []).includes('です'))) desu++;
+  }
+  t('しゅごと じゅつ語：「です」は 前の ことばと 1まとまり', desu === 0, desu);
+
+  /* れんしゅうの ほし：その回の できで きまる */
+  t('れんしゅうの ほし：ぜんぶ★3・8わり★2・それ以外★1',
+    M.sessionStars(10, 10) === 3 && M.sessionStars(8, 10) === 2 && M.sessionStars(7, 10) === 1 &&
+    M.sessionStars(0, 10) === 1);
+
+  /* なかま：ことばが 2つの なかまに 入らない（はな＝花・鼻、うみ＝海） */
+  const kokugo03 = fs.readFileSync(path.join(__dirname, 'data/kokugo.js'), 'utf8');
+  const catsSrc = kokugo03.slice(kokugo03.indexOf('var CATS = ['), kokugo03.indexOf('function makeKokugo03'));
+  t('なかま：からだに「はな」、きせつに「うみ・ゆき」を 入れない（花・海・雪と まぎれる）',
+    !/'はな'|'うみ'|'ゆき'/.test(catsSrc));
 }
 
 /* ---------- 結果 ---------- */

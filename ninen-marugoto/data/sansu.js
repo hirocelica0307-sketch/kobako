@@ -11,23 +11,194 @@
 (function (g) {
   'use strict';
 
-  function uniqChoices(rng, answer, wrongs) {
+  /* ---- 選択肢の 大きさの かたよりを なくす ----
+     まちがいの 候補が「答え±1・±10」の ように 答えを はさむと、答えが いつも
+     4つの まん中に なり、問題を 読まなくても 当てられて しまう。
+     候補に 答えより 小さい ものと 大きい ものが 両方 あるときは、答えが
+     4つの 中で 何番目に なるかを ランダムに し、足りない がわは 答えを
+     少し ずらした ものを つくって おぎなう（「いちばん 長い」などの ように
+     かたがわ だけの ときは、問題の 形 そのものなので さわらない）。 */
+  var VAL_UNIT = { '時': 60, '分': 1, 'm': 1000, 'cm': 10, 'mm': 1, 'L': 1000, 'dL': 100, 'mL': 1 };
+  function valueTokens(s) {
+    var str = String(s);
+    var t = str.match(/[0-9]+[^0-9]*/g);
+    if (!t || t.join('') !== str) return null;
+    return t.map(function (x) { var m = x.match(/^([0-9]+)(.*)$/); return { n: +m[1], u: m[2] }; });
+  }
+  function choiceValue(s) {
+    var t = valueTokens(String(s).replace(/くらい$/, ''));
+    if (!t) return null;
+    if (t.length === 1) {
+      return Object.prototype.hasOwnProperty.call(VAL_UNIT, t[0].u) ? t[0].n * VAL_UNIT[t[0].u] : t[0].n;
+    }
+    var v = 0;
+    for (var i = 0; i < t.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(VAL_UNIT, t[i].u)) return null;
+      v += t[i].n * VAL_UNIT[t[i].u];
+    }
+    return v;
+  }
+  function tokenOk(t, i) {
+    var x = t[i], big = i > 0 ? t[i - 1].u : '';
+    if (x.n < 1) return false;
+    if (x.u === '時') return x.n <= 12 || (x.n <= 24 && t.length === 1);
+    if (x.u === '分' && big === '時') return x.n <= 59;
+    if (x.u === 'mm' && big === 'cm') return x.n <= 9;
+    if (x.u === 'cm' && big === 'm') return x.n <= 99;
+    if (x.u === 'dL' && big === 'L') return x.n <= 9;
+    if (x.u === 'mL' && big) return x.n <= (big === 'dL' ? 99 : 999);
+    if (x.u === 'つ') return x.n <= 9;  /* 「12つ」とは 言わない */
+    return true;
+  }
+  /* 答えの 文字を dir（+1/-1）の 向きに k だん ずらす。できなければ null */
+  function nudgeChoice(ans, dir, k) {
+    if (typeof ans === 'number') {
+      var steps = [1, 10, 2, 11, 3, 20, 9];
+      var w = ans + dir * steps[(k - 1) % steps.length] * (k > steps.length ? 2 : 1);
+      return w >= 0 ? w : null;
+    }
+    var t = valueTokens(ans);
+    if (!t) return null;
+    var last = t.length - 1, n = t[last].n;
+    var step = n >= 10 && n % 10 === 0 ? 10 : (n >= 5 && n % 5 === 0 ? 5 : 1);
+    var tries = [[last, dir * step * k]];
+    if (step > 1) tries.push([last, dir * k]);
+    if (last > 0) tries.push([0, dir * k]);
+    for (var i = 0; i < tries.length; i++) {
+      var c = t.map(function (x) { return { n: x.n, u: x.u }; });
+      c[tries[i][0]].n += tries[i][1];
+      if (c.every(function (x, j) { return tokenOk(c, j); })) {
+        return c.map(function (x) { return x.n + x.u; }).join('');
+      }
+    }
+    return null;
+  }
+  /* cands: [{c: 選択肢, m: ひと言}]（だいじな まちがい から じゅんに）。
+     そろえられない ときは null */
+  function balancedWrongs(rng, answer, cands, accept) {
+    /* 「〜くらい」（見当）は 近い 数を 足すと 答えが 2つに なるので さわらない */
+    if (/くらい$/.test(String(answer))) return null;
+    var av = choiceValue(answer);
+    if (av === null) return null;
+    var low = [], high = [], seen = {};
+    seen[String(answer)] = 1;
+    for (var i = 0; i < cands.length; i++) {
+      if (String(cands[i].c) === String(answer)) continue;
+      var v = choiceValue(cands[i].c);
+      if (v === null || v === av) return null; /* 書き方が ちがう・同じ 大きさ → さわらない */
+      if (seen[String(cands[i].c)]) continue;
+      seen[String(cands[i].c)] = 1;
+      (v < av ? low : high).push(cands[i]);
+    }
+    if (!low.length || !high.length) return null;
+    [[low, -1], [high, 1]].forEach(function (side) {
+      for (var k = 1; side[0].length < 3 && k <= 12; k++) {
+        var w = nudgeChoice(answer, side[1], k);
+        if (w === null || seen[String(w)] || (accept && !accept(w))) continue;
+        var wv = choiceValue(w);
+        if (wv === null || (side[1] < 0 ? wv >= av : wv <= av)) continue;
+        seen[String(w)] = 1;
+        side[0].push({ c: w, m: '' });
+      }
+    });
+    var lo = Math.max(0, 3 - high.length), hi = Math.min(3, low.length);
+    var r = lo + rng.int(hi - lo + 1);
+    return unHub(answer, low.slice(0, r).concat(high.slice(0, 3 - r)), accept);
+  }
+  /* 2つの 選択肢の 文字の かさなり（0〜1） */
+  function choiceSim(a, b) {
+    var A = Array.from(String(a)), B = Array.from(String(b)), cnt = {}, m = 0;
+    A.forEach(function (c) { cnt[c] = (cnt[c] || 0) + 1; });
+    B.forEach(function (c) { if (cnt[c] > 0) { m++; cnt[c]--; } });
+    return m / Math.max(A.length, B.length);
+  }
+  /* 答えだけが ほかの 3つ ぜんぶに にて いる（81 と 71・91・82 など）か */
+  function isHub(answer, list) {
+    var all = [answer].concat(list);
+    var sc = all.map(function (x, i) {
+      return all.reduce(function (s, y, j) { return j === i ? s : s + choiceSim(x, y); }, 0);
+    });
+    var mx = Math.max.apply(null, sc);
+    return sc[0] === mx && sc.filter(function (x) { return x === mx; }).length === 1;
+  }
+  /* 誤答が みんな「答えを 少し ずらした もの」だと、いちばん にて いる ものを
+     えらぶだけで 当たって しまう。そのときは 誤答の 1つを、べつの 誤答を
+     ずらした ものに かえる（大きい・小さいの がわは そのまま）。 */
+  /* 文字の 選択肢の きざみ（さいごの 数が 10・5・1 の どれの まとまりか） */
+  function choiceGrain(x) {
+    var t = typeof x === 'number' ? null : valueTokens(x);
+    if (!t) return 1;
+    var n = t[t.length - 1].n;
+    return n % 10 === 0 ? 10 : n % 5 === 0 ? 5 : 1;
+  }
+  function unHub(answer, wrongs, accept) {
+    var list = wrongs.map(function (x) { return x.c; });
+    if (!isHub(answer, list)) return wrongs;
+    var av = choiceValue(answer), grain = Math.min(5, choiceGrain(answer));
+    /* かえるのは、ひと言の ない おぎないから。なければ うしろ（だいじで ない）から */
+    var order = wrongs.map(function (_, i) { return i; }).sort(function (a, b) {
+      return (wrongs[a].m ? 1 : 0) - (wrongs[b].m ? 1 : 0) || b - a;
+    });
+    for (var oi = 0; oi < order.length; oi++) {
+      var i = order[oi], side = choiceValue(wrongs[i].c) < av ? -1 : 1;
+      for (var j = 0; j < wrongs.length; j++) {
+        if (j === i) continue;
+        for (var k = 1; k <= 4; k++) {
+          for (var d = 0; d < 2; d++) {
+            var c = nudgeChoice(wrongs[j].c, d === 0 ? side : -side, k);
+            if (c === null || (accept && !accept(c)) || choiceGrain(c) < grain) continue;
+            var cv = choiceValue(c);
+            if (cv === null || cv === av || (side < 0 ? cv > av : cv < av)) continue;
+            /* 書き方が ちがっても 同じ 大きさ（1L2dL と 12dL）は だめ */
+            if (list.some(function (x) { return choiceValue(x) === cv; })) continue;
+            var next = list.slice(); next[i] = c;
+            if (!isHub(answer, next)) {
+              var out = wrongs.slice(); out[i] = { c: c, m: '' };
+              return out;
+            }
+          }
+        }
+      }
+    }
+    return wrongs;
+  }
+
+  function uniqChoices(rng, answer, wrongs, accept) {
+    /* accept: おぎなう 数の 条件（例：その だんの 答えに ならない 数） */
     var seen = {}, out = [answer];
     seen[String(answer)] = 1;
+    var cands = [];
     wrongs.forEach(function (w) {
       if (w === null || w === undefined) return;
       if (typeof w === 'number' && (w < 0 || w > 200)) return;
-      if (!seen[String(w)]) { seen[String(w)] = 1; out.push(w); }
+      if (!seen[String(w)]) { seen[String(w)] = 1; out.push(w); cands.push({ c: w, m: '' }); }
     });
-    var d = 1;
-    while (out.length < 4) {
-      [answer + d, answer - d, answer + 10 * d].forEach(function (w) {
-        if (out.length < 4 && w >= 0 && !seen[String(w)]) { seen[String(w)] = 1; out.push(w); }
-      });
-      d++;
+    var bal = balancedWrongs(rng, answer, cands, accept);
+    if (bal) {
+      out = [answer].concat(bal.map(function (x) { return x.c; }));
+    } else {
+      var d = 1;
+      while (out.length < 4) {
+        [answer + d, answer - d, answer + 10 * d].forEach(function (w) {
+          if (out.length < 4 && w >= 0 && !seen[String(w)] && (!accept || accept(w))) { seen[String(w)] = 1; out.push(w); }
+        });
+        d++;
+      }
     }
     out = rng.shuffle(out.slice(0, 4));
     return { choices: out.map(String), answer: out.indexOf(answer) };
+  }
+
+  /* 九九の ひょうの ます目の しき：左・上・りょうほうが 1つ ずれた 3つ（2×2の ます）。
+     答えだけが ほかの 3つに にて いる 形に ならない。 */
+  function kukuCellWrongs(rng, a, b) {
+    var da = a >= 9 ? -1 : a <= 1 ? 1 : (rng.int(2) ? 1 : -1);
+    var db = b >= 9 ? -1 : b <= 1 ? 1 : (rng.int(2) ? 1 : -1);
+    return [
+      [a + '×' + (b + db), '上の 数は ' + b + 'です。かける数を たしかめましょう。'],
+      [(a + da) + '×' + b, '左の 数は ' + a + 'です。かけられる数を たしかめましょう。'],
+      [(a + da) + '×' + (b + db), '左の 数も 上の 数も ずれて います。左が ' + a + '、上が ' + b + 'です。']
+    ];
   }
 
   /* ---- 上2 たし算と ひき算（見本単元） ---- */
@@ -161,16 +332,80 @@
 
 
   /* ---- 共通：文字の選択肢 ---- */
-  function uniqStrChoices(rng, answer, wrongPairs) {
-    /* wrongPairs: [[選択肢, ひと言], ...] */
-    var seen = {}, out = [answer], machi = {};
-    seen[answer] = 1;
-    wrongPairs.forEach(function (pr) {
-      if (!pr[0] || seen[pr[0]] || out.length >= 4) return;
-      seen[pr[0]] = 1; out.push(pr[0]);
-      if (pr[1]) machi[pr[0]] = pr[1];
+  /* 「1dL」に「1mL」（数は 同じで たんいが ちがう）が あると、答えだけが
+     ほかの 選択肢と 数も たんいも にて しまう。もう1つの まちがい（2dL）にも
+     同じ たんいちがい（2mL）を つけて、どれが 答えか 形で わからないように する */
+  function pairUnitTwin(answer, wrongs) {
+    /* twin：答えを「たんいだけ かえた」「10ばい・10分の1に した」まちがい。
+       同じ かえ方を もう1つの まちがいにも して、答えだけが まん中に ならないように */
+    var at = valueTokens(answer);
+    if (!at || wrongs.length < 3) return wrongs;
+    var units = function (t) { return t.map(function (x) { return x.u; }).join('|'); };
+    var nums = function (t) { return t.map(function (x) { return x.n; }).join('|'); };
+    var twin = -1, kind = null;
+    wrongs.forEach(function (w, i) {
+      var wt = valueTokens(w.c);
+      if (twin >= 0 || !wt || wt.length !== at.length) return;
+      if (nums(wt) === nums(at) && units(wt) !== units(at)) { twin = i; kind = 'unit'; }
+      else if (units(wt) === units(at) && wt.length === 1) {
+        if (wt[0].n === at[0].n * 10) { twin = i; kind = 'x10'; }
+        else if (wt[0].n === at[0].n * 100) { twin = i; kind = 'x100'; }
+        else if (wt[0].n * 10 === at[0].n) { twin = i; kind = 'd10'; }
+      }
     });
-    var shuffled = rng.shuffle(out);
+    if (twin < 0) return wrongs;
+    var tt = valueTokens(wrongs[twin].c), other = -1;
+    wrongs.forEach(function (w, i) {
+      var wt = valueTokens(w.c);
+      if (other >= 0 || i === twin || !wt || wt.length !== at.length || units(wt) !== units(at)) return;
+      if (kind === 'd10' && wt[0].n % 10 !== 0) return;
+      other = i;
+    });
+    if (other < 0) return wrongs;
+    var ot = valueTokens(wrongs[other].c);
+    var made = ot.map(function (x, i) {
+      if (kind === 'unit') return x.n + tt[i].u;
+      return (kind === 'x10' ? x.n * 10 : kind === 'x100' ? x.n * 100 : x.n / 10) + x.u;
+    }).join('');
+    var mv = choiceValue(made);
+    if (made === answer || mv === null || mv === choiceValue(answer) ||
+        wrongs.some(function (w) { return w.c === made || choiceValue(w.c) === mv; })) return wrongs;
+    var drop = [0, 1, 2].filter(function (i) { return i !== twin && i !== other; })[0];
+    var out = wrongs.slice();
+    out[drop] = { c: made, m: wrongs[twin].m };
+    return out;
+  }
+  function uniqStrChoices(rng, answer, wrongPairs) {
+    /* wrongPairs: [[選択肢, ひと言], ...]。2年では 小数を あつかわないので、
+       答えが 小数で ない ときは 小数の まちがい（0.2m など）は 出さない */
+    var cands = wrongPairs.filter(function (pr) {
+      return pr && pr[0] && (String(answer).indexOf('.') >= 0 || String(pr[0]).indexOf('.') < 0);
+    }).map(function (pr) { return { c: pr[0], m: pr[1] }; });
+    var seen = {}, wrongs = [];
+    seen[answer] = 1;
+    var bal = balancedWrongs(rng, answer, cands);
+    if (bal) wrongs = bal;
+    else {
+      cands.forEach(function (x) {
+        if (seen[x.c] || wrongs.length >= 3) return;
+        seen[x.c] = 1; wrongs.push(x);
+      });
+    }
+    /* 3つに 足りない ときは、答えを 少し ずらした ものを たす */
+    for (var k = 1; wrongs.length < 3 && k <= 12; k++) {
+      [1, -1].forEach(function (dir) {
+        if (wrongs.length >= 3) return;
+        var w = nudgeChoice(answer, dir, k);
+        if (w === null || w === answer || wrongs.some(function (x) { return x.c === w; })) return;
+        wrongs.push({ c: w, m: '' });
+      });
+    }
+    wrongs = pairUnitTwin(answer, wrongs);
+    var machi = {};
+    wrongs.forEach(function (x) { if (x.m) machi[x.c] = x.m; });
+    var shuffled = rng.shuffle([answer].concat(wrongs.map(function (x) { return x.c; })));
+    /* 図の「ア・イ・ウ・エ」を えらぶ ときは、ボタンも ア→エの じゅんに ならべる */
+    if (shuffled.every(function (c) { return /^[アイウエオ]$/.test(c); })) shuffled.sort();
     return { choices: shuffled, answer: shuffled.indexOf(answer), machigai: machi };
   }
   function timeStr(h, m) { return h + '時' + (m === 0 ? '' : m + '分'); }
@@ -293,9 +528,10 @@
       h = rng.pick([7, 8, 9, 10, 11]);
       ans = 'ごぜん ' + h + '時';
       q = uniqStrChoices(rng, ans, [
+        /* ごぜん・ごご × h時・(h-1)時 の 4つ（どれも 2つと にて いて、答えだけが 目立たない） */
         ['ごご ' + h + '時', '朝の ' + h + '時は お昼より まえなので ごぜんです。'],
-        ['ごぜん ' + (h + 1) + '時', '時の 数字を たしかめましょう。'],
-        ['ごご ' + (h - 1) + '時', '朝は ごぜんです。']
+        ['ごぜん ' + (h - 1) + '時', '時の 数字を たしかめましょう。'],
+        ['ごご ' + (h - 1) + '時', '朝は ごぜんです。時の 数字も たしかめましょう。']
       ]);
       return {
         text: '朝の ' + h + '時は、ごぜんと ごごの どちらですか。',
@@ -1327,7 +1563,7 @@
         { thing: 'ぎゅうにゅうの パック 1本', ans: '1Lくらい', wrongs: ['1dLくらい', '10Lくらい', '10mLくらい'] },
         { thing: 'ペットボトル 1本の お茶', ans: '500mLくらい', wrongs: ['5mLくらい', '5Lくらい', '50mLくらい'] },
         { thing: 'やかん 1ぱいの 水', ans: '2Lくらい', wrongs: ['2dLくらい', '20Lくらい', '20mLくらい'] },
-        { thing: 'バケツ 1ぱいの 水', ans: '10Lくらい', wrongs: ['1Lくらい', '10dLくらい', '100Lくらい'] },
+        { thing: 'バケツ 1ぱいの 水', ans: '10Lくらい', wrongs: ['1Lくらい', '100mLくらい', '100Lくらい'] },
         { thing: 'すいとう 1本の 水', ans: '1Lくらい', wrongs: ['1dLくらい', '10Lくらい', '100mLくらい'] }
       ]);
       ans = est.ans;
@@ -1524,9 +1760,9 @@
         { thing: 'ドアの 高さ', ans: '2mくらい', wrongs: ['2cmくらい', '20mくらい', '20cmくらい'] },
         { thing: 'こくばんの よこの 長さ', ans: '4mくらい', wrongs: ['4cmくらい', '40mくらい', '40cmくらい'] },
         { thing: 'きょうしつの よこの 長さ', ans: '8mくらい', wrongs: ['8cmくらい', '80mくらい', '80cmくらい'] },
-        { thing: '2年生の からだの 高さ', ans: '1m20cmくらい', wrongs: ['12mくらい', '20cmくらい', '1m2cmくらい'] },
-        { thing: 'バスの 長さ', ans: '10mくらい', wrongs: ['10cmくらい', '1mくらい', '100mくらい'] },
-        { thing: 'りょう手を ひろげた 長さ', ans: '1m20cmくらい', wrongs: ['12mくらい', '20cmくらい', '1m2cmくらい'] }
+        { thing: '2年生の からだの 高さ', ans: '1m20cmくらい', wrongs: ['12mくらい', '20cmくらい', '12cmくらい'] },
+        { thing: 'バスの 長さ', ans: '10mくらい', wrongs: ['1mくらい', '100cmくらい', '100mくらい'] },
+        { thing: 'りょう手を ひろげた 長さ', ans: '1m20cmくらい', wrongs: ['12mくらい', '20cmくらい', '12cmくらい'] }
       ]);
       ans = est.ans;
       q = uniqStrChoices(rng, ans, est.wrongs.map(function (w) {
@@ -1565,6 +1801,8 @@
     var addW = rng.int(2) === 0;
     var waCm = rng.range(8, 26) * 10, wbCm = rng.range(3, 14) * 10;
     if (!addW && wbCm >= waCm) waCm = wbCm + rng.range(4, 12) * 10;
+    /* レベル2からは「1m35cm」のような 10の まとまりでない 長さも 出す */
+    if (level >= 2 && rng.int(2) === 0) { waCm += rng.range(1, 9); wbCm += rng.range(1, 9); }
     cm = addW ? waCm + wbCm : waCm - wbCm;
     ans = mStr(cm);
     var scenes = addW ? [
@@ -1939,11 +2177,7 @@
       }
       if (sub === 1) {
         var correct = a + '×' + b;
-        q = uniqStrChoices(rng, correct, [
-          [a + '×' + (b + 1), '上の 数は ' + b + 'です。かける数を たしかめましょう。'],
-          [(a + 1) + '×' + b, '左の 数は ' + a + 'です。かけられる数を たしかめましょう。'],
-          [a + '＋' + b, '九九の ひょうは かけ算の 答えが ならんで います。']
-        ]);
+        q = uniqStrChoices(rng, correct, kukuCellWrongs(rng, a, b));
         return {
           text: '九九の ひょうで、左の ' + a + 'と 上の ' + b + 'が 交わる ところの しきは どれですか。',
           choices: q.choices, answer: q.answer, machigai: q.machigai,
@@ -2519,7 +2753,8 @@
     if (sub === 1) {
       /* だんの答えになる数 */
       b = rng.range(2, 9); ans = a * b;
-      q = uniqChoices(rng, ans, [ans + 1, ans - 1, ans + a + 1, ans - a + 1]);
+      q = uniqChoices(rng, ans, [ans + 1, ans - 1, ans + a + 1, ans - a + 1],
+        function (w) { return w > 0 && w % a !== 0; });
       return {
         text: a + 'の だんの 答えに なる 数は どれですか。',
         choices: q.choices, answer: q.answer,
@@ -2780,12 +3015,7 @@
       }
       if (sub === 1) {
         var correct = a + '×' + b;
-        q = uniqStrChoices(rng, correct, [
-          [a + '×' + (b + 1), '上の 数は ' + b + 'です。かける数を たしかめましょう。'],
-          [(a + 1) + '×' + b, '左の 数は ' + a + 'です。かけられる数を たしかめましょう。'],
-          [a + '＋' + b, '九九の ひょうは かけ算の 答えが ならんで います。'],
-          b > 1 ? [a + '×' + (b - 1), '上の 数は ' + b + 'です。かける数を たしかめましょう。'] : null
-        ].filter(Boolean));
+        q = uniqStrChoices(rng, correct, kukuCellWrongs(rng, a, b));
         return {
           text: '九九の ひょうで、左の ' + a + 'と 上の ' + b + 'が 交わる ところの しきは どれですか。',
           choices: q.choices, answer: q.answer, machigai: q.machigai,
@@ -3774,12 +4004,12 @@
           wrongs: [['9本', '見える へんは 9本ですが、点線の かくれた へんが 3本 あります。'],
                    ['8本', '8つは ちょうてんの 数です。'],
                    ['6本', '6つは めんの 数です。']] },
-        { form: 'vertices', text: 'はこの ちょうてんは 何こ ありますか。', ans: '8つ',
+        { form: 'vertices', text: 'はこの ちょうてんは 何こ ありますか。', ans: '8こ',
           hint: '上の かどと 下の かどを 数えましょう。',
-          explain: '上に 4つ、下に 4つで、ちょうてんは 8つです。',
-          wrongs: [['6つ', '6つは めんの 数です。'],
-                   ['4つ', '下の かども 数えましょう。'],
-                   ['12つ', '12本は へんの 数です。']] },
+          explain: '上に 4こ、下に 4こで、ちょうてんは 8こです。',
+          wrongs: [['6こ', '6は めんの 数です。'],
+                   ['4こ', '下の かども 数えましょう。'],
+                   ['12こ', '12は へんの 数です。']] },
         { form: 'visible', text: 'この 図で、見える めんは 何こ ありますか。', ans: '3つ',
           hint: '色が ついて 見える めんを 数えましょう。',
           explain: '前と 上と 右の 3つの めんが 見えます。のこりの 3つは かくれて います。',
@@ -4181,7 +4411,7 @@
     q = uniqStrChoices(rng, ans, [
       ['5つ', 'ひらいても めんの 数は かわりません。'],
       ['4つ', 'ひらいても めんの 数は かわりません。'],
-      ['12つ', '12本は へんの 数です。']
+      ['8つ', '8つは ちょうてんの 数です。']
     ]);
     var props7 = {};
     ['front', 'back', 'top', 'bottom', 'left', 'right'].forEach(function (f, ix) {
@@ -4571,16 +4801,19 @@
   function bunsuItem(shape, denom, numer, label) {
     return { shape: shape, denom: denom, numer: numer, label: label || null };
   }
-  function fracChoices(rng, n, d, extraWrongs) {
-    var wrongs = [
-      [fracStr(d, n), '上の 数と 下の 数が はんたいに なって いないかな。下の 数は 分けた 数です。'],
-      [fracStr(n, d + 1), '分けた 数を 数えまちがえて いないかな。ぜんぶで ' + d + 'つに 分けて います。'],
-      [fracStr(n + 1, d), '色の ついた 分を 数えまちがえて いないかな。'],
-      [fracStr(1, d === 2 ? 4 : 2), '同じ 大きさに ' + d + 'つに 分けた 1つ分です。'],
-      [fracStr(n, d - 1 > 1 ? d - 1 : 3), '分けた 数を 数えまちがえて いないかな。']
-    ];
-    (extraWrongs || []).forEach(function (w) { wrongs.unshift(w); });
-    return uniqStrChoices(rng, fracStr(n, d), wrongs);
+  /* 2年で書き表すのは 1/2・1/3・1/4・1/8 のような「1つ分」の分数だけ。
+     2/4・3/4 などは3年で学ぶので、「1/4の 2つ分」のように ことばで 言う。 */
+  function fracWord(n, d) { return n === 1 ? fracStr(1, d) : fracStr(1, d) + 'の ' + n + 'つ分'; }
+  function fracChoices(rng, d) {
+    var near = [d + 1, d - 1, d === 4 ? 8 : 4, 2, 3, 8].filter(function (x, i, a) {
+      return [2, 3, 4, 8].indexOf(x) >= 0 && x !== d && a.indexOf(x) === i;
+    });
+    var wrongs = near.map(function (x) {
+      return [fracStr(1, x), x === 8 && d !== 8
+        ? '1/8は、同じ 大きさに 8つに 分けた 1つ分です。ぜんぶで ' + d + 'つに 分けて います。'
+        : '分けた 数を 数えまちがえて いないかな。ぜんぶで ' + d + 'つに 分けて います。'];
+    });
+    return uniqStrChoices(rng, fracStr(1, d), wrongs);
   }
 
   function makeSansu17(rng, level, mode) {
@@ -4591,9 +4824,9 @@
     if (kind === 0) {
       /* 分けた図から分数を読む */
       var d0 = rng.pick(denoms);
-      var n0 = level >= 2 && d0 >= 3 && rng.int(3) === 0 ? rng.range(2, d0 - 1) : 1;
+      var n0 = 1;
       var shape0 = rng.pick(BUNSU_SHAPES);
-      q = fracChoices(rng, n0, d0);
+      q = fracChoices(rng, d0);
       return {
         text: BUNSU_SHAPE_JA[shape0] + 'を 同じ 大きさに ' + d0 + 'つに 分けました。色の ついた 分は、もとの 大きさの どれだけですか。',
         choices: q.choices, answer: q.answer, machigai: q.machigai,
@@ -4608,10 +4841,10 @@
     if (kind === 1) {
       /* 分数に合う図を選ぶ */
       var d1 = rng.pick(denoms);
-      var n1 = level >= 2 && d1 >= 3 && rng.int(3) === 0 ? rng.range(2, d1 - 1) : 1;
+      var n1 = 1;
       var shape1 = rng.pick(BUNSU_SHAPES);
       var specs1 = [[d1, n1]];
-      [[2, 1], [3, 1], [4, 1], [4, 2], [3, 2], [4, 3]].forEach(function (p) {
+      [[2, 1], [3, 1], [4, 1], [8, 1]].forEach(function (p) {
         if (specs1.length < 4 && p[1] * d1 !== n1 * p[0] &&
             !specs1.some(function (s) { return s[0] === p[0] && s[1] === p[1]; })) specs1.push(p);
       });
@@ -4702,13 +4935,13 @@
         q = uniqStrChoices(rng, labels3[ansIx3], labels3.filter(function (_, ix) { return ix !== ansIx3; })
           .map(function (lb) {
             var p = specs3[labels3.indexOf(lb)];
-            return [lb, 'それは ' + fracStr(p[1], p[0]) + 'です。1/2と 同じ 大きさなのは、4つに 分けた 2つ分の 2/4です。'];
+            return [lb, 'それは ' + fracWord(p[1], p[0]) + 'です。1/2と 同じ 大きさなのは、1/4の 2つ分です。'];
           }));
         return {
           text: '色の ついた 分が 1/2と 同じ 大きさなのは どれですか。',
           choices: q.choices, answer: q.answer, machigai: q.machigai,
           hint: '1/2は、同じ 大きさに 4つに 分けると 2つ分に なります。',
-          explain: '2/4は 1/2と 同じ 大きさです。だから ' + labels3[ansIx3] + 'です。',
+          explain: '1/4の 2つ分は 1/2と 同じ 大きさです。だから ' + labels3[ansIx3] + 'です。',
           visual: { type: 'bunsu', items: items3 },
           check: { kind: 'bunsu17-same', form: 'half', shape: shape3, items: items3 }
         };
@@ -4797,7 +5030,7 @@
         };
       }
       var thing5 = sub === 0 ? 'まるい ケーキ' : '長方形の 紙';
-      q = fracChoices(rng, 1, d5);
+      q = fracChoices(rng, d5);
       return {
         text: sub === 0
           ? thing5 + 'を ' + d5 + '人で 同じ 大きさに 分けました。1人分は、もとの 大きさの どれだけですか。'
@@ -4831,7 +5064,7 @@
         };
       }
       if (sub === 1) {
-        q = fracChoices(rng, 1, d6);
+        q = fracChoices(rng, d6);
         return {
           text: '「' + fracYomi(1, d6) + '」と 書く 分数は どれですか。',
           choices: q.choices, answer: q.answer, machigai: q.machigai,
@@ -4884,12 +5117,18 @@
       };
     }
     if (sub === 1 && d7 >= 3) {
-      q = fracChoices(rng, d7 - 1, d7);
+      ans = d7 - 1;
+      q = uniqChoices(rng, ans, [d7, 1, d7 + 1, d7 - 2], function (w) { return w >= 1; });
       return {
-        text: '同じ 大きさに ' + d7 + 'つに 分けて、1つに 色を つけました。色の ついて いない 分は、もとの 大きさの どれだけですか。',
-        choices: q.choices, answer: q.answer, machigai: q.machigai,
-        hint: '色の ついて いない 分は、' + d7 + 'つに 分けた うちの ' + (d7 - 1) + 'つ分です。',
-        explain: '色の ついて いない 分は ' + (d7 - 1) + 'つ分なので、' + fracStr(d7 - 1, d7) + 'です。',
+        text: '同じ 大きさに ' + d7 + 'つに 分けて、1つに 色を つけました。色の ついて いない 分は、' +
+          fracStr(1, d7) + 'の いくつ分ですか。',
+        choices: q.choices.map(function (c) { return c + 'つ分'; }), answer: q.answer,
+        machigai: remapMachigai(makeMachigai(q.choices, ans, [
+          [d7, d7 + 'つ分は、色の ついた 分も 入れた もとの 大きさです。'],
+          [1, '1つ分は、色の ついた 分です。']
+        ]), 'つ分'),
+        hint: '色の ついて いない 分は、' + d7 + 'つに 分けた うちの いくつかを 数えましょう。',
+        explain: '色の ついて いない 分は、' + fracStr(1, d7) + 'の ' + (d7 - 1) + 'つ分です。',
         visual: { type: 'bunsu', items: [bunsuItem('circle', d7, 1)] },
         check: { kind: 'bunsu17-combine', form: 'rest', denom: d7, numer: d7 - 1 }
       };
@@ -4907,7 +5146,7 @@
       text: '分数に ついて、正しい 文は どれですか。',
       choices: q.choices, answer: q.answer, machigai: q.machigai,
       hint: '図を 見て、大きさを くらべましょう。',
-      explain: '1/4が 2つ分で 2/4、これは 1/2と 同じ 大きさです。',
+      explain: '1/4の 2つ分は、1/2と 同じ 大きさです。',
       visual: { type: 'bunsu', items: [bunsuItem('rect', 4, 2, '1/4が 2つ分'),
                                        bunsuItem('rect', 2, 1, '1/2')] },
       check: { kind: 'bunsu17-combine', form: 'true', statement: correct7 }
@@ -5342,11 +5581,11 @@
             { shape: 'rect', denom: 4, numer: 1, label: '1/4' }
           ] } },
         { title: '同じ 大きさと もとの 大きさ',
-          body: '2/4は 1/2と 同じ 大きさです。テープの 1/3が 4cmなら、もとの 長さは 4cmが 3つ分で 12cmです。',
+          body: '1/4の 2つ分は 1/2と 同じ 大きさです。テープの 1/3が 4cmなら、もとの 長さは 4cmが 3つ分で 12cmです。',
           visual: { type: 'bunsu', items: [
-            { shape: 'rect', denom: 4, numer: 2, label: '2/4' },
+            { shape: 'rect', denom: 4, numer: 2, label: '1/4の 2つ分' },
             { shape: 'rect', denom: 2, numer: 1, label: '1/2' }
-          ], caption: '2/4と 1/2は 同じ 大きさ' } }
+          ], caption: '1/4の 2つ分と 1/2は 同じ 大きさ' } }
       ],
       mondai: { make: makeSansu17 },
       machigai: [
@@ -5362,4 +5601,7 @@
     if (!u.links) u.links = [];
   });
   g.MarugotoSansu = UNITS;
+  /* 国語の 数の 選択肢でも 使う */
+  g.MarugotoChoice = { balancedWrongs: balancedWrongs, choiceValue: choiceValue, isHub: isHub,
+    uniqChoices: uniqChoices, uniqStrChoices: uniqStrChoices };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
