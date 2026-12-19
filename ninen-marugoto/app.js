@@ -674,7 +674,7 @@
 
 
   /* ---- 先生設定（段階5） ----
-     設定はブラウザ保存のみ。あいことばの記録（単元ID順・32字）には触れない。
+     設定はブラウザ保存のみ。あいことばの記録（単元ID順・39字）には触れない。
      数字（PIN）は設定コードに含めない。 */
   function defaultTeacher() {
     return { pin: '0000', hidden: {}, order: { kokugo: [], sansu: [] },
@@ -917,7 +917,7 @@
           sound: !!s.sound,
           practice: s.practice || {},
           /* 漢字単元：えらんだまとまりと字ごとの習熟はブラウザ保存のみ
-             （あいことば32字には単元全体のレベル・たしかめだけ入る） */
+             （あいことば39字には単元全体のレベル・たしかめだけ入る） */
           kanjiGroup: Math.min(16, Math.max(0, s.kanjiGroup | 0)),
           kanjiStats: s.kanjiStats || {}
         };
@@ -1964,7 +1964,7 @@
         var ticks = '';
         for (var t = 0; t <= c.maxMl; t += c.stepMl) {
           var y = kBot - (kBot - kTop) * t / c.maxMl;
-          var major = c.unit === 'mL' ? t % 500 === 0 : t % 500 === 0;
+          var major = t % 500 === 0; /* dL・mL とも 500mL（5dL）ごとに 長い目もり */
           ticks += '<line x1="' + (boxX + boxW) + '" y1="' + y.toFixed(1) + '" x2="' +
             (boxX + boxW + (major ? 16 : 10)) + '" y2="' + y.toFixed(1) +
             '" stroke="#555" stroke-width="' + (major ? 3 : 2) + '"/>' +

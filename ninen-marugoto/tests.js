@@ -3514,6 +3514,23 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('自分の島：ごほうびの 置き場所が 大きく 重ならない', bad.length === 0, bad.join(' / '));
 }
 
+/* ---------- 説明書き（README・網羅表） ---------- */
+{
+  const readmeF = fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8');
+  const covF = fs.readFileSync(path.join(__dirname, 'COVERAGE.md'), 'utf8');
+  const sansuNames = UNITS.filter(u => u.subject === 'sansu').map(u => u.name.replace(/\s/g, ''));
+  const flat = readmeF.replace(/\s/g, '');
+  const missU = sansuNames.filter(n => !flat.includes('「' + n + '」'));
+  t('README：算数17単元を ぜんぶ のせる', missU.length === 0, missU);
+  t('README：リポジトリの 外の ファイル（~/…）を 参照しない', !/~\/workspace/.test(readmeF));
+  t('README：あいことばの 直し方・先生の 数字の ロック・設定リンクを 書く',
+    /写しまちがい/.test(readmeF) && /5回続けて/.test(readmeF) && /#s=/.test(readmeF));
+  t('COVERAGE：分数は 1/2・1/3・1/4・1/8', /算17 分数 \| 1\/2・1\/3・1\/4・1\/8/.test(covF));
+  const appF = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  t('コード：どちらも 同じに なる 三項演算子を のこさない',
+    !/\?\s*([^:;]+?)\s*:\s*\1\s*;/.test(appF.replace(/\/\*[\s\S]*?\*\//g, '')));
+}
+
 /* ---------- 結果 ---------- */
 let fail = 0;
 rows.forEach(r => {
