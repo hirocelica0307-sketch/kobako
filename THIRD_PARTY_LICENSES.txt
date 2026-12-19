@@ -20,6 +20,7 @@ Microsoft Fluent Emoji（3D）
                 matsuri-rhythm/assets/emoji/（おまつり リズム の たいこ・ちょうちんの 絵）
                 mukashi-banashi/assets/emoji/（むかしばなし文庫 の おはなしの ばめん・ひょうし・じてんの 絵）
                 hyakumasu/assets/（百マス計算 の はなまる・アイコン：White flower）
+                ninen-marugoto/assets/img/（2ねん まるごと の 単元・案内役・ごほうび の え）
   入手もと: https://github.com/microsoft/fluentui-emoji
   ライセンス: MIT License
 ================================================================
@@ -118,6 +119,7 @@ SOFTWARE.
 ================================================================
 Material Design Icons（Pictogrammers）
   つかう ところ: matsuri-rhythm/assets/icons.js（おまつり リズム の 音符・休符 と ボタンの アイコン）
+                ninen-marugoto/assets/icons/（2ねん まるごと の ボタン の アイコン）
   入手もと: Iconify の mdi データ（npm パッケージ @iconify-json/mdi 1.2.3）
            https://github.com/Templarian/MaterialDesign
   ライセンス: Apache License 2.0（@iconify-json/mdi の info.json と、公式リポジトリの LICENSE「Icons: Apache 2.0」より）
@@ -329,6 +331,7 @@ QR Code Generator for JavaScript（qrcode-generator 1.4.4）
   つかう ところ: hyakumasu/lib/qrcode.js（百マス計算 の 配布用リンクの QRコード）
                 genkou-renshuu/lib/qrcode.js（げんこうようし れんしゅう の つづきの あいことばの QRコード）
                 manabijima/lib/qrcode.js（まなびじま の つづきの あいことばの QRコード）
+                ninen-marugoto/lib/qrcode.js（2ねん まるごと の つづきの あいことばの QRコード）
   入手もと: npm の qrcode-generator 1.4.4 https://www.npmjs.com/package/qrcode-generator
             もとの プロジェクト https://github.com/kazuhikoarase/qrcode-generator
   ライセンス: MIT License（package.json の "license": "MIT" と qrcode.js の 先頭の 表記で 確認）
