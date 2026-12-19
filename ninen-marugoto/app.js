@@ -2919,7 +2919,7 @@
         ? '<div class="trace-wrap"><canvas class="trace-canvas" id="trace-canvas" width="340" height="340"></canvas>' +
           '<div class="trace-btns"><button class="sub-btn" id="btn-trace-clear">けす</button>' +
           '<button class="main-btn" id="btn-trace-done">できた</button></div></div>'
-        : '<div class="q-choices">' + q.choices.map(function (c, i) {
+        : '<div class="q-choices n' + q.choices.length + '">' + q.choices.map(function (c, i) {
             return '<button class="choice" data-i="' + i + '">' + esc(c) + '</button>';
           }).join('') + '</div>') +
       '<div class="q-feedback" id="q-feedback"></div>' +

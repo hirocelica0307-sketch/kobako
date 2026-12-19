@@ -118,9 +118,9 @@ function checkUnit(u, label) {
         kinds.add(q.text.replace(/[0-9]+/g, '#').slice(0, 14));
         if (q.trace) {
           if (!q.text || !q.trace.ch || !q.hint || !q.explain) bad.push(['なぞりの形', q]);
-        } else if (!q.text || !Array.isArray(q.choices) || q.choices.length !== 4) bad.push(['形', q]);
-        else if (new Set(q.choices).size !== 4) bad.push(['選択肢の重なり', q]);
-        else if (!(q.answer >= 0 && q.answer < 4)) bad.push(['答えの位置', q]);
+        } else if (!q.text || !Array.isArray(q.choices) || q.choices.length < 2 || q.choices.length > 4) bad.push(['形', q]);
+        else if (new Set(q.choices).size !== q.choices.length) bad.push(['選択肢の重なり', q]);
+        else if (!(q.answer >= 0 && q.answer < q.choices.length)) bad.push(['答えの位置', q]);
         else if (!q.hint || !q.explain) bad.push(['ヒント・説明なし', q]);
         [q.text, q.hint, q.explain, ...(q.choices || []),
          ...Object.values(q.machigai || {})].forEach(s => badKanji(s).forEach(c => badK.add(c)));
@@ -1250,7 +1250,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
           const kan = { 2: 'に', 3: 'さん', 4: 'よん' };
           expect = kan[c.denom] + 'ぶんのいち';
         } else expect = c.statement;
-        if (c.kind === 'bunsu17-equal' && isEqual(v.items[0])) ng++;
+        if (c.kind === 'bunsu17-equal' && isEqual(v.items[0]) !== !!c.equal) ng++;
       } else if (c.kind === 'bunsu17-same') {
         if (c.form === 'half') {
           const hits = v.items.filter(it => Math.abs(value(it) - 0.5) < 1e-9);
@@ -1349,8 +1349,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     });
   });
   [...KT.rules, ...KK.rules].forEach(r => {
-    if (new Set(r.choices).size !== 4 || !(r.answer >= 0 && r.answer < 4)) vocabNg++;
-    if (r.machigai.length !== 4 || r.machigai[r.answer] !== '' ||
+    if (r.choices.length < 2 || new Set(r.choices).size !== r.choices.length || !(r.answer >= 0 && r.answer < r.choices.length)) vocabNg++;
+    if (r.machigai.length !== r.choices.length || r.machigai[r.answer] !== '' ||
         r.machigai.some((m, i) => i !== r.answer && !m)) vocabNg++;
   });
   const atKana = { choon: 'あいうえお', youon: 'ゃゅょ', sokuon: 'っ', hatsuon: 'ん' };
@@ -1557,8 +1557,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     if (new Set([s.ans, ...s.wrongs]).size !== 4) vocabNg++;
   });
   [...HT.rules, ...SG.rules].forEach(r => {
-    if (new Set(r.choices).size !== 4 || !(r.answer >= 0 && r.answer < 4)) vocabNg++;
-    if (r.machigai.length !== 4 || r.machigai[r.answer] !== '' ||
+    if (r.choices.length < 2 || new Set(r.choices).size !== r.choices.length || !(r.answer >= 0 && r.answer < r.choices.length)) vocabNg++;
+    if (r.machigai.length !== r.choices.length || r.machigai[r.answer] !== '' ||
         r.machigai.some((m, i) => i !== r.answer && !m)) vocabNg++;
   });
   /* 国5の文：4まとまり、主語1つ・述語は文の終わり、主語は「は・が」で終わる */
@@ -1749,8 +1749,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   });
   TN.fill.forEach(x => { if (!x.text.includes('□')) vocabNg++; });
   [...TN.rules, ...JJ.rules].forEach(r => {
-    if (new Set(r.choices).size !== 4 || !(r.answer >= 0 && r.answer < 4)) vocabNg++;
-    if (r.machigai.length !== 4 || r.machigai[r.answer] !== '' ||
+    if (r.choices.length < 2 || new Set(r.choices).size !== r.choices.length || !(r.answer >= 0 && r.answer < r.choices.length)) vocabNg++;
+    if (r.machigai.length !== r.choices.length || r.machigai[r.answer] !== '' ||
         r.machigai.some((m, i) => i !== r.answer && !m)) vocabNg++;
   });
   /* 国7の言葉：位置ごとに言葉があり、言葉が重ならない */
@@ -1961,8 +1961,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   const punTexts = KA.dajare.map(x => x.text);
   if (punTexts.some(t => KA.dajarePlain.includes(t))) vocabNg++;
   [...KB.rules, ...KA.rules].forEach(r => {
-    if (new Set(r.choices).size !== 4 || !(r.answer >= 0 && r.answer < 4)) vocabNg++;
-    if (r.machigai.length !== 4 || r.machigai[r.answer] !== '' ||
+    if (r.choices.length < 2 || new Set(r.choices).size !== r.choices.length || !(r.answer >= 0 && r.answer < r.choices.length)) vocabNg++;
+    if (r.machigai.length !== r.choices.length || r.machigai[r.answer] !== '' ||
         r.machigai.some((m, i) => i !== r.answer && !m)) vocabNg++;
   });
   t('国8・国9：語彙表・文の整合（分け方／しりとり／回文／ことわざ）',
@@ -2204,8 +2204,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   [HK.rules, KM.rules].forEach(list => {
     if (list.length !== 8) vocabNg++;
     list.forEach(r => {
-      if (new Set(r.choices).size !== 4 || !(r.answer >= 0 && r.answer < 4)) vocabNg++;
-      if (r.machigai.length !== 4 || r.machigai[r.answer] !== '' ||
+      if (r.choices.length < 2 || new Set(r.choices).size !== r.choices.length || !(r.answer >= 0 && r.answer < r.choices.length)) vocabNg++;
+      if (r.machigai.length !== r.choices.length || r.machigai[r.answer] !== '' ||
           r.machigai.some((m, i) => i !== r.answer && !m)) vocabNg++;
     });
   });
@@ -2453,8 +2453,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   [ST.rules, MN.rules].forEach(list => {
     if (list.length !== 8) vocabNg++;
     list.forEach(r => {
-      if (new Set(r.choices).size !== 4 || !(r.answer >= 0 && r.answer < 4)) vocabNg++;
-      if (r.machigai.length !== 4 || r.machigai[r.answer] !== '' ||
+      if (r.choices.length < 2 || new Set(r.choices).size !== r.choices.length || !(r.answer >= 0 && r.answer < r.choices.length)) vocabNg++;
+      if (r.machigai.length !== r.choices.length || r.machigai[r.answer] !== '' ||
           r.machigai.some((m, i) => i !== r.answer && !m)) vocabNg++;
     });
   });
@@ -2641,8 +2641,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   });
   if (DK.rules.length !== 8) vocabNg++;
   DK.rules.forEach(r => {
-    if (new Set(r.choices).size !== 4 || !(r.answer >= 0 && r.answer < 4)) vocabNg++;
-    if (r.machigai.length !== 4 || r.machigai[r.answer] !== '' ||
+    if (r.choices.length < 2 || new Set(r.choices).size !== r.choices.length || !(r.answer >= 0 && r.answer < r.choices.length)) vocabNg++;
+    if (r.machigai.length !== r.choices.length || r.machigai[r.answer] !== '' ||
         r.machigai.some((m, i) => i !== r.answer && !m)) vocabNg++;
   });
   /* 個人情報を記録に残さない：自分の名前を書く欄・入力の指示がない */
@@ -3620,6 +3620,53 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     }
   });
   t('ふりがな：2年の 漢字の ことばは 辞書に まるごと ある（1字ずつに 分けて 読まない）', split.size === 0, [...split].join(' '));
+}
+
+/* ---------- 2択で よい 問題は 2択（2026-12-20 指摘：ごぜん・ごご） ---------- */
+{
+  const P = s => M.plainText(String(s));
+  const want = []; let eqSeen = 0, neqSeen = 0;
+  const unitOf = id => UNITS.find(u => u.id === id);
+  const rules = [
+    ['sansu-03', c => c.kind === 'clock-am', q => q.choices.length === 2 && q.choices.every(x => /^ご(ぜん|ご) \d+時$/.test(x))],
+    ['sansu-06', c => c.kind === 'kazu-compare', (q, lv) => q.choices.join('') === (lv >= 2 ? '＞＜＝' : '＞＜') || (lv < 2 && q.choices.join('') === '＞＜＝' && q.check.a === q.check.b)],
+    ['sansu-15', c => c.kind === 'kazu-compare', (q, lv) => q.choices.join('') === (lv >= 2 ? '＞＜＝' : '＞＜') || (lv < 2 && q.choices.join('') === '＞＜＝' && q.check.a === q.check.b)],
+    ['sansu-10', c => c.form === 'compare', q => q.choices.length === 2 && q.choices.every(x => /^\d+×\d+$/.test(x))],
+    ['sansu-11', c => c.form === 'compare', q => q.choices.length === 2 && q.choices.every(x => /^\d+×\d+$/.test(x))],
+    ['sansu-13', c => c.kind === 'kake-exchange' && c.form === 'scene', q => q.choices.length === 3 && !q.choices.some(x => /分からない/.test(x))],
+    ['sansu-12', c => c.form === 'opposite-side', q => q.choices.length === 3 && !q.choices.includes(['ア', 'イ', 'ウ', 'エ'][q.check.base])],
+    ['sansu-17', c => c.kind === 'bunsu17-equal' && c.form === 'statement', q => {
+      if (q.check.equal) eqSeen++; else neqSeen++;
+      return q.choices.length === 2 && q.choices.some(x => /いえない$/.test(x)) && q.choices.some(x => /いえる$/.test(x));
+    }]
+  ];
+  rules.forEach(([id, pick, ok]) => {
+    const u = unitOf(id); let n = 0, ng = 0;
+    for (let i = 0; i < 6000 && n < 60; i++) {
+      const lv = i % 4, q = u.mondai.make(M.makeRng(31000 + i), lv, ['yatte', 'renshu', 'tashikame'][i % 3], 0);
+      if (!q.check || !pick(q.check)) continue;
+      n++; if (!ok(q, lv)) ng++;
+    }
+    if (!n || ng) want.push(id + ' ' + n + '問中' + ng);
+  });
+  t('2択・3択：ごぜん/ごご、＞/＜（/＝）、どちらの しきが 大きいか などは 選択肢を ふやさない',
+    want.length === 0 && eqSeen > 0 && neqSeen > 0, want.join(' / ') + ' eq' + eqSeen + ' neq' + neqSeen);
+
+  /* 国語：答えが 2つしか ない 問い */
+  const twoQ = ['「きょう」の「ょ」は、どう 書きますか。', '「ー」は、どう 書きますか。',
+    '「犬にも ねこにも 耳が ある」は、どれに あてはまりますか。', '「犬は ワンワンと なく。ねこは ニャーと なく」は、どれですか。',
+    '「鳥にも 魚にも 羽が ある」は、正しいですか。', '文に 書いて いない ことは、どうしますか。',
+    '同じ 本を もう 一回 読んでも よいですか。'];
+  const seen2 = {};
+  UNITS.filter(u => u.subject === 'kokugo' && u.id !== 'kokugo-10').forEach(u => {
+    for (let i = 0; i < 3000; i++) {
+      const q = u.mondai.make(M.makeRng(52000 + i), i % 4, ['yatte', 'renshu', 'tashikame'][i % 3], 0);
+      const tx = P(q.text), hit = twoQ.find(x => tx.endsWith(x));
+      if (hit) { seen2[hit] = seen2[hit] || new Set(); seen2[hit].add(q.choices.length); }
+    }
+  });
+  const ng2 = twoQ.filter(x => !seen2[x] || seen2[x].size !== 1 || !seen2[x].has(2));
+  t('2択：国語の「同じ／ちがう」「正しい／正しくない」「小さく／大きく」などは 2つ', ng2.length === 0, ng2.join(' / '));
 }
 
 /* ---------- 結果 ---------- */

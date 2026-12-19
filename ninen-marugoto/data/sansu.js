@@ -408,6 +408,16 @@
     if (shuffled.every(function (c) { return /^[アイウエオ]$/.test(c); })) shuffled.sort();
     return { choices: shuffled, answer: shuffled.indexOf(answer), machigai: machi };
   }
+  /* 答えが もともと 2つ（3つ）しか ない 問題の 選択肢。わざと 4つに ふやさず、
+     ならびも「ごぜん・ごご」「＞・＜」のように いつも 同じに する */
+  function fewChoices(list, answer, machigai) {
+    return { choices: list.slice(), answer: list.indexOf(answer), machigai: machigai || {} };
+  }
+  function machiOf() { /* machiOf(選択肢, ひと言, 選択肢, ひと言, ...) */
+    var m = {};
+    for (var i = 0; i + 1 < arguments.length; i += 2) m[arguments[i]] = arguments[i + 1];
+    return m;
+  }
   function timeStr(h, m) { return h + '時' + (m === 0 ? '' : m + '分'); }
   function addMinutes(h, m, d) {
     var t = ((h % 12) * 60 + m + d) % 720;
@@ -527,12 +537,9 @@
       }
       h = rng.pick([7, 8, 9, 10, 11]);
       ans = 'ごぜん ' + h + '時';
-      q = uniqStrChoices(rng, ans, [
-        /* ごぜん・ごご × h時・(h-1)時 の 4つ（どれも 2つと にて いて、答えだけが 目立たない） */
-        ['ごご ' + h + '時', '朝の ' + h + '時は お昼より まえなので ごぜんです。'],
-        ['ごぜん ' + (h - 1) + '時', '時の 数字を たしかめましょう。'],
-        ['ごご ' + (h - 1) + '時', '朝は ごぜんです。時の 数字も たしかめましょう。']
-      ]);
+      /* ごぜんか ごごかを えらぶだけなので、選択肢は 2つ */
+      q = fewChoices(['ごぜん ' + h + '時', 'ごご ' + h + '時'], ans,
+        machiOf('ごご ' + h + '時', '朝の ' + h + '時は お昼より まえなので ごぜんです。'));
       return {
         text: '朝の ' + h + '時は、ごぜんと ごごの どちらですか。',
         choices: q.choices, answer: q.answer, machigai: q.machigai,
@@ -1242,14 +1249,19 @@
       if (rng.int(2) === 0) {
         a = kazuNumber(rng, level, big);
         b = kazuNumber(rng, level, big);
+        /* ＝ を つかうのは レベル2から。それより 下では 同じ 数に しない */
+        for (var guardB = 0; level < 2 && b === a && guardB < 20; guardB++) b = kazuNumber(rng, level, big);
         if (level >= 2 && rng.int(4) === 0) b = a;
         ans = a > b ? '＞' : a < b ? '＜' : '＝';
         var symHint = '口が ひらいて いる ほうが 大きい 数です。大きい くらいから くらべましょう。';
-        q = uniqStrChoices(rng, ans, [
-          ['＞', symHint], ['＜', symHint],
-          ['＝', '同じ 数では ありません。大きい くらいから くらべましょう。'],
-          ['＋', '大小を あらわす しるしを えらびましょう。']
-        ]);
+        /* しるしは ＞・＜（同じ 数が 出る レベルでは ＝ も）だけ */
+        var syms = level >= 2 || ans === '＝' ? ['＞', '＜', '＝'] : ['＞', '＜'];
+        var symMachi = {};
+        syms.forEach(function (sy) {
+          if (sy !== ans) symMachi[sy] = sy === '＝' ? '同じ 数では ありません。大きい くらいから くらべましょう。' :
+            ans === '＝' ? '2つは 同じ 数です。' : symHint;
+        });
+        q = fewChoices(syms, ans, symMachi);
         return {
           text: a + ' □ ' + b + '　□に 入る しるしは どれですか。',
           choices: q.choices, answer: q.answer, machigai: q.machigai,
@@ -2300,11 +2312,10 @@
         };
       }
       var correct3 = 'どちらも 同じ 数に なる';
-      q = uniqStrChoices(rng, correct3, [
-        [a + 'こずつの ほうが 多い', 'しきは ' + a + '×' + b + 'と ' + b + '×' + a + 'で、入れかえただけです。'],
-        [b + 'こずつの ほうが 多い', 'しきは ' + a + '×' + b + 'と ' + b + '×' + a + 'で、入れかえただけです。'],
-        ['数えて みないと 分からない', a + '×' + b + 'と ' + b + '×' + a + 'は、入れかえても 答えは 同じです。']
-      ]);
+      /* こたえは「aの ほうが 多い・bの ほうが 多い・同じ」の 3つだけ */
+      var exMsg = 'しきは ' + a + '×' + b + 'と ' + b + '×' + a + 'で、入れかえただけです。';
+      q = fewChoices([a + 'こずつの ほうが 多い', b + 'こずつの ほうが 多い', correct3], correct3,
+        machiOf(a + 'こずつの ほうが 多い', exMsg, b + 'こずつの ほうが 多い', exMsg));
       return {
         text: 'あめを 1れつに ' + a + 'こずつ ' + b + 'れつ ならべた 数と、1れつに ' + b +
           'こずつ ' + a + 'れつ ならべた 数を くらべると、どう なりますか。',
@@ -2736,11 +2747,9 @@
       if (rng.int(2) === 0) { var t = b; b = c; c = t; }
       var big = Math.max(b, c), small = Math.min(b, c);
       var correct = a + '×' + big;
-      q = uniqStrChoices(rng, correct, [
-        [a + '×' + small, 'かける数が 大きい ほうが、答えも 大きく なります。'],
-        ['どちらも 同じ 数', 'かける数が ちがうので、答えも ちがいます。'],
-        [a + '＋' + big, 'かけ算の しきで くらべましょう。']
-      ]);
+      /* 2つの しきの どちらかを えらぶので、選択肢は 2つ（もんだいの じゅんに ならべる） */
+      q = fewChoices([a + '×' + b, a + '×' + c], correct,
+        machiOf(a + '×' + small, 'かける数が 大きい ほうが、答えも 大きく なります。'));
       return {
         text: a + '×' + b + 'と ' + a + '×' + c + 'では、答えが 大きい しきは どれですか。',
         choices: q.choices, answer: q.answer, machigai: q.machigai,
@@ -3604,11 +3613,15 @@
       var oppSide = (baseSide + 2) % 4;
       var sideLabels4 = KANA4.slice();
       ans = KANA4[oppSide];
-      q = uniqStrChoices(rng, ans, KANA4.filter(function (c) { return c !== ans; })
-        .map(function (c) {
-          return [c, isSquare4 ? '正方形は、へんの 長さが ぜんぶ 同じです。むかいあう へんは ' + ans + 'です。'
-            : '長方形で 同じ 長さなのは、むかいあう へんです。'];
-        }));
+      /* 聞いて いる へんは 選択肢に 入れない（ア〜エの うち 3つ） */
+      var sideMachi = {};
+      KANA4.forEach(function (c) {
+        if (c !== ans && c !== KANA4[baseSide]) {
+          sideMachi[c] = isSquare4 ? '正方形は、へんの 長さが ぜんぶ 同じです。むかいあう へんは ' + ans + 'です。'
+            : '長方形で 同じ 長さなのは、むかいあう へんです。';
+        }
+      });
+      q = fewChoices(KANA4.filter(function (c) { return c !== KANA4[baseSide]; }), ans, sideMachi);
       if (isSquare4) {
         /* 正方形は全部同じなので、むかいあうへんを聞く形にする */
         return {
@@ -4901,25 +4914,25 @@
           check: { kind: 'bunsu17-equal', form: 'choose', shape: shape2, denom: d2, items: items2 }
         };
       }
-      var parts2 = d2 === 2 ? [0.7, 0.3] : d2 === 3 ? [0.5, 0.25, 0.25] : [0.4, 0.2, 0.2, 0.2];
+      /* 同じ 大きさに 分けて いるか いないかを 見きわめる。答えは「いえる・いえない」の 2つ */
+      var eq2 = rng.int(2) === 0;
       var it2 = bunsuItem(shape2, d2, 1);
-      it2.parts = parts2;
-      var correct2 = '同じ 大きさに 分けて いないので、' + fracStr(1, d2) + 'とは いえない';
-      q = uniqStrChoices(rng, correct2, [
-        [fracStr(1, d2) + 'と いえる', '分けた 大きさが 同じでは ありません。'],
-        ['色の 分が 大きいので ' + fracStr(1, d2) + 'より 大きいと いえる',
-         '分数で あらわすには、まず 同じ 大きさに 分ける ことが 大切です。'],
-        ['分けた 数が ' + d2 + 'つなので ' + fracStr(1, d2) + 'と いえる',
-         '数だけでなく、大きさも 同じで ないと いけません。']
-      ]);
+      if (!eq2) it2.parts = d2 === 2 ? [0.7, 0.3] : d2 === 3 ? [0.5, 0.25, 0.25] : [0.4, 0.2, 0.2, 0.2];
+      var sayYes = '同じ 大きさに 分けて いるので、' + fracStr(1, d2) + 'と いえる';
+      var sayNo = '同じ 大きさに 分けて いないので、' + fracStr(1, d2) + 'とは いえない';
+      var correct2 = eq2 ? sayYes : sayNo;
+      q = fewChoices([sayYes, sayNo], correct2, eq2
+        ? machiOf(sayNo, 'よく 見ると、どれも 同じ 大きさです。')
+        : machiOf(sayYes, '分けた 数が ' + d2 + 'つでも、大きさが 同じで ないと ' + fracStr(1, d2) + 'とは いえません。'));
       return {
         text: BUNSU_SHAPE_JA[shape2] + 'を ' + d2 + 'つに 分けて、1つに 色を つけました。正しいのは どれですか。',
         choices: q.choices, answer: q.answer, machigai: q.machigai,
         hint: '分けた 大きさが 同じか、よく 見ましょう。',
-        explain: '分けた 大きさが 同じでは ないので、色の 分を ' + fracStr(1, d2) + 'とは いえません。',
+        explain: eq2 ? '同じ 大きさに ' + d2 + 'つに 分けた 1つ分なので、' + fracStr(1, d2) + 'です。'
+          : '分けた 大きさが 同じでは ないので、色の 分を ' + fracStr(1, d2) + 'とは いえません。',
         visual: { type: 'bunsu', items: [it2] },
         check: { kind: 'bunsu17-equal', form: 'statement', shape: shape2, denom: d2, items: [it2],
-                 statement: correct2 }
+                 statement: correct2, equal: eq2 }
       };
     }
 

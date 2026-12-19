@@ -781,6 +781,8 @@
   .question .sk-circle { width: 54px; height: 54px; font-size: 26px; }
   .question .sk-split { gap: 70px; }
   .q-choices { display: grid; grid-template-columns: repeat(2, minmax(280px, 420px)); gap: 12px; }
+  /* 答えが 3つしか ない 問題（＞・＜・＝ など）は 1れつに ならべる */
+  .q-choices.n3 { grid-template-columns: repeat(3, minmax(220px, 360px)); }
   .choice {
     min-height: 66px; font-size: 30px; font-weight: bold;
     background: #fff; border: 3px solid #8fb8ec; border-radius: 20px; padding: 10px 20px;
