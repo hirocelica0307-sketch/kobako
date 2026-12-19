@@ -29,7 +29,7 @@
   }
 
 
-  /* ---- RPG：32島・ボス・報酬（単元ID順＝あいことば記録順） ---- */
+  /* ---- ドット絵の島：32島・島の守り手・なかま・特別メダル（単元ID順＝あいことば記録順） ---- */
   var RPG = [
     ['おもちゃの しま', 'おもちゃロボ', 'ロボットの いぬ', 'animal'],
     ['えんぴつの しま', 'けしゴムかいじゅう', 'えんぴつの 木', 'plant'],
@@ -70,7 +70,8 @@
     var i = UNIT_ORDER.indexOf(unitId);
     if (i < 0) return null;
     var r = RPG[i];
-    return { index: i, island: r[0], boss: r[1], reward: r[2], kind: r[3] };
+    return { index: i, island: r[0], boss: r[1], reward: r[2], kind: r[3],
+      medal: r[0].replace(/の しま$/, 'の メダル') };
   }
   function clearedCount(state) {
     var st = cleanState(state), n = 0;
@@ -597,9 +598,9 @@
     'もっと れんしゅう する', 'もっと れんしゅうは こちら',
     'まとまり', 'ぜんぶ', 'できた', 'けす', 'もう いちど 書いて みよう',
     '音の 読み方', 'ことばの 読み方',
-    'しまの ちず', '自分の しま', '金メダル', 'メダルいちらん', 'ボスせん',
-    'ゆうしゃを えらぼう', '男の子', '女の子', 'けんし', 'まほうつかい',
-    '見た目を かえる', 'たんけん', 'クリア', 'ごほうび', 'せいちょう'
+    'しまの ちず', '自分の しま', 'とくべつメダル', 'メダルいちらん', 'さいごの チャレンジ',
+    'たんけんする 子を えらぼう', '男の子', '女の子', 'けんし', 'まほうつかい',
+    '見た目を かえる', 'たんけん', 'クリア', 'ごほうび', 'しまの まもり手'
   ];
 
   /* ---- なぞり書きの判定 ----
@@ -807,7 +808,7 @@
   var TASHIKAME_LABEL = ['未実施', '不合格', '合格', '満点'];
   function classCsv(rows) {
     function cell(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
-    var head = ['出席番号', '勇者', '成長段階', '金メダル数'].concat(UNITS.map(function (u) {
+    var head = ['出席番号', 'たんけんする子', '特別メダル数'].concat(UNITS.map(function (u) {
       return (u.subject === 'kokugo' ? '国語' : '算数') + u.order + ' ' + plainText(u.name) +
         '（' + plainText(rpgOf(u.id).island) + '）';
     }));
@@ -816,11 +817,11 @@
       var st = cleanState(r.state);
       lines.push([r.num,
         st.hero === null ? '未選択' : HERO_PATTERNS[st.hero],
-        heroStage(st), clearedCount(st)
+        clearedCount(st)
       ].concat(UNITS.map(function (u) {
         var x = st.units[u.id];
         return 'Lv' + x.level + '・' + TASHIKAME_LABEL[x.tashikame] +
-          (x.cleared ? '・金メダル' : '');
+          (x.cleared ? '・特別メダル' : '');
       })).map(cell).join(','));
     });
     return lines.join('\r\n');
@@ -968,10 +969,13 @@
     var p = [0, 1, 2, 3].indexOf(pattern) >= 0 ? pattern : 0;
     return '<span class="sprite hero-sprite ' + (cls || '') +
       '" style="background-image:url(assets/img/rpg-heroes.svg);background-position:' +
-      (stage / 4 * 100) + '% ' + (p / 3 * 100) + '%"></span>';
+      (2 / 4 * 100) + '% ' + (p / 3 * 100) + '%"></span>';
   }
-  function medalHtml(got, cls) {
-    return '<span class="gold-medal' + (got ? ' got' : '') + ' ' + (cls || '') + '">★</span>';
+  function medalHtml(index, got, cls) {
+    var col = index % 8, row = Math.floor(index / 8);
+    return '<span class="pixel-medal' + (got ? ' got' : '') + ' ' + (cls || '') +
+      '" style="background-image:url(assets/img/pixel-medals.svg);background-position:' +
+      (col / 7 * 100) + '% ' + (row / 3 * 100) + '%"></span>';
   }
   /* 自分の島の置き場所・範囲は、共通ロジックの REWARD_SPOTS などを使う。 */
   var SMOKE_REWARDS = [11, 24, 26, 31]; /* 家・お店の煙突から煙が出る */
@@ -995,7 +999,7 @@
         '<span class="island-hero" style="left:' + HERO_SPOT[0] + '%;top:' + HERO_SPOT[1] +
         '%;width:' + HERO_SPOT[2] + '%"><span class="reward-shadow hero-shadow"></span>' +
         heroSprite(store.state.hero, heroStage(store.state), 'island-hero-img') + '</span>') +
-      (rewards.length ? '' : '<span class="island-empty">ボスに かって、なかまを ふやそう！</span>') +
+      (rewards.length ? '' : '<span class="island-empty">しまを クリアして、なかまを ふやそう！</span>') +
       '</div>';
   }
 
@@ -1168,7 +1172,7 @@
     document.body.classList.toggle('no-furigana', !store.furigana);
     var bf = document.getElementById('btn-furigana');
     /* 画面を作り直さずに切りかえる（作り直すと、れんしゅうや
-       ボスせんが はじめからに なってしまうため）。 */
+       さいごの チャレンジが はじめからに なってしまうため）。 */
     if (bf) bf.onclick = function () {
       store.furigana = !store.furigana; saveStore();
       document.body.classList.toggle('no-furigana', !store.furigana);
@@ -1212,17 +1216,17 @@
     var cards = step === 1
       ? [[0, '男の子'], [1, '女の子']].map(function (x) {
           return '<button class="hero-card" data-sex="' + x[0] + '">' +
-            heroSprite(x[0] * 2, 0, 'hero-card-img') + '<span>' + x[1] + '</span></button>';
+            heroSprite(x[0] * 2, 2, 'hero-card-img') + '<span>' + x[1] + '</span></button>';
         }).join('')
       : [[0, 'けんし'], [1, 'まほうつかい']].map(function (x) {
           return '<button class="hero-card" data-job="' + x[0] + '">' +
             heroSprite(heroSex * 2 + x[0], 2, 'hero-card-img') + '<span>' + x[1] + '</span></button>';
         }).join('');
     app.innerHTML =
-      topBar('', 'ゆうしゃを えらぼう') +
+      topBar('', 'たんけんする 子を えらぼう') +
       '<main class="hero-select">' +
       '<div class="bubble">' + (step === 1
-        ? '32の しまを たんけんする ゆうしゃを えらんでね。'
+        ? '32の しまを たんけんする 子を えらんでね。'
         : 'けんしと まほうつかい、どちらに する？') + '</div>' +
       '<div class="hero-cards">' + cards + '</div>' +
       '<div class="home-bottom">' +
@@ -1250,8 +1254,7 @@
   function viewHome() {
     if (store.state.hero === null) { viewHeroSelect(); return; }
     var rec = recommended();
-    var gold = clearedCount(store.state), stage = heroStage(store.state);
-    var nextAt = HERO_STAGE_AT[stage + 1];
+    var gold = clearedCount(store.state), stage = 2;
     app.innerHTML =
       topBar('', '2ねん まるごと') +
       '<main class="home rpg-home">' +
@@ -1259,8 +1262,8 @@
       '<div class="home-island-label">自分の しま（なかま ' + gold + '）</div></section>' +
       '<section class="home-menu">' +
       '<div class="home-hero-row">' + heroSprite(store.state.hero, stage, 'home-hero-img') +
-      '<div class="bubble">金メダル ' + gold + '／32<br>せいちょう ' + (stage + 1) + 'だんかい' +
-      (nextAt ? '（あと ' + (nextAt - gold) + 'つの しまを クリアしたら そうびが かわるよ）' : '（さいきょうの そうび！）') +
+      '<div class="bubble">とくべつメダル ' + gold + '／32<br>' +
+      (gold >= 32 ? 'ぜんぶの しまの メダルを あつめたね！' : 'しまを クリアすると、その しまだけの メダルが もらえるよ。') +
       '</div></div>' +
       '<button class="rpg-main-btn" id="btn-map">しまの ちずへ</button>' +
       '<div class="home-menu-row">' +
@@ -1352,15 +1355,15 @@
         esc(rp.island) + '（' + esc(u.name) + '）">' +
         '<span class="sea-island-bob" style="animation-delay:' + (rp.index % 8) * 0.41 + 's">' +
         sprite('islands', rp.index, 'sea-island-img') + '</span>' +
-        /* 金メダルは 名前の よこに おく（島の 右上だと 上の 島の 名前に かさなる） */
+        /* とくべつメダルは 名前の よこに おく（島の 右上だと 上の 島の 名前に かさなる） */
         '<span class="sea-island-label"><span class="sea-island-name">' +
-        (st.cleared ? medalHtml(true, 'sea-medal') : '') + esc(rp.island) + '</span>' +
+        (st.cleared ? medalHtml(rp.index, true, 'sea-medal') : '') + esc(rp.island) + '</span>' +
         '<span class="sea-island-unit">' + (open ? esc(u.name) : 'じゅんびちゅう') + '</span></span>' +
         '</button>';
     }).join('');
     app.innerHTML =
       topBar('<button class="back-btn" id="btn-back">' + icon('arrow-left') + 'もどる</button>',
-        'しまの ちず（金メダル ' + clearedCount(store.state) + '／32）') +
+        'しまの ちず（とくべつメダル ' + clearedCount(store.state) + '／32）') +
       '<main class="rpg-map"><div class="sea-map">' +
       '<span class="sea-sign sign-kokugo">こくごの うみ</span>' +
       '<span class="sea-sign sign-sansu">さんすうの うみ</span>' + islands +
@@ -1376,7 +1379,7 @@
   }
   function viewOwnIsland() {
     if (store.state.hero === null) { viewHeroSelect(); return; }
-    var gold = clearedCount(store.state), stage = heroStage(store.state);
+    var gold = clearedCount(store.state), stage = 2;
     var names = UNITS.filter(function (u) { return store.state.units[u.id].cleared; })
       .map(function (u) { return rpgOf(u.id).reward; });
     app.innerHTML =
@@ -1385,8 +1388,7 @@
       '<section class="own-island-main">' + ownIslandScene('full-scene') + '</section>' +
       '<aside class="own-island-side">' +
       heroSprite(store.state.hero, stage, 'side-hero-img') +
-      '<div class="side-stat">金メダル ' + gold + '／32</div>' +
-      '<div class="side-stat">せいちょう ' + (stage + 1) + 'だんかい</div>' +
+      '<div class="side-stat">とくべつメダル ' + gold + '／32</div>' +
       '<details class="side-names-wrap"><summary>なかまの なまえ（' + names.length + '）</summary>' +
       '<p class="side-names">' + (names.length ? esc(names.join('、')) : 'まだ なかまは いません。') + '</p></details>' +
       '<button class="rpg-main-btn" id="btn-map">しまの ちずへ</button>' +
@@ -1401,13 +1403,13 @@
     var gold = clearedCount(store.state);
     app.innerHTML =
       topBar('<button class="back-btn" id="btn-back">' + icon('arrow-left') + 'もどる</button>',
-        'メダルいちらん（金メダル ' + gold + '／32）') +
+        'メダルいちらん（とくべつメダル ' + gold + '／32）') +
       '<main class="medals-page"><div class="medals-grid">' +
       UNITS.map(function (u) {
         var rp = rpgOf(u.id), got = store.state.units[u.id].cleared;
         return '<div class="medal-card' + (got ? ' got' : '') + '">' +
-          '<span class="medal-wrap">' + sprite('islands', rp.index, 'medal-island') + medalHtml(got, 'card-medal') + '</span>' +
-          '<span class="medal-island-name">' + esc(rp.island) + '</span>' +
+          '<span class="medal-wrap">' + medalHtml(rp.index, got, 'card-medal') + '</span>' +
+          '<span class="medal-name">' + esc(rp.medal) + '</span>' +
           '<span class="medal-unit-name">' + esc(u.name) + '</span></div>';
       }).join('') + '</div></main>';
     bindTools();
@@ -1419,7 +1421,7 @@
     { id: 'wakaru', label: 'わかる' },
     { id: 'yatte', label: 'やってみる' },
     { id: 'renshu', label: 'れんしゅう' },
-    { id: 'tashikame', label: 'ボスせん' }
+    { id: 'tashikame', label: 'さいごの チャレンジ' }
   ];
   function unitShell(u, mode, bodyHtml) {
     return topBar('<button class="back-btn" id="btn-map">' + icon('map-outline') + 'ちずへ もどる</button>',
@@ -2861,14 +2863,14 @@
       '<div class="boss-intro-art">' + sprite('islands', rp.index, 'boss-intro-island') +
       sprite('bosses', rp.index, 'boss-intro-boss') + '</div>' +
       '<div class="boss-intro-text">' +
-      '<div class="boss-name">ボス：' + esc(rp.boss) + '</div>' +
-      (u.id === 'kokugo-10' ? '<p class="boss-kanji-note">ボスせんは 160字 ぜんぶの 中から 出るよ。</p>' : '') +
+      '<div class="boss-name">しまの まもり手：' + esc(rp.boss) + '</div>' +
+      (u.id === 'kokugo-10' ? '<p class="boss-kanji-note">さいごの チャレンジは 160字 ぜんぶの 中から 出るよ。</p>' : '') +
       '<p>' + count + 'もん ぜんぶ せいかいしたら クリア！<br>' +
       '1もんでも まちがえたら、もう いちど ちょうせんしてね。</p>' +
       '<p class="boss-reward">' + sprite('rewards', rp.index, 'boss-reward-img') +
-      '<span>かてたら「' + esc(rp.reward) + '」が 自分の しまに くるよ。' +
-      (cleared ? '<br>この しまは クリアずみ（金メダルあり）。' : '') + '</span></p>' +
-      '<button class="main-btn" id="btn-boss-start">ボスせんを はじめる</button>' +
+      '<span>クリアしたら「' + esc(rp.medal) + '」と「' + esc(rp.reward) + '」が もらえるよ。' +
+      (cleared ? '<br>この しまは クリアずみ（メダルあり）。' : '') + '</span></p>' +
+      '<button class="main-btn" id="btn-boss-start">さいごの チャレンジを はじめる</button>' +
       '</div></div>');
     bindUnitShell(u);
     document.getElementById('btn-boss-start').onclick = function () { startSession(u, 'tashikame'); };
@@ -2879,8 +2881,8 @@
     var level = mode === 'tashikame' ? bossLevel(store.state.units[u.id].level)
       : store.state.units[u.id].level;
     var queue = [];
-    /* かん字のボスせんは、えらんだ まとまりに かかわらず160字ぜんぶから
-       出す（10字だけで「160字」の金メダルが取れないように）。 */
+    /* かん字のさいごの チャレンジは、えらんだ まとまりに かかわらず160字ぜんぶから
+       出す（10字だけで「160字」のとくべつメダルが取れないように）。 */
     var group = mode === 'tashikame' ? 0 : (store.kanjiGroup || 0);
     for (var i = 0; i < count; i++) queue.push(u.mondai.make(rng, level, mode, group));
     session = {
@@ -2936,7 +2938,7 @@
       if (s.mode !== 'tashikame') return '';
       var first = !s.lost;
       s.lost = true;
-      return first ? '<br><span class="boss-lost-note">この ボスせんは まけです。さいごまで といて、ちからを ためそう。' +
+      return first ? '<br><span class="boss-lost-note">この さいごの チャレンジは まけです。さいごまで といて、ちからを ためそう。' +
         '（8わり できたら「ごうかく」に なります）</span>' : '';
     }
     if (s.timer) { clearInterval(s.timer); s.timer = null; }
@@ -3160,31 +3162,28 @@
       msg = s.total + 'もん中 ' + s.correct + 'もん せいかい！';
       if (s.correct >= Math.ceil(s.total * 0.8) && st.level < 3) {
         st.level++; sub = 'レベルが ' + st.level + 'に 上がりました！';
-      } else sub = 'ボスせんにも ちょうせんして みましょう。';
+      } else sub = 'さいごの チャレンジにも ちょうせんして みましょう。';
       store.practice[u.id] = (store.practice[u.id] || 0) + 1;
     } else {
       bossWon = bossClear(s.correct, s.total);
       var result = bossWon ? 3 : s.correct >= passCount(s.total) ? 2 : 1;
       if (result > st.tashikame) st.tashikame = result;
       if (bossWon) st.cleared = true;
-      msg = bossWon ? 'ボスに かちました！' : 'ボスせんは しっぱい…';
+      msg = bossWon ? 'しまを クリアしました！' : 'あと 少し！';
       sub = s.total + 'もん中 ' + s.correct + 'もん せいかい。' +
         (bossWon
-          ? (s.wasCleared ? '金メダルは もう もらっています。'
-            : '金メダルと「' + rp.reward + '」を 手に 入れました！')
+          ? (s.wasCleared ? 'とくべつメダルは もう もらっています。'
+            : '「' + rp.medal + '」と「' + rp.reward + '」を 手に 入れました！')
           : 'ぜんぶ せいかいしたら クリアです。れんしゅうして また ちょうせんしましょう。');
-      if (bossWon && heroStage(store.state) > s.stageBefore) {
-        sub += ' ゆうしゃの そうびが かわりました！';
-      }
     }
     saveStore();
     var nextMode = s.mode === 'yatte' ? 'renshu' : s.mode === 'renshu' ? 'tashikame' : null;
-    var nextLabel = s.mode === 'yatte' ? 'れんしゅうへ' : s.mode === 'renshu' ? 'ボスせんへ' : '';
+    var nextLabel = s.mode === 'yatte' ? 'れんしゅうへ' : s.mode === 'renshu' ? 'さいごの チャレンジへ' : '';
     app.innerHTML = unitShell(u, s.mode,
       '<div class="result">' +
       (s.mode === 'tashikame'
         ? '<div class="result-boss-art">' + sprite('bosses', rp.index, 'result-boss-img') +
-          (bossWon ? medalHtml(true, 'result-medal') + sprite('rewards', rp.index, 'result-reward-img') : '') + '</div>'
+          (bossWon ? medalHtml(rp.index, true, 'result-medal') + sprite('rewards', rp.index, 'result-reward-img') : '') + '</div>'
         : img('star', 'result-img')) +
       '<div class="result-msg">' + esc(msg) + '</div>' +
       '<div class="result-sub">' + esc(sub) + '</div>' +
@@ -3300,9 +3299,9 @@
       (fixNote ? '<p class="modal-text ak-fix-note">' + esc(fixNote) + '<br>' +
         esc('正しい あいことばを {自由帳|じゆうちょう}に 書きなおしてね。') + '</p>' +
         '<div class="ak-code">' + akGroups(res.normalized) + '</div>' : '') +
-      '<p class="modal-text">' + num + '番　金メダル ' + clearedCount(res.st) + '／32</p>' +
+      '<p class="modal-text">' + num + '番　とくべつメダル ' + clearedCount(res.st) + '／32</p>' +
       (hasProgress(cur) && !same
-        ? '<p class="modal-text ak-warn">いま この たんまつに ある ' + cur.num + '番の きろく（金メダル ' +
+        ? '<p class="modal-text ak-warn">いま この たんまつに ある ' + cur.num + '番の きろく（とくべつメダル ' +
           clearedCount(cur) + '／32）は、この あいことばの きろくに かわります。</p>' : '') +
       '<button class="main-btn" id="ak-ok">この きろくで つづける</button>');
     wrap.querySelector('.modal-close').textContent = 'やめる';
@@ -3485,7 +3484,7 @@
       '<section class="teacher-card"><h2>問題数・制限時間</h2>' +
       '<div class="teacher-field"><span>れんしゅうの問題数</span>' +
       radioRow('renshu', teacher.renshu, [[5, '5問'], [10, '10問'], [15, '15問']]) + '</div>' +
-      '<div class="teacher-field"><span>ボス戦の問題数</span>' +
+      '<div class="teacher-field"><span>最後のチャレンジの問題数</span>' +
       radioRow('tashikame', teacher.tashikame, [[5, '5問（全問正解でクリア）'], [10, '10問（全問正解でクリア）']]) + '</div>' +
       '<div class="teacher-field"><span>制限時間（1問ごと）</span>' +
       '<label class="teacher-radio"><input type="checkbox" id="tc-timelimit"' +
@@ -3494,7 +3493,7 @@
       teacher.timeSec + '"> 秒</label></div>' +
       '<div class="teacher-field"><span>深掘り練習へのリンク</span>' +
       '<label class="teacher-radio"><input type="checkbox" id="tc-links"' +
-      (teacher.showLinks ? ' checked' : '') + '> ボス戦クリア時に表示する</label></div>' +
+      (teacher.showLinks ? ' checked' : '') + '> 島クリア時に表示する</label></div>' +
       '<p class="teacher-note" id="tc-saved">設定はこの端末に自動で保存されます。</p></section>' +
       '<section class="teacher-card"><h2>先生の数字（4けた）の変更</h2>' +
       '<div class="teacher-field"><span>今の数字</span>' +
@@ -3651,8 +3650,8 @@
         html += '<p class="teacher-note">読み取れるあいことばがありませんでした。</p>';
       } else {
         html += '<p class="teacher-note">' + res.rows.length + '人分を表示しています。' +
-          '記号：金＝金メダル（島クリア） ◎満点 ○合格 △不合格 －未実施、数字はレベルです。</p>' +
-          '<div class="class-table-wrap"><table class="class-table"><thead><tr><th>番号</th><th>勇者</th><th>金</th>' +
+          '記号：メ＝特別メダル（島クリア） ◎満点 ○合格 △不合格 －未実施、数字はレベルです。</p>' +
+          '<div class="class-table-wrap"><table class="class-table"><thead><tr><th>番号</th><th>子</th><th>メダル</th>' +
           UNITS.map(function (u) {
             return '<th title="' + escText(unitLabel(u)) + '">' +
               (u.subject === 'kokugo' ? '国' : '算') + u.order + '</th>';
@@ -3661,15 +3660,15 @@
             var passed = UNITS.filter(function (u) { return r.state.units[u.id].tashikame >= 2; }).length;
             return '<tr><th>' + r.num + '</th><td title="' +
               (r.state.hero === null ? '未選択' : HERO_PATTERNS[r.state.hero]) +
-              '・成長段階' + heroStage(r.state) + '">' +
+              '">' +
               (r.state.hero === null ? '－' : ['男剣', '男魔', '女剣', '女魔'][r.state.hero]) +
-              '<small>' + heroStage(r.state) + '</small></td><td>' + clearedCount(r.state) + '</td>' +
+              '</td><td>' + clearedCount(r.state) + '</td>' +
               UNITS.map(function (u) {
               var st = r.state.units[u.id];
-              var mark = st.cleared ? '金' : ['－', '△', '○', '◎'][st.tashikame];
+              var mark = st.cleared ? 'メ' : ['－', '△', '○', '◎'][st.tashikame];
               return '<td class="ct-' + st.tashikame + '" title="' + escText(unitLabel(u)) +
                 '（' + esc(rpgOf(u.id).island) + '）レベル' + st.level + '・' +
-                TASHIKAME_LABEL[st.tashikame] + (st.cleared ? '・金メダル' : '') + '">' +
+                TASHIKAME_LABEL[st.tashikame] + (st.cleared ? '・特別メダル' : '') + '">' +
                 mark + '<small>' + st.level + '</small></td>';
             }).join('') + '<td>' + passed + '/32</td></tr>';
           }).join('') +
@@ -3677,7 +3676,7 @@
             var c = res.rows.filter(function (r) { return r.state.units[u.id].tashikame >= 2; }).length;
             return '<td>' + c + '</td>';
           }).join('') + '<td></td></tr>' +
-          '<tr><th>金メダル</th><td></td><td></td>' + UNITS.map(function (u) {
+          '<tr><th>特別メダル</th><td></td><td></td>' + UNITS.map(function (u) {
             var c = res.rows.filter(function (r) { return r.state.units[u.id].cleared; }).length;
             return '<td>' + c + '</td>';
           }).join('') + '<td></td></tr></tfoot></table></div>' +
@@ -3752,7 +3751,7 @@
   /* ---- 設定リンク（#s=MG1...）：子どもの 端末で ひらくと、先生の 設定を 入れる ---- */
   function teacherSummary(tc) {
     var open = UNITS.filter(function (u) { return isUnitOpen(u, tc); }).length;
-    return '公開している単元 ' + open + '／' + UNITS.length + '、れんしゅう ' + tc.renshu + '問、ボスせん ' +
+    return '公開している単元 ' + open + '／' + UNITS.length + '、れんしゅう ' + tc.renshu + '問、さいごの チャレンジ ' +
       tc.tashikame + '問、制限時間 ' + (tc.timeLimit ? tc.timeSec + '秒' : 'なし');
   }
   function teacherLinkUrl() {

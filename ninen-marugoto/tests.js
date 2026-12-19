@@ -3085,10 +3085,10 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     bad.rows.length === 1 && bad.errors.length === 3, J(bad.errors));
   const csv = M.classCsv(parsed.rows);
   const csvLines = csv.split('\r\n');
-  t('先生：CSVは見出し＋27行、勇者・成長段階・金メダル数＋32単元分',
-    csvLines.length === 28 && csvLines[0].split(',').length === 36 &&
+  t('先生：CSVは見出し＋27行、たんけんする子・特別メダル数＋32単元分',
+    csvLines.length === 28 && csvLines[0].split(',').length === 35 &&
     csvLines[1].startsWith('"1"') && csv.includes('合格') &&
-    csv.includes('勇者') && csv.includes('金メダル数') && csv.includes('金メダル'));
+    csv.includes('たんけんする子') && csv.includes('特別メダル数') && csv.includes('特別メダル'));
   /* 印刷プリント：問題と答えの一致（全単元） */
   let printNg = 0;
   UNITS.forEach(u => {
@@ -3121,30 +3121,30 @@ checkUnit(kokugo15, '国語「読書のきろく」');
 }
 
 
-/* ---------- RPG（島・ボス・勇者・金メダル） ---------- */
+/* ---------- ドット絵の島（島・守り手・特別メダル） ---------- */
 {
-  t('RPG：32島・32ボス・32報酬がそろい、名前が重ならない',
+  t('島：32島・32ボス・32報酬がそろい、名前が重ならない',
     M.RPG.length === 32 &&
     [0, 1, 2].every(col => new Set(M.RPG.map(r => r[col])).size === 32) &&
     M.UNIT_ORDER.every(id => M.rpgOf(id) && M.rpgOf(id).island && M.rpgOf(id).boss && M.rpgOf(id).reward));
-  t('RPG：スプライトシート4枚（島・ボス・報酬・勇者）がある',
+  t('島：スプライトシート4枚（島・まもり手・なかま・たんけんする子）がある',
     ['rpg-islands-cut.svg', 'rpg-bosses.svg', 'rpg-rewards.svg', 'rpg-heroes.svg']
       .every(f => fs.existsSync(path.join(__dirname, 'assets', 'img', f))));
-  t('RPG：ボス戦は全問正解だけクリア（1問まちがえたら失敗）',
+  t('島：ボス戦は全問正解だけクリア（1問まちがえたら失敗）',
     M.bossClear(5, 5) && M.bossClear(10, 10) &&
     !M.bossClear(4, 5) && !M.bossClear(9, 10) && !M.bossClear(0, 5));
-  t('RPG：ボス戦は少し難しめ（レベル+1、上限3・下限1）',
+  t('島：ボス戦は少し難しめ（レベル+1、上限3・下限1）',
     M.bossLevel(0) === 1 && M.bossLevel(1) === 2 && M.bossLevel(2) === 3 && M.bossLevel(3) === 3);
   const stageAt = n => {
     const st = M.newState(1);
     M.UNIT_ORDER.slice(0, n).forEach(id => { st.units[id].cleared = true; });
     return M.heroStage(st);
   };
-  t('RPG：勇者の成長は5段階（クリア0/4/10/20/32島で上がる）',
+  t('島：勇者の成長は5段階（クリア0/4/10/20/32島で上がる）',
     J(M.HERO_STAGE_AT) === J([0, 4, 10, 20, 32]) &&
     stageAt(0) === 0 && stageAt(3) === 0 && stageAt(4) === 1 &&
     stageAt(10) === 2 && stageAt(20) === 3 && stageAt(31) === 3 && stageAt(32) === 4);
-  t('RPG：勇者は4パターン（男の子/女の子×けんし/まほうつかい）',
+  t('島：勇者は4パターン（男の子/女の子×けんし/まほうつかい）',
     M.HERO_PATTERNS.length === 4 && new Set(M.HERO_PATTERNS).size === 4);
   /* あいことば：クリア有無・勇者・成長段階の往復 */
   let heroNg = 0;
@@ -3160,48 +3160,61 @@ checkUnit(kokugo15, '国語「読書のきろく」');
           M.heroStage(back) !== M.heroStage(st)) heroNg++;
     });
   });
-  t('RPG：あいことばにクリア有無・勇者パターン・成長段階が往復する', heroNg === 0, heroNg);
+  t('島：あいことばにクリア有無・勇者パターン・成長段階が往復する', heroNg === 0, heroNg);
   /* 旧版32字（版数1）の読み込み：満点＝クリア、勇者は未選択 */
   const old = M.akDecode('まこうまおこぬうみにとなそとままきはおへぬにうたひにきあへてねく', 7);
-  t('RPG：旧あいことば32字も読める（満点はクリア扱い）',
+  t('島：旧あいことば32字も読める（満点はクリア扱い）',
     !old.error && old.st.hero === null &&
     J(old.st.units['kokugo-01']) === J({ level: 2, tashikame: 3, cleared: true }) &&
     J(old.st.units['sansu-17']) === J({ level: 1, tashikame: 2, cleared: false }) &&
     M.clearedCount(old.st) === 1);
   const appSrc3 = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   const html3 = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  t('RPG：メダルは金メダルだけ（銀・銅はない）',
-    appSrc3.includes('金メダル') && !/[銀銅]メダル/.test(appSrc3));
-  t('RPG：あいことば表示に「自由帳などにメモをしてね」がある',
+  t('島：メダルは島ごとに違う特別メダル32種（名前が重ならない）',
+    new Set(M.UNIT_ORDER.map(id => M.rpgOf(id).medal)).size === 32 &&
+    M.UNIT_ORDER.every(id => /の メダル$/.test(M.rpgOf(id).medal)) &&
+    fs.existsSync(path.join(__dirname, 'assets', 'img', 'pixel-medals.svg')) &&
+    appSrc3.includes('pixel-medals.svg') && !appSrc3.includes('金メダル'));
+  t('島：RPG風の言い方（勇者・成長・装備・ボス戦）は子ども画面にない',
+    !/ゆうしゃ|せいちょう|そうび|ボスせん/.test(appSrc3));
+  t('ドット絵：全画像が小さいドット絵素材で、pixelated表示する',
+    html3.includes('image-rendering: pixelated') &&
+    fs.readdirSync(path.join(__dirname, 'assets', 'img'))
+      .filter(f => f.endsWith('.svg')).every(f => {
+        const head = fs.readFileSync(path.join(__dirname, 'assets', 'img', f), 'utf8').slice(0, 160);
+        const m = head.match(/width="(\d+)"/);
+        return m && +m[1] <= 512;
+      }));
+  t('島：あいことば表示に「自由帳などにメモをしてね」がある',
     M.plainText(appSrc3).includes('自由帳などにメモをしてね'));
-  t('RPG：あいことば入力はタッチキーボードつき',
+  t('島：あいことば入力はタッチキーボードつき',
     appSrc3.includes('ak-keyboard') && appSrc3.includes('data-ak') &&
     html3.includes('.ak-keyboard'));
-  t('RPG：地図・自分の島・メダル一覧・ボス戦の画面がある',
+  t('島：地図・自分の島・メダル一覧・ボス戦の画面がある',
     ['viewRpgMap', 'viewOwnIsland', 'viewMedals', 'viewBossIntro', 'viewHeroSelect']
       .every(f => appSrc3.includes('function ' + f)));
-  t('RPG：地図は海の絵の上に島が浮かぶ（タイルなし・国語/算数の海）',
+  t('島：地図は海の絵の上に島が浮かぶ（タイルなし・国語/算数の海）',
     ['rpg-sea.svg', 'rpg-own-island-base.svg', 'rpg-islands-cut.svg']
       .every(f => fs.existsSync(path.join(__dirname, 'assets', 'img', f))) &&
     html3.includes('rpg-sea.svg') && html3.includes('rpg-own-island-base.svg') &&
     appSrc3.includes('sea-island') && appSrc3.includes('こくごの うみ') &&
     appSrc3.includes('さんすうの うみ') && !appSrc3.includes('island-tile'));
-  t('RPG：地図の島の置き場所は国語15・算数17、報酬の置き場所は32',
+  t('島：地図の島の置き場所は国語15・算数17、報酬の置き場所は32',
     (appSrc3.match(/\[\d+(\.\d+)?, \d+(\.\d+)?\]/g) || []).length >= 32 &&
     appSrc3.includes('MAP_SPOTS') && appSrc3.includes('REWARD_SPOTS'));
-  t('RPG：自分の島の動きは種類ごと＋reduced-motion対応',
+  t('島：自分の島の動きは種類ごと＋reduced-motion対応',
     ['kind-plant', 'kind-building', 'kind-thing']
       .every(c => html3.includes('.' + c)) &&
     html3.includes('prefers-reduced-motion') &&
     appSrc3.includes("matchMedia('(prefers-reduced-motion: reduce)')"));
   /* 自分の島：生き物が島の中を自由に動き回る（その場の往復ではない） */
-  t('RPG：生き物は島の中を歩き回る（行き先・向き反転・速さの違い）',
+  t('島：生き物は島の中を歩き回る（行き先・向き反転・速さの違い）',
     appSrc3.includes('function startIslandLife') &&
     appSrc3.includes('LAND_POINTS') && appSrc3.includes('SEA_POINTS') &&
     appSrc3.includes('WALK_SPEED') && appSrc3.includes('clearOfStatics') &&
     appSrc3.includes('scaleX(') && appSrc3.includes('requestAnimationFrame') &&
     !html3.includes('reward-wander') && !html3.includes('reward-fly'));
-  t('RPG：島に馴染む影・煙・勇者の影がある',
+  t('島：島に馴染む影・煙・勇者の影がある',
     html3.includes('.reward-shadow') && html3.includes('reward-smoke-rise') &&
     appSrc3.includes('SMOKE_REWARDS') && appSrc3.includes('hero-shadow'));
   /* 自分の島：お店や陸の生き物が海・池・浜辺の水際に出ないこと */
@@ -3215,14 +3228,14 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     return [s[0] - 0.42 * s[2], s[0], s[0] + 0.42 * s[2]]
       .every(x => M.isIslandLandPoint(x, s[1] + 0.4));
   });
-  t('RPG：報酬32種の置き場所が陸・空・池・海の正しい範囲内',
+  t('島：報酬32種の置き場所が陸・空・池・海の正しい範囲内',
     spotOk.every(Boolean),
     spotOk.map((ok, i) => ok ? '' : M.RPG[i][2]).filter(Boolean).join(','));
-  t('RPG：勇者の足もとは草地の上（浜辺の水際ではない）',
+  t('島：勇者の足もとは草地の上（浜辺の水際ではない）',
     [M.HERO_SPOT[0] - 0.42 * M.HERO_SPOT[2], M.HERO_SPOT[0],
      M.HERO_SPOT[0] + 0.42 * M.HERO_SPOT[2]]
       .every(x => M.isIslandLandPoint(x, M.HERO_SPOT[1] + 0.4)));
-  t('RPG：歩く経由点はすべて歩ける範囲内で、建物・木の足もとではない',
+  t('島：歩く経由点はすべて歩ける範囲内で、建物・木の足もとではない',
     M.LAND_POINTS.every(p => M.isIslandWalkPoint(p[0], p[1]) &&
       !M.islandStaticObstacle(p[0], p[1])));
   let pathNg = 0;
@@ -3238,7 +3251,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
       });
     });
   });
-  t('RPG：経由点同士の経路は途中も海・池・足もとに入らない（全組み合わせ）',
+  t('島：経由点同士の経路は途中も海・池・足もとに入らない（全組み合わせ）',
     pathNg === 0, pathNg);
   let startNg = 0;
   M.REWARD_SPOTS.forEach((s, i) => {
@@ -3247,23 +3260,23 @@ checkUnit(kokugo15, '国語「読書のきろく」');
       if (!M.islandWalkPath([s[0], s[1]], j).length) startNg++;
     });
   });
-  t('RPG：陸の生き物は最初の場所から全経由点へ安全に行ける', startNg === 0, startNg);
-  t('RPG：クジラの経由点とその間の線分はすべて海の中',
+  t('島：陸の生き物は最初の場所から全経由点へ安全に行ける', startNg === 0, startNg);
+  t('島：クジラの経由点とその間の線分はすべて海の中',
     M.SEA_POINTS.every(p => M.isIslandSeaPoint(p[0], p[1])) &&
     M.SEA_POINTS.every(a => M.SEA_POINTS.every(b =>
       M.islandSegmentSafe(a, b, (x, y) => M.isIslandSeaPoint(x, y)))));
-  t('RPG：移動の次の一歩も範囲内か毎回確かめる',
+  t('島：移動の次の一歩も範囲内か毎回確かめる',
     appSrc3.includes('actorSafe(a, nx, ny)') &&
     appSrc3.includes('islandWalkPath([a.x, a.y], to)'));
   /* 自分の島のコマ送り：羽・手足・しっぽ・葉が4コマで動く */
-  t('RPG：報酬4コマシートがあり、32報酬×4コマの位置がすべて違う',
+  t('島：報酬4コマシートがあり、32報酬×4コマの位置がすべて違う',
     fs.existsSync(path.join(__dirname, 'assets', 'img', 'rpg-rewards-anim.svg')) &&
     M.REWARD_FRAMES === 4 &&
     new Set(Array.from({ length: 32 }, (_, i) =>
       [0, 1, 2, 3].map(f => M.rewardFramePosition(i, f))).flat()).size === 128 &&
     M.rewardFramePosition(0, 0) === '0% 0%' &&
     M.rewardFramePosition(31, 3) === '100% 100%');
-  t('RPG：コマ送りは移動中と休むときで速さが変わり、草木も回る',
+  t('島：コマ送りは移動中と休むときで速さが変わり、草木も回る',
     appSrc3.includes('function advanceFrame') && appSrc3.includes('function frameFps') &&
     appSrc3.includes('reward-anim-sprite') && appSrc3.includes('rpg-rewards-anim.svg') &&
     html3.includes('.reward-anim-sprite { background-size: 1600% 800%; }') &&

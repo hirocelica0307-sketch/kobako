@@ -1055,13 +1055,13 @@
   .sea-island-label {
     margin-top: -7%; padding: 2px 5px 3px; border-radius: 10px; text-align: center;
     background: rgba(255, 255, 255, 0.88); box-shadow: 0 2px 6px rgba(0, 60, 90, 0.3);
-    display: flex; flex-direction: column; line-height: 1.12; max-width: 112%;
+    display: flex; flex-direction: column; line-height: 1.12; max-width: 104%;
   }
   .sea-island.kokugo .sea-island-label { border-bottom: 4px solid #f2a7bb; }
   .sea-island.sansu .sea-island-label { border-bottom: 4px solid #6ea8e8; }
   .sea-island.cleared .sea-island-label { background: rgba(255, 240, 180, 0.95); border-bottom-color: #f0a500; }
-  .sea-island-name { font-size: 14px; font-weight: bold; white-space: nowrap; }
-  .sea-island-unit { font-size: 11.5px; color: #555; line-height: 1.05; }
+  .sea-island-name { font-size: 13px; font-weight: bold; white-space: nowrap; }
+  .sea-island-unit { font-size: 10.5px; color: #555; line-height: 1.05; }
   .sea-medal {
     display: inline-flex; width: 20px; height: 20px; font-size: 12px; border-width: 2px;
     vertical-align: -3px; margin-right: 2px;
@@ -1108,11 +1108,11 @@
     border: 4px solid #fff; box-shadow: 0 8px 20px rgba(0,0,0,0.2);
     animation: reward-hop 2.6s ease-in-out infinite;
   }
-  .boss-intro-text { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; }
-  .boss-name { font-size: 42px; font-weight: bold; }
-  .boss-intro-text p { font-size: 27px; line-height: 1.65; }
+  .boss-intro-text { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+  .boss-name { font-size: 36px; font-weight: bold; }
+  .boss-intro-text p { font-size: 24px; line-height: 1.5; margin: 0; }
   .boss-reward { display: flex; align-items: center; gap: 16px; }
-  .boss-reward-img { width: 96px; height: 96px; }
+  .boss-reward-img { width: 72px; height: 72px; }
   .boss-chip {
     display: inline-flex; align-items: center; gap: 8px; background: #fff3c4;
     border: 2px solid #e0a800; border-radius: 999px; padding: 2px 14px 2px 4px;
@@ -1244,6 +1244,83 @@
     .print-page:last-child { page-break-after: auto; }
     @page { size: A4; margin: 16mm; }
   }
+
+  /* ===== ドット絵の世界（2026-12-20） =====
+     画像は全てドット絵素材。拡大してもぼやけないよう pixelated で表示し、
+     画面の枠・ボタンも昔のゲームのウィンドウ風に四角くする。
+     文字は2年生が読めるよう、大きさと読みやすい書体はそのまま。 */
+  img, .sprite, .own-island, .sea-map { image-rendering: pixelated; }
+  body {
+    background: #10265c;
+    background-image:
+      radial-gradient(circle, rgba(255,255,255,.55) 1.5px, transparent 2px),
+      radial-gradient(circle, rgba(140,200,255,.5) 1.5px, transparent 2px),
+      linear-gradient(180deg, #10265c, #173a7d 55%, #1d5f9e);
+    background-size: 72px 72px, 104px 104px, 100% 100%;
+    background-position: 0 0, 34px 48px, 0 0;
+    color: #1c2b3a;
+  }
+  .topbar {
+    background: #10265c; border-bottom: 4px solid #fff;
+    box-shadow: 0 4px 0 #081638; color: #fff;
+  }
+  .tb-title { text-shadow: 3px 3px 0 #081638; letter-spacing: .04em; }
+  .tool, .back-btn, .sub-btn, .hint-btn, .ak-key {
+    border-radius: 4px; border: 3px solid #10265c;
+    box-shadow: 0 4px 0 #10265c; background: #fffbe8;
+  }
+  .tool.on { background: #ffd23f; }
+  .teacher-btn { color: #dceaff; border-color: #8fb8ec; border-radius: 4px; }
+  main.learn, .teacher-main { border-radius: 0; }
+  .learn { background: #fff8dc; border-top: 4px solid #10265c; }
+  .mode-tabs { background: transparent; }
+  .mode-tab {
+    border-radius: 6px 6px 0 0; border: 3px solid #10265c; border-bottom: none;
+    background: #31579e; color: #dceaff;
+  }
+  .mode-tab.on { background: #ffd23f; color: #10265c; }
+  .bubble {
+    border-radius: 6px; border: 4px solid #10265c; background: #fffbe8;
+    box-shadow: 0 5px 0 rgba(8,22,56,.55);
+  }
+  .main-btn, .rpg-main-btn {
+    border-radius: 6px; border: 3px solid #10265c;
+    background: #2e9e5b; box-shadow: 0 6px 0 #10265c;
+  }
+  .main-btn:active, .rpg-main-btn:active, .sub-btn:active, .back-btn:active {
+    transform: translateY(3px); box-shadow: 0 2px 0 #10265c;
+  }
+  .hero-card, .medal-card, .own-island-side, .teacher-card {
+    border-radius: 6px; border: 4px solid #10265c;
+    box-shadow: 0 6px 0 rgba(8,22,56,.5); background: #fffbe8;
+  }
+  .scene-img { border-radius: 4px; border: 4px solid #10265c; box-shadow: 0 6px 0 rgba(8,22,56,.45); }
+  .own-island { border-radius: 6px; outline: 4px solid #10265c; box-shadow: 0 8px 0 rgba(8,22,56,.5); }
+  .map-scene { border-radius: 4px; outline: 4px solid #ffd23f; }
+  .sea-island-label, .map-own-label, .island-empty {
+    border-radius: 4px; border: 3px solid #10265c; box-shadow: 0 3px 0 rgba(8,22,56,.6);
+  }
+  .sea-sign { border-radius: 4px; border: 3px solid #fff; box-shadow: 0 4px 0 rgba(8,22,56,.6); }
+  .home-island-label { color: #fff; text-shadow: 2px 2px 0 #081638; }
+  .home-bottom .num-box { color: #fff; }
+  .dot { border-radius: 0; }
+  .pixel-medal {
+    display: inline-block; background-size: 800% 400%; background-repeat: no-repeat;
+    image-rendering: pixelated; width: 34px; height: 34px; flex: none;
+  }
+  .pixel-medal:not(.got) { filter: grayscale(1); opacity: .38; }
+  .sea-medal { width: 24px; height: 24px; vertical-align: -6px; }
+  .card-medal { width: 76px; height: 76px; position: static; }
+  .result-medal { width: 120px; height: 120px; }
+  .medal-card.got { border-color: #10265c; background: #fff3b0; }
+  .medal-name { font-size: 15px; font-weight: bold; line-height: 1.1; text-align: center; }
+  .boss-intro-island { border-radius: 4px; }
+  .boss-intro-boss { border: 4px solid #10265c; box-shadow: 0 6px 0 rgba(8,22,56,.5); border-radius: 4px; }
+  .boss-chip { border-radius: 4px; border: 3px solid #10265c; }
+  .boss-chip-img { border-radius: 0; }
+  .reward-shadow { border-radius: 0; }
+  .reward-smoke i { border-radius: 0; filter: none; }
+  .ic { image-rendering: pixelated; }
 </style>
 </head>
 <body>
