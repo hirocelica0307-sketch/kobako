@@ -3312,6 +3312,66 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     appSrcA.includes("var group = mode === 'tashikame' ? 0 : (store.kanjiGroup || 0);"));
 }
 
+/* ---------- 見直し（あいことば・先生の運用） ---------- */
+{
+  const mk = seed => {
+    const r = M.makeRng(seed), st = M.newState(r.range(1, 40));
+    M.UNIT_ORDER.forEach(id => {
+      const tk = r.int(4);
+      st.units[id] = { level: r.int(4), tashikame: tk, cleared: tk === 3 };
+    });
+    st.hero = r.int(4);
+    return st;
+  };
+  let sub = 0, miss = 0, extra = 0, wrongState = 0;
+  for (let i = 0; i < 60; i++) {
+    const st = mk(i + 1), code = M.akEncode(st, st.num), ch = Array.from(code), r = M.makeRng(i + 99);
+    const pos = 1 + r.int(38);
+    const a = ch.slice(); a[pos] = M.AK[(M.AK.indexOf(a[pos]) + 1 + r.int(31)) % 32];
+    const b = ch.slice(); b.splice(pos, 1);
+    const c = ch.slice(); c.splice(pos, 0, M.AK[r.int(32)]);
+    [[a, () => sub++], [b, () => miss++], [c, () => extra++]].forEach(([arr, ok]) => {
+      const res = M.akDecodeFix(arr.join(''), st.num);
+      if (!res.error) {
+        if (M.akEncode(res.st, st.num) === code && res.normalized === code) ok(); else wrongState++;
+      }
+    });
+  }
+  t('あいことば：1字ちがい・1字ぬけ・1字多いは、なおして ひらける（60回ずつ）',
+    sub === 60 && miss === 60 && extra === 60 && wrongState === 0, J({ sub, miss, extra, wrongState }));
+  const st5 = mk(5), code5 = M.akEncode(st5, st5.num);
+  const looks = code5.replace(/ぬ/g, 'め').replace(/ね/g, 'れ').replace(/か/g, 'が').replace(/つ/g, 'っ');
+  const rl = M.akDecodeFix(looks, st5.num);
+  t('あいことば：め→ぬ・れ→ね・だく点・小さい字は なおして 読む',
+    !rl.error && M.akEncode(rl.st, st5.num) === code5);
+  const two = Array.from(code5); two[3] = two[3] === 'あ' ? 'い' : 'あ'; two[30] = two[30] === 'あ' ? 'い' : 'あ';
+  t('あいことば：2字 ちがう ときは ひらかない（べつの 人の きろくに ならない）',
+    !!M.akDecodeFix(two.join(''), st5.num).error);
+  t('あいことば：QRコード用の 英数字に して もどせる',
+    M.akFromAscii(M.akToAscii(code5)) === code5 && /^M[0-9a-v]{38}$/.test(M.akToAscii(code5)) &&
+    M.akFromAscii('xyz') === null);
+  const oneOff = Array.from(code5); oneOff[10] = oneOff[10] === 'す' ? 'せ' : 'す';
+  const pc = M.parseClass(st5.num + ' ' + oneOff.join(''));
+  t('先生の一覧：1字まちがいは なおして 入れ、なおした ことを 知らせる',
+    pc.rows.length === 1 && pc.errors.length === 1 && pc.errors[0].fixed === true, J(pc.errors));
+
+  const appSrcC = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  t('先生の画面：URLだけでは 数字の 入力を 出さない（長おしから だけ）',
+    !/if \(!teacherUnlocked\) \{[^}]*askTeacherPin/.test(appSrcC));
+  t('先生の画面：数字を 5回 まちがえると しばらく 入れない', /PIN_MAX_FAILS = 5/.test(appSrcC) &&
+    appSrcC.includes('lock.until > Date.now()'));
+  t('先生の画面：数字が 0000 の ままだと 知らせる', appSrcC.includes("teacher.pin === '0000'"));
+  t('設定リンク：#s= で ひらくと、たしかめてから 先生の 設定を 入れる',
+    appSrcC.includes("hash.indexOf('#s=') === 0") && appSrcC.includes('confirmTeacherLink(scode)'));
+  const link = M.teacherCodeDecode(M.teacherCodeEncode({ pin: '1234', renshu: 5, hidden: { 'sansu-01': true } }), '9876');
+  t('設定リンク：先生の 数字は 写らず、その 端末の 数字の まま',
+    !link.error && link.teacher.pin === '9876' && link.teacher.renshu === 5 && link.teacher.hidden['sansu-01']);
+  t('しゅっせき ばんごう：かえる ときは たしかめの 画面を 出す',
+    appSrcC.includes('function changeNumber') && !appSrcC.includes("getElementById('num-select').onchange"));
+  t('あいことば：入れる 前に いまの きろくと くらべて たしかめる',
+    appSrcC.includes('function confirmAikotoba') && appSrcC.includes('confirmAikotoba(res, num)'));
+}
+
 /* ---------- 見直し（問題の質） ---------- */
 {
   const C = box.MarugotoChoice;

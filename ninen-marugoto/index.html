@@ -20,7 +20,9 @@
   button { font-family: inherit; cursor: pointer; }
   ruby rt { font-size: 0.45em; color: #666; }
   body.no-furigana ruby rt { display: none; }
+  body.teacher-view #app ruby { display: inline; }
   body.teacher-view #app ruby rt { display: none; }
+  body.teacher-view #app .present-stage ruby, body.teacher-view #app .print-page ruby,
   body.teacher-view #app .present-stage ruby rt, body.teacher-view #app .print-page ruby rt { display: revert; }
   .ic { width: 28px; height: 28px; vertical-align: middle; }
 
@@ -73,7 +75,10 @@
   .num-box { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: bold; }
   .num-box select, .ak-form select {
     font-size: 24px; padding: 8px 12px; border-radius: 12px; border: 2px solid #d8c690; background: #fff;
+    min-height: 64px;
   }
+  .num-now { font-size: 28px; color: #7a4b00; }
+  .ak-form select.num-select-big { font-size: 34px; min-width: 160px; }
   .rec-btn {
     display: flex; align-items: center; gap: 12px; text-align: left;
     background: #fff3c4; border: 3px solid #e0a800; border-radius: 18px;
@@ -142,7 +147,7 @@
   .visual { display: flex; flex-direction: column; align-items: center; }
   .wakaru-visuals { display: flex; align-items: center; justify-content: center; gap: 36px; min-height: 0; }
   .scene-img { max-height: 300px; max-width: 560px; border-radius: 24px; }
-  .visual.blocks { font-size: 34px; font-weight: bold; background: #fff; border: 3px solid #d8c690; border-radius: 18px; padding: 22px 36px; }
+  .visual.blocks { display: block; text-align: center; font-size: 34px; font-weight: bold; background: #fff; border: 3px solid #d8c690; border-radius: 18px; padding: 22px 36px; }
   .sk-main { font-size: 56px; font-weight: bold; }
   .sk-b { color: #d97706; }
   .sk-lines { width: 260px; height: 64px; margin-left: 90px; }
@@ -820,7 +825,11 @@
     background: #fff; border: 3px dashed #e0a800; border-radius: 16px; padding: 16px 24px;
     word-break: break-all;
   }
-  .ak-qr svg { width: 180px; height: 180px; }
+  .ak-qr svg { width: 280px; height: 280px; display: block; }
+  .ak-show { display: flex; align-items: center; gap: 24px; }
+  .ak-show .ak-code { width: 400px; }
+  .ak-warn { color: #a04000; font-weight: bold; }
+  .ak-fix-note { color: #1b5e20; }
   .ak-form { display: flex; flex-direction: column; gap: 14px; align-items: center; font-size: 22px; }
   .ak-form textarea {
     width: 560px; max-width: 1147px; font-size: 26px; font-family: inherit;
@@ -1140,6 +1149,14 @@
     padding: 18px 24px; margin-bottom: 18px; }
   .teacher-card h2 { font-size: 26px; margin-bottom: 12px; color: #17384a; }
   .teacher-note { font-size: 17px; color: #456; line-height: 1.6; margin: 10px 0; }
+  .teacher-banner {
+    background: #fff3cd; border-bottom: 3px solid #e0a800; color: #6b4a00;
+    font-size: 18px; font-weight: bold; padding: 10px 24px; text-align: center;
+  }
+  .teacher-banner a { color: #1565c0; }
+  .tlink-row { display: flex; gap: 20px; align-items: center; }
+  .tlink-row .ak-qr svg { width: 240px; height: 240px; }
+  .tlink-row textarea { flex: 1; }
   .teacher-unit-row { display: flex; align-items: center; gap: 10px;
     padding: 6px 8px; border-bottom: 1px solid #e2ecf1; font-size: 20px; }
   .teacher-unit-row.is-hidden { opacity: 0.5; }
@@ -1180,9 +1197,9 @@
   .present-controls { display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
     font-size: 20px; font-weight: bold; color: #23404f; }
   .present-stage { flex: 1; min-height: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 8px; text-align: center; }
+    align-items: center; justify-content: safe center; gap: 8px; text-align: center; overflow: hidden; }
   .present-q { font-size: 42px; font-weight: bold; line-height: 1.4; max-width: 1200px; }
-  .present-visual { zoom: 0.82; }
+  .present-visual { zoom: 0.82; width: 100%; display: flex; justify-content: center; }
   .present-choices { display: grid; grid-template-columns: repeat(2, minmax(320px, 520px)); gap: 14px; }
   .present-choice { font-size: 34px; font-weight: bold; background: #fff;
     border: 4px solid #9db8c6; border-radius: 22px; padding: 10px 24px; }

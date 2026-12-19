@@ -319,8 +319,10 @@
     }
     return out;
   }
+  var scrambleKeys = {};
   function scramble(bits, num) {
-    var key = hashBits('marugoto-key-' + num, bits.length);
+    var kk = num + ':' + bits.length;
+    var key = scrambleKeys[kk] || (scrambleKeys[kk] = hashBits('marugoto-key-' + num, bits.length));
     return bits.map(function (b, i) { return b ^ key[i]; });
   }
   function pushBits(bits, value, width) {
@@ -392,6 +394,86 @@
     if (payload[164] === 1) st.hero = readBits(payload, 165, 2);
     if (readBits(payload, 167, 3) !== heroStage(st)) return { error: 'check' };
     return { st: cleanState(st) };
+  }
+  /* ---- あいことばの 書きまちがいを なおす ----
+     子どもは ノートに 手で 書き写すので、にた 字（さ/ち・は/ほ・ぬ/め など）や、
+     1字 ぬけ・1字 多い が おきる。照合（20ビット）で たしかめながら、
+     1か所だけ なおして ひらける ものが 1つだけ あれば、それを つかう。 */
+  var AK_SMALL = { 'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お', 'っ': 'つ' };
+  /* あいことばに つかわない 字で、手書きで にて いる 字 */
+  var AK_LOOKALIKE = { 'め': 'ぬ', 'れ': 'ね', 'わ': 'ね', 'り': 'い', 'を': 'お' };
+  function akNormalize(code) {
+    var s = String(code || '').replace(/[\s　]/g, '')
+      .replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
+    if (s.normalize) s = s.normalize('NFD').replace(/[\u3099\u309a]/g, '').normalize('NFC');
+    return Array.from(s).map(function (c) {
+      return AK_SMALL[c] || AK_LOOKALIKE[c] || c;
+    }).join('');
+  }
+  /* ASCII（QRコード用）：1字を 0-9a-v の 1字に する */
+  var AK_ASCII = '0123456789abcdefghijklmnopqrstuv';
+  function akToAscii(code) {
+    return Array.from(code).map(function (c, i) {
+      return i === 0 ? 'M' : AK_ASCII.charAt(AK.indexOf(c));
+    }).join('');
+  }
+  function akFromAscii(s) {
+    if (!/^M[0-9a-v]{38}$/i.test(s)) return null;
+    return AK_HEAD + Array.from(s.slice(1).toLowerCase()).map(function (c) {
+      return AK.charAt(AK_ASCII.indexOf(c));
+    }).join('');
+  }
+  function akDecodeFix(code, num) {
+    var s = akNormalize(code);
+    var res = akDecode(s, num);
+    if (!res.error) return { st: res.st, fixed: [], normalized: s };
+    if (res.error === 'app' && Array.from(s).length !== AK_LEN - 1) return res;
+    var chars = Array.from(s);
+    if (chars.length === AK_LEN - 1 && chars[0] !== AK_HEAD) chars.unshift(AK_HEAD);
+    if (chars[0] !== AK_HEAD) return { error: 'app' };
+    var found = [];
+    function tryCode(arr, fix) {
+      var r = akDecode(arr.join(''), num), joined = arr.join('');
+      /* 同じ 字が ならんで いる 所は、どちらを なおしても 同じ あいことばに なる */
+      if (!r.error && !found.some(function (f) { return f.normalized === joined; })) {
+        found.push({ st: r.st, fixed: fix, normalized: joined });
+      }
+      return found.length > 1;
+    }
+    var i, k;
+    if (chars.length === AK_LEN) {
+      /* 1字 ちがう：つかえない 字の 所が あれば そこだけ、なければ ぜんぶの 所 */
+      var bad = [];
+      for (i = 1; i < chars.length; i++) if (AK.indexOf(chars[i]) < 0) bad.push(i);
+      if (bad.length > 1) return { error: 'char' };
+      var spots = bad.length ? bad : chars.map(function (_, j) { return j; }).slice(1);
+      for (var si = 0; si < spots.length; si++) {
+        i = spots[si];
+        for (k = 0; k < AK.length; k++) {
+          if (AK.charAt(k) === chars[i]) continue;
+          var a = chars.slice(); a[i] = AK.charAt(k);
+          if (tryCode(a, [{ pos: i, from: chars[i], to: AK.charAt(k) }])) return { error: 'check' };
+        }
+      }
+    } else if (chars.length === AK_LEN - 1) {
+      /* 1字 ぬけて いる */
+      for (i = 1; i <= chars.length; i++) {
+        for (k = 0; k < AK.length; k++) {
+          var b = chars.slice(); b.splice(i, 0, AK.charAt(k));
+          if (tryCode(b, [{ pos: i, from: '', to: AK.charAt(k) }])) return { error: 'check' };
+        }
+      }
+    } else if (chars.length === AK_LEN + 1) {
+      /* 1字 多い */
+      for (i = 1; i < chars.length; i++) {
+        var c2 = chars.slice(); c2.splice(i, 1);
+        if (tryCode(c2, [{ pos: i, from: chars[i], to: '' }])) return { error: 'check' };
+      }
+    } else {
+      return res;
+    }
+    if (found.length === 1) return found[0];
+    return { error: res.error === 'len' ? 'len' : res.error === 'char' ? 'char' : 'check' };
   }
   function akGroups(code) {
     return String(code).replace(/(.{4})(?=.)/g, '$1 ');
@@ -705,10 +787,16 @@
       var num = parseInt(m[1], 10);
       if (num < 1 || num > 50) { errors.push({ line: idx + 1, msg: '出席番号は1〜50です' }); return; }
       if (seen[num]) { errors.push({ line: idx + 1, msg: '出席番号' + num + 'が重なっています' }); return; }
-      var res = akDecode(m[2], num);
+      var res = akDecodeFix(m[2], num);
       if (res.error) {
         errors.push({ line: idx + 1, msg: '出席番号' + num + 'のあいことばが開けません（番号か字のまちがい）' });
         return;
+      }
+      if (res.fixed && res.fixed.length) {
+        var f = res.fixed[0];
+        errors.push({ line: idx + 1, msg: '出席番号' + num + 'は、' + (f.pos + 1) + '字目を' +
+          (f.from && f.to ? '「' + f.from + '」→「' + f.to + '」に直して' : f.to ? '補って' : '消して') +
+          '開きました（正しいあいことば：' + akGroups(res.normalized) + '）', fixed: true });
       }
       seen[num] = true;
       rows.push({ num: num, state: res.st });
@@ -763,6 +851,7 @@
     traceDistances: traceDistances,
     newState: newState, cleanState: cleanState,
     AK: AK, AK_LEN: AK_LEN, akEncode: akEncode, akDecode: akDecode, akGroups: akGroups,
+    akDecodeFix: akDecodeFix, akNormalize: akNormalize, akToAscii: akToAscii, akFromAscii: akFromAscii,
     RPG: RPG, HERO_PATTERNS: HERO_PATTERNS, HERO_STAGE_AT: HERO_STAGE_AT,
     rpgOf: rpgOf, clearedCount: clearedCount, heroStage: heroStage,
     bossClear: bossClear, bossLevel: bossLevel, sessionStars: sessionStars,
@@ -801,6 +890,17 @@
       if (raw) return cleanTeacher(JSON.parse(raw));
     } catch (e) { /* 読めないときは初期設定 */ }
     return defaultTeacher();
+  }
+  var LS_PINLOCK = 'ninen-marugoto-pinlock-v1';
+  var PIN_MAX_FAILS = 5;
+  function pinLock() {
+    try {
+      var o = JSON.parse(localStorage.getItem(LS_PINLOCK) || '{}');
+      return { fails: o.fails | 0, until: +o.until || 0 };
+    } catch (e) { return { fails: 0, until: 0 }; }
+  }
+  function savePinLock(o) {
+    try { localStorage.setItem(LS_PINLOCK, JSON.stringify(o)); } catch (e) { /* 保存できなくても続ける */ }
   }
   function saveTeacher() {
     teacher = cleanTeacher(teacher);
@@ -1126,16 +1226,13 @@
         : 'けんしと まほうつかい、どちらに する？') + '</div>' +
       '<div class="hero-cards">' + cards + '</div>' +
       '<div class="home-bottom">' +
-      '<div class="num-box"><label for="num-select">しゅっせき ばんごう</label>' +
-      '<select id="num-select">' + numOptions() + '</select></div>' +
+      numBox() +
       '<button class="sub-btn" id="btn-ak-in">' + icon('key-variant') + 'あいことばを 入れる</button>' +
       (step === 2 ? '<button class="sub-btn" id="btn-hero-back">もどる</button>' : '') +
       '<button class="teacher-btn" id="btn-teacher">先生の がめん</button>' +
       '</div></main>';
     bindTools();
-    document.getElementById('num-select').onchange = function (e) {
-      store.state.num = parseInt(e.target.value, 10); saveStore();
-    };
+    bindNumBox();
     app.querySelectorAll('[data-sex]').forEach(function (el) {
       el.onclick = function () { heroSex = parseInt(el.getAttribute('data-sex'), 10); viewHeroSelect(); };
     });
@@ -1174,8 +1271,7 @@
         '<span>おすすめの たんけん<br><strong>' + esc(rpgOf(rec.id).island) + '</strong>（' + esc(rec.name) + '）</span></button>' : '') +
       '</section>' +
       '<div class="home-bottom">' +
-      '<div class="num-box"><label for="num-select">しゅっせき ばんごう</label>' +
-      '<select id="num-select">' + numOptions() + '</select></div>' +
+      numBox() +
       '<div class="ak-btns">' +
       '<button class="sub-btn" id="btn-ak-show">' + icon('qrcode') + 'あいことばを 見る</button>' +
       '<button class="sub-btn" id="btn-ak-in">' + icon('key-variant') + 'あいことばを 入れる</button>' +
@@ -1183,9 +1279,7 @@
       '<button class="teacher-btn" id="btn-teacher">先生の がめん</button>' +
       '</div></main>';
     bindTools();
-    document.getElementById('num-select').onchange = function (e) {
-      store.state.num = parseInt(e.target.value, 10); saveStore();
-    };
+    bindNumBox();
     document.getElementById('btn-map').onclick = function () { location.hash = '#/map'; };
     document.getElementById('btn-island').onclick = function () { location.hash = '#/island'; };
     document.getElementById('btn-medals').onclick = function () { location.hash = '#/medals'; };
@@ -1196,6 +1290,29 @@
     document.getElementById('btn-ak-show').onclick = showAikotoba;
     document.getElementById('btn-ak-in').onclick = function () { inputAikotoba(''); };
     bindTeacherButton(document.getElementById('btn-teacher'));
+  }
+  /* しゅっせき ばんごう：まちがえて かわらないよう、見せるだけに して「かえる」で たしかめる */
+  function numBox() {
+    return '<div class="num-box"><span>しゅっせき ばんごう</span>' +
+      '<strong class="num-now">' + store.state.num + '番</strong>' +
+      '<button class="sub-btn num-change" id="btn-num-change">かえる</button></div>';
+  }
+  function bindNumBox() {
+    var b = document.getElementById('btn-num-change');
+    if (b) b.onclick = changeNumber;
+  }
+  function changeNumber() {
+    var wrap = modal('<h2 class="modal-title">しゅっせき ばんごうを かえる</h2>' +
+      '<p class="modal-text">いまは ' + store.state.num + '番です。<br>' +
+      'ばんごうを かえると、あいことばも かわります。<br>じぶんの ばんごうに してね。</p>' +
+      '<div class="ak-form"><select id="num-select" class="num-select-big">' + numOptions() + '</select>' +
+      '<button class="main-btn" id="btn-num-ok">この ばんごうに する</button></div>');
+    wrap.querySelector('#btn-num-ok').onclick = function () {
+      store.state.num = parseInt(wrap.querySelector('#num-select').value, 10);
+      saveStore();
+      wrap.remove();
+      render();
+    };
   }
   function numOptions() {
     var h = '';
@@ -3103,19 +3220,20 @@
   }
   function showAikotoba() {
     var code = akEncode(store.state, store.state.num);
-    var url = location.href.split('#')[0] + '#k=' + encodeURIComponent(code);
+    /* QRコードは 英数字だけの 短い 形（ひらがなの まま だと 字が 多く なり、こまかくて 読みにくい） */
+    var url = location.href.split('#')[0] + '#k=' + akToAscii(code) + '.' + store.state.num;
     var qrHtml = '';
     try {
       var qr = g.qrcode(0, 'M');
       qr.addData(url); qr.make();
-      qrHtml = qr.createSvgTag({ cellSize: 5, margin: 8, scalable: true });
+      qrHtml = qr.createSvgTag({ cellSize: 8, margin: 4, scalable: true });
     } catch (e) { qrHtml = ''; }
     modal('<h2 class="modal-title">あいことば</h2>' +
       '<p class="modal-text">しゅっせき ばんごう ' + store.state.num + '番の あいことばです。<br>' + esc('{自由帳|じゆうちょう}などにメモをしてね。') + '</p>' +
-      '<div class="ak-code">' + akGroups(code) + '</div>' +
-      (qrHtml ? '<div class="ak-qr">' + qrHtml + '</div>' : ''));
+      '<div class="ak-show"><div class="ak-code">' + akGroups(code) + '</div>' +
+      (qrHtml ? '<div class="ak-qr">' + qrHtml + '</div>' : '') + '</div>');
   }
-  function inputAikotoba(prefill) {
+  function inputAikotoba(prefill, presetNum) {
     var wrap = modal('<h2 class="modal-title">あいことばを 入れる</h2>' +
       '<p class="modal-text">しゅっせき ばんごうと あいことばを 入れて ください。<br>' +
       '下の 字を タッチして 入れることも できます。</p>' +
@@ -3129,6 +3247,7 @@
       '<div class="ak-error" id="ak-error"></div>' +
       '<button class="main-btn" id="ak-submit">入れる</button></div>');
     var input = wrap.querySelector('#ak-input');
+    if (presetNum) wrap.querySelector('#ak-num').value = String(presetNum);
     wrap.querySelectorAll('[data-ak]').forEach(function (el) {
       el.onclick = function () {
         var cur = input.value.replace(/[\s　]/g, '');
@@ -3144,13 +3263,43 @@
     wrap.querySelector('#ak-submit').onclick = function () {
       var num = parseInt(wrap.querySelector('#ak-num').value, 10);
       var code = wrap.querySelector('#ak-input').value;
-      var res = akDecode(code, num);
+      var res = akDecodeFix(code, num);
       var err = wrap.querySelector('#ak-error');
       if (res.error === 'len') { err.textContent = '字の 数が ちがいます。39字で 入れて ください。'; return; }
       if (res.error === 'app') { err.textContent = 'ちがう アプリの あいことばです。'; return; }
       if (res.error === 'char') { err.textContent = 'つかえない 字が 入って います。'; return; }
       if (res.error) { err.textContent = 'あいことばが ちがいます。しゅっせき ばんごうと 字を たしかめて ください。'; return; }
+      wrap.remove();
+      confirmAikotoba(res, num);
+    };
+  }
+  function hasProgress(st) {
+    return st.hero !== null || UNIT_ORDER.some(function (id) {
+      var u = st.units[id];
+      return u && (u.level > 0 || u.tashikame > 0 || u.cleared);
+    });
+  }
+  /* 入れた あいことばの 中みを 見せて、いまの きろくと 入れかえて よいか たしかめる */
+  function confirmAikotoba(res, num) {
+    var fixNote = (res.fixed || []).map(function (f) {
+      return f.from && f.to ? f.pos + 1 + '字目の「' + f.from + '」を「' + f.to + '」に なおしました。'
+        : f.to ? f.pos + 1 + '字目に「' + f.to + '」が ぬけて いたので 入れました。'
+        : f.pos + 1 + '字目の「' + f.from + '」が 多かったので けしました。';
+    }).join('');
+    var cur = store.state, same = cur.num === num && akEncode(cur, cur.num) === akEncode(res.st, num);
+    var wrap = modal('<h2 class="modal-title">あいことばを たしかめよう</h2>' +
+      (fixNote ? '<p class="modal-text ak-fix-note">' + esc(fixNote) + '<br>' +
+        esc('正しい あいことばを {自由帳|じゆうちょう}に 書きなおしてね。') + '</p>' +
+        '<div class="ak-code">' + akGroups(res.normalized) + '</div>' : '') +
+      '<p class="modal-text">' + num + '番　金メダル ' + clearedCount(res.st) + '／32</p>' +
+      (hasProgress(cur) && !same
+        ? '<p class="modal-text ak-warn">いま この たんまつに ある ' + cur.num + '番の きろく（金メダル ' +
+          clearedCount(cur) + '／32）は、この あいことばの きろくに かわります。</p>' : '') +
+      '<button class="main-btn" id="ak-ok">この きろくで つづける</button>');
+    wrap.querySelector('.modal-close').textContent = 'やめる';
+    wrap.querySelector('#ak-ok').onclick = function () {
       store.state = res.st;
+      store.state.num = num;
       saveStore();
       wrap.remove();
       render();
@@ -3196,15 +3345,32 @@
       '<div class="ak-error" id="teacher-pin-error"></div>' +
       '<button class="main-btn" id="teacher-pin-submit">入る</button></div>');
     var input = wrap.querySelector('#teacher-pin');
+    var errEl = wrap.querySelector('#teacher-pin-error');
     input.focus();
     function submit() {
+      var lock = pinLock();
+      if (lock.until > Date.now()) {
+        errEl.textContent = 'まちがいが続いたので、' + Math.ceil((lock.until - Date.now()) / 1000) +
+          '秒たってから入れてください。';
+        input.value = '';
+        return;
+      }
       if (input.value === teacher.pin) {
+        savePinLock({ fails: 0, until: 0 });
         teacherUnlocked = true;
         wrap.remove();
         location.hash = '#/teacher/units';
         render();
       } else {
-        wrap.querySelector('#teacher-pin-error').textContent = '数字がちがいます。';
+        /* 5回まちがえると 1分、そのあとは まちがえるたびに 長く 待つ（あてずっぽうを ふせぐ） */
+        lock.fails++;
+        if (lock.fails >= PIN_MAX_FAILS) {
+          lock.until = Date.now() + 60000 * Math.pow(2, Math.min(4, lock.fails - PIN_MAX_FAILS));
+        }
+        savePinLock(lock);
+        errEl.textContent = lock.until > Date.now()
+          ? 'まちがいが続いたので、しばらく入れません。'
+          : '数字がちがいます。';
         input.value = '';
         input.focus();
       }
@@ -3226,6 +3392,9 @@
         return '<button class="teacher-tab' + (t[0] === tab ? ' on' : '') +
           '" data-ttab="' + t[0] + '">' + t[1] + '</button>';
       }).join('') + '</nav>' +
+      (teacher.pin === '0000'
+        ? '<div class="teacher-banner">先生の数字が初期値（0000）のままです。子どもが入れないよう、' +
+          '<a href="#/teacher/settings">問題数・制限時間</a>の下で数字を変えてください。</div>' : '') +
       '<main class="teacher-main">' + bodyHtml + '</main>';
   }
   function bindTeacherShell() {
@@ -3406,6 +3575,8 @@
         ? '<button class="main-btn" id="pr-next">次の問題</button>'
         : '<button class="main-btn" id="pr-show">答えを見る</button>') +
       '</div>');
+    autoRuby = false;
+    fitPresent();
     bindTeacherShell();
     document.getElementById('pr-unit').onchange = function (e) {
       present.unitId = e.target.value; present.q = null; present.count = 0; viewPresent();
@@ -3419,6 +3590,17 @@
     if (next) next.onclick = function () {
       present.count++; present.q = null; present.showAnswer = false; viewPresent();
     };
+  }
+  /* 提示モード：問題が 長くて 入りきらない ときは、ぜんたいを 小さく して 画面に おさめる */
+  function fitPresent() {
+    var el = app.querySelector('.present-stage');
+    if (!el) return;
+    var z = 1;
+    el.style.zoom = '';
+    while (el.scrollHeight > el.clientHeight + 1 && z > 0.55) {
+      z = Math.round((z - 0.05) * 100) / 100;
+      el.style.zoom = z;
+    }
   }
   /* ---- クラスの進み具合 ---- */
   var classRows = [];
@@ -3558,11 +3740,38 @@
       '<div class="print-meta">' + esc(unitLabel(u)) + '　レベル' + data.level + '</div>' +
       aHtml + '</section></div>';
   }
+  /* ---- 設定リンク（#s=MG1...）：子どもの 端末で ひらくと、先生の 設定を 入れる ---- */
+  function teacherSummary(tc) {
+    var open = UNITS.filter(function (u) { return isUnitOpen(u, tc); }).length;
+    return '公開している単元 ' + open + '／' + UNITS.length + '、れんしゅう ' + tc.renshu + '問、ボスせん ' +
+      tc.tashikame + '問、制限時間 ' + (tc.timeLimit ? tc.timeSec + '秒' : 'なし');
+  }
+  function teacherLinkUrl() {
+    return location.href.split('#')[0] + '#s=' + encodeURIComponent(teacherCodeEncode(teacher));
+  }
+  function confirmTeacherLink(code) {
+    var res = teacherCodeDecode(code, teacher.pin);
+    if (res.error) { modal('<p class="modal-text">先生の 設定リンクが 正しく ありません。</p>'); return; }
+    var wrap = modal('<h2 class="modal-title">先生の せってい</h2>' +
+      '<p class="modal-text">この たんまつに 先生の せっていを 入れますか？<br>' +
+      '<small>' + escText(teacherSummary(res.teacher)) + '</small><br>' +
+      '（子どもの きろくは かわりません）</p>' +
+      '<button class="main-btn" id="btn-tlink-ok">入れる</button>');
+    wrap.querySelector('.modal-close').textContent = 'やめる';
+    wrap.querySelector('#btn-tlink-ok').onclick = function () {
+      teacher = res.teacher;
+      saveTeacher();
+      wrap.remove();
+      render();
+      modal('<p class="modal-text">先生の せっていを 入れました。</p>');
+    };
+  }
   /* ---- 使い方・設定コード ---- */
   function viewTeacherHelp() {
     app.innerHTML = teacherShell('help',
       '<section class="teacher-card"><h2>使い方</h2><ul class="teacher-list">' +
-      '<li>先生の画面へは、ホーム右下の「先生の画面」を3秒長押しして、4けたの数字を入れます（初期値 0000）。</li>' +
+      '<li>先生の画面へは、ホーム右下の「先生の画面」を3秒長押しして、4けたの数字を入れます（初期値 0000。最初に変えてください）。5回まちがえると、しばらく入れなくなります。</li>' +
+      '<li>子どもの端末に設定を入れるときは、下の「設定リンク」のQRコードを読ませます。</li>' +
       '<li>単元の公開・順番、問題数、制限時間は、この端末のブラウザに保存され、子どもの画面にすぐ反映されます。</li>' +
       '<li>提示モードはテレビ表示用です。答えは「答えを見る」を押すまで出ません。</li>' +
       '<li>クラスの進み具合は、あいことばを貼り付けて一覧にします。実名は使わず、出席番号だけにしてください。</li>' +
@@ -3574,8 +3783,22 @@
       '<textarea id="tc-code" class="teacher-textarea" rows="4">' + escText(teacherCodeEncode(teacher)) + '</textarea>' +
       '<div class="teacher-actions"><button class="sub-btn" id="btn-code-copy">設定コードをコピー</button>' +
       '<button class="main-btn" id="btn-code-apply">貼り付けた設定コードを反映</button></div>' +
-      '<p class="teacher-note" id="tc-code-msg"></p></section>');
+      '<p class="teacher-note" id="tc-code-msg"></p></section>' +
+      '<section class="teacher-card"><h2>設定リンク（子どもの端末へまとめて写す）</h2>' +
+      '<p class="teacher-note">子どもの端末でこのQRコードを読むか、リンクを開くと、確認のあと設定が入ります。' +
+      '先生の画面に入る必要はありません。先生の数字と子どもの記録は写りません。</p>' +
+      '<div class="tlink-row"><div class="ak-qr" id="tlink-qr"></div>' +
+      '<textarea id="tlink-url" class="teacher-textarea" rows="4" readonly></textarea></div></section>');
     bindTeacherShell();
+    (function () {
+      var url = teacherLinkUrl();
+      document.getElementById('tlink-url').value = url;
+      try {
+        var qr = g.qrcode(0, 'M');
+        qr.addData(url); qr.make();
+        document.getElementById('tlink-qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
+      } catch (e) { document.getElementById('tlink-qr').textContent = ''; }
+    })();
     document.getElementById('btn-code-copy').onclick = function () {
       var ta = document.getElementById('tc-code');
       ta.value = teacherCodeEncode(teacher);
@@ -3605,19 +3828,30 @@
     document.querySelectorAll('.modal-wrap').forEach(function (el) { el.remove(); });
     var hash = location.hash || '#/';
     if (hash.indexOf('#k=') === 0) {
-      var code = decodeURIComponent(hash.slice(3));
+      var kraw = decodeURIComponent(hash.slice(3)).split('.');
+      var code = akFromAscii(kraw[0]) || kraw[0];
+      var knum = parseInt(kraw[1], 10);
       /* hashchangeを起こさずにURLだけ戻す（起こすと入力画面が消える） */
       history.replaceState(null, '', location.pathname + location.search + '#/');
       viewHome();
-      inputAikotoba(code);
+      inputAikotoba(code, knum >= 1 && knum <= 50 ? knum : null);
+      return;
+    }
+    if (hash.indexOf('#s=') === 0) {
+      var scode = decodeURIComponent(hash.slice(3));
+      history.replaceState(null, '', location.pathname + location.search + '#/');
+      viewHome();
+      confirmTeacherLink(scode);
       return;
     }
     var parts = hash.replace(/^#\//, '').split('/');
-    autoRuby = true;
+    /* 先生の 画面は 大人むけ なので ルビを つけない（提示・印刷は その単元に あわせて つける） */
+    autoRuby = parts[0] !== 'teacher';
     /* 先生の 画面では ルビを かくす（大きく 見せる・印刷する 所は のぞく：CSS） */
     document.body.classList.toggle('teacher-view', parts[0] === 'teacher');
     if (parts[0] === 'teacher') {
-      if (!teacherUnlocked) { viewHome(); askTeacherPin(); return; }
+      /* 数字の 入力は「先生の がめん」の 長おしからだけ（URLを 打っても 出さない） */
+      if (!teacherUnlocked) { history.replaceState(null, '', location.pathname + location.search + '#/'); viewHome(); return; }
       if (parts[1] === 'present') { viewPresent(); return; }
       viewTeacher(parts[1] || 'units'); return;
     }
