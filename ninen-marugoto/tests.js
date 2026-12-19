@@ -3456,6 +3456,43 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     !/'はな'|'うみ'|'ゆき'/.test(catsSrc));
 }
 
+/* ---------- 見直し（画面・操作） ---------- */
+{
+  const cssD = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const appD = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  /* 子どもが さわる ボタンは 64px 以上（先生用の 長おしボタンだけは のぞく） */
+  const small = [];
+  cssD.replace(/([^{}]+)\{([^{}]*)\}/g, (all, sel, body) => {
+    const m = /min-height:\s*(\d+)px/.exec(body);
+    if (m && +m[1] < 64 && /\.(choice|tool|back-btn|sub-btn|mode-tab|ak-key|rpg-main-btn|kj-pick-item)\b/.test(sel)) small.push(sel.trim() + ' ' + m[1]);
+    return all;
+  });
+  t('ボタン：子どもが おす ボタンは 高さ 64px 以上', small.length === 0, small.join(' / '));
+  t('かん字の まとまり：小さな チップを ならべず、1つの ボタンから えらぶ',
+    /btn-kgroup/.test(appD) && /data-kgroup/.test(appD) && !/kj-chip/.test(cssD));
+  t('しまの ちず：メダルは 島の なまえの 中に 入れて 重ならない',
+    /class="sea-island-name"[^\n]*sea-medal|sea-medal[^\n]*sea-island-name/.test(appD) || /sea-island-name[\s\S]{0,300}sea-medal/.test(appD));
+
+  /* 自分の島：動かない もの（建物・草木・もの）どうしが 大きく 重ならない */
+  const R = M.RPG, S = M.REWARD_SPOTS, AR = 1.78;
+  const bx = s => { const w = s[2], h = w * AR * 0.9; return [s[0] - w / 2, s[1] - h, s[0] + w / 2, s[1]]; };
+  const ovr = (a0, b0) => {
+    const a = bx(a0), b = bx(b0);
+    const ox = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oy = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+    if (ox <= 0 || oy <= 0) return 0;
+    return ox * oy / Math.min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]));
+  };
+  const ground = i => R[i][3] !== 'fly' && i !== 10 && i !== 21;
+  const bad = [];
+  for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
+    if (!ground(i) || !ground(j)) continue;
+    const both = R[i][3] !== 'animal' && R[j][3] !== 'animal';
+    const v = ovr(S[i], S[j]);
+    if (v > (both ? 0.25 : 0.4)) bad.push(R[i][2] + '×' + R[j][2] + ' ' + Math.round(v * 100) + '%');
+  }
+  t('自分の島：ごほうびの 置き場所が 大きく 重ならない', bad.length === 0, bad.join(' / '));
+}
+
 /* ---------- 結果 ---------- */
 let fail = 0;
 rows.forEach(r => {

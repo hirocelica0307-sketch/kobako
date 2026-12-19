@@ -3629,7 +3629,7 @@
         function (s) { return s.title + 'の メモ'; },
         function (s, form) {
           return form === 'order'
-            ? '「' + s.title + '」の メモを、話す じゅんじょに ならべた ものは、どれですか。'
+            ? 'この メモを、話す じゅんじょに ならべた ものは、どれですか。'
             : '「' + s.title + '」の メモで、「' + form + '」に 言うのは、どれですか。';
         });
     }
@@ -4097,7 +4097,7 @@
         function (s) { return s.title + 'の メモ'; },
         function (s, form) {
           return form === 'order'
-            ? '「' + s.title + '」の メモを、書く じゅんじょに ならべた ものは、どれですか。'
+            ? 'この メモを、書く じゅんじょに ならべた ものは、どれですか。'
             : '「' + s.title + '」の メモで、「' + form + '」に 書くのは、どれですか。';
         }, '書く');
     }

@@ -123,36 +123,36 @@
      建物・草木は足もとの左右まで陸の上、陸の生き物は歩ける範囲、
      とぶものは空、クジラは海、きんぎょは池の中に置く。 */
   var REWARD_SPOTS = [
-    [21, 61, 7.8],   /* ロボットの いぬ */
+    [73, 41, 7.8],   /* ロボットの いぬ */
     [24, 38, 8.2],   /* えんぴつの 木 */
     [38, 74, 7.8],   /* しばいぬ */
     [34, 23, 5.4],   /* ちょう */
     [57, 17, 5.8],   /* とり */
     [63, 74, 7.4],   /* おじぎペンギン */
     [44, 66, 8.2],   /* かいだんと 花 */
-    [74, 69, 7.8],   /* ふたごの うさぎ */
+    [55, 36, 7.8],   /* ふたごの うさぎ */
     [35, 38, 8.2],   /* ももの 木 */
     [18, 54, 8.6],   /* 石の とりい */
     [11, 88, 10],    /* クジラ（海） */
     [56, 53, 8.6],   /* 本の 家 */
     [76, 19, 5.4],   /* みつばち */
-    [73, 63, 7.8],   /* こいぬ */
+    [56, 77, 7.8],   /* こいぬ */
     [47, 39, 8.2],   /* 本の 木 */
-    [74, 60, 7.6],   /* さる */
+    [50, 52, 7.6],   /* さる */
     [26, 67, 8],     /* さくらの 木 */
     [42, 53, 8.6],   /* とけい台 */
-    [80, 59, 8.6],   /* きりん */
+    [63, 62, 8.6],   /* きりん */
     [69, 68, 9],     /* 石の はし */
-    [32, 69, 7.4],   /* かめ */
+    [26, 50, 7.4],   /* かめ */
     [68, 34, 6],     /* きんぎょの いけ（池） */
     [31, 55, 9],     /* おしろ */
     [82, 46, 8],     /* あめの 木 */
     [68, 53, 8.6],   /* クッキーやさん */
-    [82, 62, 6.2],   /* ほしの ランプ */
+    [86, 59, 6.2],   /* ほしの ランプ */
     [55, 67, 8.6],   /* 三角の 家 */
     [34, 65, 8.2],   /* りんごの 木 */
     [60, 41, 8.6],   /* 大きな 木 */
-    [19, 60, 8.6],   /* ぞう */
+    [16, 40, 8.6],   /* ぞう */
     [79, 55, 8.2],   /* はこの 家 */
     [78, 69, 8.6]    /* ピザやさん */
   ];
@@ -1352,9 +1352,11 @@
         esc(rp.island) + '（' + esc(u.name) + '）">' +
         '<span class="sea-island-bob" style="animation-delay:' + (rp.index % 8) * 0.41 + 's">' +
         sprite('islands', rp.index, 'sea-island-img') + '</span>' +
-        '<span class="sea-island-label"><span class="sea-island-name">' + esc(rp.island) + '</span>' +
+        /* 金メダルは 名前の よこに おく（島の 右上だと 上の 島の 名前に かさなる） */
+        '<span class="sea-island-label"><span class="sea-island-name">' +
+        (st.cleared ? medalHtml(true, 'sea-medal') : '') + esc(rp.island) + '</span>' +
         '<span class="sea-island-unit">' + (open ? esc(u.name) : 'じゅんびちゅう') + '</span></span>' +
-        (st.cleared ? medalHtml(true, 'sea-medal') : '') + '</button>';
+        '</button>';
     }).join('');
     app.innerHTML =
       topBar('<button class="back-btn" id="btn-back">' + icon('arrow-left') + 'もどる</button>',
@@ -2793,26 +2795,32 @@
   function kanjiGroupBar(u) {
     if (u.id !== 'kokugo-10' || !g.MarugotoKanji) return '';
     var cur = store.kanjiGroup || 0;
-    var chips = '<button class="kj-chip' + (cur === 0 ? ' on' : '') +
-      '" data-kgroup="0">ぜんぶ</button>';
-    g.MarugotoKanji.groups.forEach(function (gr) {
-      chips += '<button class="kj-chip' + (cur === gr.id ? ' on' : '') +
-        '" data-kgroup="' + gr.id + '" title="' + gr.chars + '">' + gr.id + '</button>';
-    });
     var label = cur === 0 ? '160字 ぜんぶ' :
-      'まとまり' + cur + '：' + g.MarugotoKanji.groups[cur - 1].chars;
-    return '<div class="kj-groupbar"><span class="kj-group-label">まとまり</span>' +
-      '<span class="kj-chips">' + chips + '</span>' +
-      '<span class="kj-group-chars">' + esc(label) + '</span></div>';
+      cur + '：<span class="kj-group-chars">' + esc(g.MarugotoKanji.groups[cur - 1].chars) + '</span>';
+    /* 17この 小さな ボタンを ならべず、1つの ボタンから えらぶ（ゆびで おしやすく） */
+    return '<div class="kj-groupbar"><button class="sub-btn kj-pick" id="btn-kgroup">' +
+      'かん字の まとまり　' + label + '　▼</button></div>';
   }
   function bindKanjiGroupBar(u, redraw) {
-    app.querySelectorAll('[data-kgroup]').forEach(function (el) {
-      el.onclick = function () {
-        store.kanjiGroup = parseInt(el.getAttribute('data-kgroup'), 10);
-        saveStore();
-        redraw();
-      };
-    });
+    var btn = document.getElementById('btn-kgroup');
+    if (!btn) return;
+    btn.onclick = function () {
+      var cur = store.kanjiGroup || 0;
+      var items = [{ id: 0, chars: '160字 ぜんぶ' }].concat(g.MarugotoKanji.groups);
+      var wrap = modal('<h2 class="modal-title">かん字の まとまりを えらぶ</h2>' +
+        '<div class="kj-pick-grid">' + items.map(function (gr) {
+          return '<button class="kj-pick-item' + (gr.id === cur ? ' on' : '') + '" data-kgroup="' + gr.id + '">' +
+            (gr.id === 0 ? 'ぜんぶ' : 'まとまり ' + gr.id) + '<small>' + esc(gr.chars) + '</small></button>';
+        }).join('') + '</div>');
+      wrap.querySelectorAll('[data-kgroup]').forEach(function (el) {
+        el.onclick = function () {
+          store.kanjiGroup = parseInt(el.getAttribute('data-kgroup'), 10);
+          saveStore();
+          wrap.remove();
+          redraw();
+        };
+      });
+    };
   }
 
   /* ---- わかる ---- */
@@ -3237,8 +3245,9 @@
     var wrap = modal('<h2 class="modal-title">あいことばを 入れる</h2>' +
       '<p class="modal-text">しゅっせき ばんごうと あいことばを 入れて ください。<br>' +
       '下の 字を タッチして 入れることも できます。</p>' +
-      '<div class="ak-form"><label>しゅっせき ばんごう <select id="ak-num">' + numOptions() + '</select></label>' +
-      '<textarea id="ak-input" rows="2" placeholder="あいことば（39字）">' + escText(prefill || '') + '</textarea>' +
+      '<div class="ak-form"><div class="ak-in-row"><label class="ak-num-label">ばんごう<select id="ak-num">' +
+      numOptions() + '</select></label>' +
+      '<textarea id="ak-input" rows="2" placeholder="あいことば（39字）">' + escText(prefill || '') + '</textarea></div>' +
       '<div class="ak-keyboard">' + Array.from(AK).map(function (c) {
         return '<button type="button" class="ak-key" data-ak="' + c + '">' + c + '</button>';
       }).join('') +

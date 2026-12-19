@@ -37,14 +37,14 @@
   .tb-right { display: flex; gap: 8px; min-width: 200px; justify-content: flex-end; }
   .tool {
     display: flex; flex-direction: column; align-items: center; gap: 0;
-    min-width: 64px; min-height: 52px; padding: 4px 8px;
+    min-width: 64px; min-height: 64px; padding: 4px 8px;
     background: #fff; border: 2px solid #d8c690; border-radius: 14px; font-size: 13px;
   }
   .tool.on { background: #ffe9a8; border-color: #e0a800; }
   .tool-big { font-size: 24px; font-weight: bold; line-height: 1.1; }
   .back-btn {
     display: inline-flex; align-items: center; gap: 6px;
-    min-height: 52px; padding: 8px 18px; font-size: 20px; font-weight: bold;
+    min-height: 64px; padding: 8px 18px; font-size: 20px; font-weight: bold;
     background: #fff; border: 2px solid #d8c690; border-radius: 14px;
   }
 
@@ -88,7 +88,7 @@
   .ak-btns { display: flex; gap: 10px; }
   .sub-btn {
     display: inline-flex; align-items: center; gap: 8px;
-    min-height: 56px; padding: 10px 20px; font-size: 20px; font-weight: bold;
+    min-height: 64px; padding: 10px 20px; font-size: 20px; font-weight: bold;
     background: #fff; border: 2px solid #b8a86a; border-radius: 16px;
   }
   .teacher-btn {
@@ -118,9 +118,9 @@
   .tile-sub { font-size: 16px; color: #666; }
 
   /* 学習画面 */
-  .mode-tabs { display: flex; gap: 10px; justify-content: center; padding: 10px 16px 0; flex: none; }
+  .mode-tabs { display: flex; gap: 10px; justify-content: center; padding: 4px 16px 0; flex: none; }
   .mode-tab {
-    flex: 1; max-width: 300px; min-height: 56px; font-size: 24px; font-weight: bold;
+    flex: 1; max-width: 300px; min-height: 64px; font-size: 24px; font-weight: bold;
     background: #fff; border: 3px solid #d8c690; border-radius: 16px 16px 0 0; border-bottom: none;
     color: #777;
   }
@@ -258,7 +258,7 @@
   .question .junjo.vertical .jj-arrow { font-size: 18px; }
   .question:has(> .visual.junjo.vertical) { gap: 6px; }
   .question:has(> .visual.junjo.vertical) .q-text { font-size: 27px; }
-  .question:has(> .visual.junjo) .choice { min-height: 52px; font-size: 25px; padding: 7px 16px; }
+  .question:has(> .visual.junjo) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
   /* 2つをならべてくらべる図：国8 */
   .visual.kurabete { gap: 14px; }
   .kb-head { display: flex; align-items: center; justify-content: center; gap: 18px; }
@@ -310,7 +310,7 @@
   .question .kb-chip { font-size: 25px; padding: 8px 18px; }
   .question .kb-col { min-width: 230px; padding: 9px 12px; }
   .question .kb-col .kb-chip { font-size: 23px; padding: 6px 14px; }
-  .question:has(> .visual.kurabete) .choice { min-height: 52px; font-size: 25px; padding: 7px 16px; }
+  .question:has(> .visual.kurabete) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
   /* ことばあそびの図：国9 */
   .visual.kotobaasobi.chain {
     flex-direction: row; align-items: center; justify-content: center;
@@ -342,8 +342,8 @@
   }
   .question .ka-word { font-size: 32px; padding: 10px 22px; }
   .question .ka-tile { width: 62px; height: 62px; font-size: 34px; }
-  .question:has(> .visual.kotobaasobi) .choice { min-height: 52px; font-size: 25px; padding: 7px 16px; }
-  .question:has(> .visual.blocks) .choice { min-height: 52px; font-size: 25px; padding: 7px 16px; }
+  .question:has(> .visual.kotobaasobi) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
+  .question:has(> .visual.blocks) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
   .question .visual.blocks { font-size: 27px; padding: 14px 28px; max-width: 980px; line-height: 1.5; }
   /* 本のたな：国15（わかる画面では本が1さつずつ並ぶ） */
   .visual.shelf { gap: 0; }
@@ -370,7 +370,7 @@
   .question .shelf-label { font-size: 23px; margin-bottom: 6px; }
   .question .shelf-spine { width: 50px; font-size: 19px; letter-spacing: 0; }
   .question .shelf-books .shelf-spine { height: 140px !important; }
-  .question:has(> .visual.shelf) .choice { min-height: 52px; font-size: 25px; padding: 7px 16px; }
+  .question:has(> .visual.shelf) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
   /* メモカード・チェックリスト：国11・国12 */
   .visual.memo { gap: 12px; }
   .memo-title { font-size: 26px; font-weight: bold; color: #8a6d1f; }
@@ -428,7 +428,7 @@
     grid-template-columns: minmax(440px, 640px); gap: 8px;
   }
   .question:has(> .visual.memo) .q-text { font-size: 29px; }
-  .question:has(> .visual.memo) .choice { min-height: 50px; font-size: 23px; padding: 6px 16px; line-height: 1.35; }
+  .question:has(> .visual.memo) .choice { min-height: 64px; font-size: 23px; padding: 6px 16px; line-height: 1.35; }
   .question:has(> .visual.memo) .q-feedback { min-height: 44px; }
   /* 本文カード：国13・国14（問題画面は本文と選択肢を横に並べる） */
   .visual.yomu {
@@ -466,7 +466,7 @@
   .question .yomu-title { font-size: 25px; margin-bottom: 4px; }
   .question .yomu-para { font-size: 22px; line-height: 1.48; margin: 4px 0; }
   .question:has(> .visual.yomu) .choice {
-    min-height: 50px; font-size: 23px; padding: 6px 16px; line-height: 1.35;
+    min-height: 64px; font-size: 23px; padding: 6px 16px; line-height: 1.35;
   }
   .question:has(> .visual.yomu) .q-feedback { min-height: 44px; }
   .question:has(> .visual.yomu) .ok-box,
@@ -489,7 +489,7 @@
   .question:has(> .visual.genkou) .q-choices {
     grid-template-columns: minmax(300px, 560px);
   }
-  .question:has(> .visual.genkou) .choice { min-height: 56px; font-size: 25px; }
+  .question:has(> .visual.genkou) .choice { min-height: 64px; font-size: 25px; }
   .question:has(> .visual.genkou) .q-text { font-size: 29px; }
   /* 正解時の小さな演出（れんしゅうの邪魔をしない範囲） */
   .choice.correct { animation: choice-pop 0.35s ease; }
@@ -723,12 +723,12 @@
   }
   .question:has(> .visual.kukutable) .choice,
   .question:has(> .visual.array) .choice,
-  .question:has(> .visual.dotgroups) .choice { min-height: 60px; font-size: 28px; }
+  .question:has(> .visual.dotgroups) .choice { min-height: 64px; font-size: 28px; }
   .question:has(> .visual.shape) .choice, .question:has(> .visual.box) .choice,
   .question:has(> .visual.net) .choice, .question:has(> .visual.tiling) .choice,
   .question:has(> .visual.hyou) .choice, .question:has(> .visual.classify) .choice,
   .question:has(> .visual.bunsu) .choice {
-    min-height: 56px; font-size: 25px;
+    min-height: 64px; font-size: 25px;
   }
   .question:has(> .visual.shape) .q-text, .question:has(> .visual.box) .q-text,
   .question:has(> .visual.net) .q-text, .question:has(> .visual.tiling) .q-text,
@@ -749,7 +749,7 @@
   .question .visual.hyou svg, .question .visual.classify svg,
   .question .visual.bunsu svg { width: 600px; }
   .wakaru .visual.classify svg, .wakaru .visual.bunsu svg { width: 560px; }
-  .question:has(> .visual.classify) .choice { min-height: 52px; font-size: 22px; }
+  .question:has(> .visual.classify) .choice { min-height: 64px; font-size: 22px; }
   .visual.hissan { background: #fff; border: 3px solid #d8c690; border-radius: 18px; padding: 10px 26px 14px; }
   .hs-row { display: flex; align-items: flex-end; }
   .hs-op { width: 44px; text-align: center; font-size: 44px; font-weight: bold; line-height: 1.15; }
@@ -788,7 +788,7 @@
   .learn.kokugo .choice { border-color: #f2a7bb; }
   .choice.correct { background: #d9f2d9; border-color: #3a9d3a; }
   .choice.wrong { background: #f6dede; border-color: #c0392b; color: #999; }
-  .q-feedback { min-height: 56px; display: flex; align-items: center; max-width: 1050px; }
+  .q-feedback { min-height: 64px; display: flex; align-items: center; max-width: 1050px; }
   .ok-box, .ng-box, .hint-box {
     display: flex; align-items: center; gap: 12px;
     font-size: 24px; line-height: 1.45; border-radius: 16px; padding: 12px 22px;
@@ -873,13 +873,15 @@
     justify-content: center; padding: 2px 0 8px; white-space: nowrap;
   }
   .kj-group-label { font-size: 19px; font-weight: bold; color: #888; }
-  .kj-chips { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
-  .kj-chip {
-    min-width: 40px; min-height: 42px; padding: 4px 8px; font-size: 18px; font-weight: bold;
-    background: #fff; border: 2px solid #d8c690; border-radius: 12px; color: #666;
+  .kj-pick { font-size: 21px; }
+  .kj-pick .kj-group-chars { letter-spacing: 1px; }
+  .kj-pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; }
+  .kj-pick-item {
+    min-height: 64px; padding: 6px 10px; font-size: 20px; font-weight: bold; line-height: 1.3;
+    background: #fff; border: 2px solid #d8c690; border-radius: 14px; color: #444;
   }
-  .kj-chip.on { background: #ffe9a8; border-color: #e0a800; color: #333; }
-  .kj-group-chars { font-size: 19px; font-weight: bold; letter-spacing: 1px; }
+  .kj-pick-item small { display: block; font-size: 17px; letter-spacing: 1px; color: #666; }
+  .kj-pick-item.on { background: #ffe9a8; border-color: #e0a800; color: #333; }
 
   /* なぞり書き（国10） */
   .trace-wrap { display: flex; align-items: center; gap: 24px; }
@@ -1007,7 +1009,7 @@
     text-align: center; padding: 6px 0;
   }
   .side-names { font-size: 14px; line-height: 1.5; color: #555; }
-  .own-island-side .rpg-main-btn { width: 100%; min-height: 60px; font-size: 24px; }
+  .own-island-side .rpg-main-btn { width: 100%; min-height: 64px; font-size: 24px; }
   .own-island-side .sub-btn { width: 100%; justify-content: center; }
 
   /* 島の地図：画面全体が海、島が浮かぶ。左＝国語の海、右＝算数の海 */
@@ -1051,7 +1053,7 @@
   .sea-island.not-ready { opacity: 0.55; cursor: default; }
   .sea-island.not-ready .sea-island-img { filter: grayscale(0.85) drop-shadow(0 5px 5px rgba(0,70,110,0.4)); }
   .sea-island-label {
-    margin-top: -7%; padding: 2px 8px 3px; border-radius: 10px; text-align: center;
+    margin-top: -7%; padding: 2px 5px 3px; border-radius: 10px; text-align: center;
     background: rgba(255, 255, 255, 0.88); box-shadow: 0 2px 6px rgba(0, 60, 90, 0.3);
     display: flex; flex-direction: column; line-height: 1.12; max-width: 112%;
   }
@@ -1060,7 +1062,10 @@
   .sea-island.cleared .sea-island-label { background: rgba(255, 240, 180, 0.95); border-bottom-color: #f0a500; }
   .sea-island-name { font-size: 14px; font-weight: bold; white-space: nowrap; }
   .sea-island-unit { font-size: 11.5px; color: #555; line-height: 1.05; }
-  .sea-medal { position: absolute; top: -4%; right: 2%; width: 30px; height: 30px; font-size: 17px; z-index: 4; }
+  .sea-medal {
+    display: inline-flex; width: 20px; height: 20px; font-size: 12px; border-width: 2px;
+    vertical-align: -3px; margin-right: 2px;
+  }
   .map-own-island {
     position: absolute; z-index: 4; left: 50%; top: 49%; width: 25.5%;
     transform: translate(-50%, -50%);
@@ -1119,20 +1124,22 @@
   .result-reward-img { width: 150px; height: 150px; }
   .result-medal { width: 92px; height: 92px; font-size: 54px; border-width: 5px; }
 
-  .modal:has(.ak-keyboard) { padding: 14px 30px; gap: 10px; }
+  .modal:has(.ak-keyboard) { padding: 14px 30px; gap: 10px; width: 900px; max-width: 900px; }
   .modal:has(.ak-keyboard) .modal-title { font-size: 29px; }
   .modal:has(.ak-keyboard) .modal-text { font-size: 20px; line-height: 1.45; }
   .modal:has(.ak-keyboard) .ak-form { gap: 9px; }
-  .modal:has(.ak-keyboard) .ak-form textarea { font-size: 23px; padding: 8px 12px; }
+  .modal:has(.ak-keyboard) .ak-form textarea { font-size: 23px; padding: 8px 12px; width: 620px; }
+  .ak-in-row { display: flex; align-items: center; gap: 14px; }
+  .ak-num-label { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 18px; }
   .ak-keyboard {
-    display: grid; grid-template-columns: repeat(8, 58px); gap: 6px; justify-content: center;
+    display: grid; grid-template-columns: repeat(11, 64px); gap: 6px; justify-content: center;
   }
   .ak-key {
-    min-height: 46px; font-size: 23px; font-weight: bold; background: #fff;
+    min-height: 64px; font-size: 26px; font-weight: bold; background: #fff;
     border: 2px solid #d8c690; border-radius: 13px;
   }
   .ak-key:active { background: #ffe9a8; }
-  .ak-key-wide { grid-column: span 4; font-size: 21px; background: #fff3c4; }
+  .ak-key-wide { grid-column: span 3; font-size: 21px; background: #fff3c4; }
 
   /* ===== 先生機能（段階5）：子ども画面と配色を変える ===== */
   .teacher-btn.holding { background: #dfe8ee; border-color: #5b7a8c; color: #23404f; }
