@@ -6,7 +6,7 @@ const vm = require('vm');
 
 const box = {};
 const ctx = vm.createContext({ globalThis: box, console });
-['data/youryou.js', 'data/kanji.js', 'data/kokugo.js', 'data/sansu.js', 'app.js'].forEach(f => {
+['data/youryou.js', 'data/kanji.js', 'data/furigana.js', 'data/kokugo.js', 'data/sansu.js', 'app.js'].forEach(f => {
   vm.runInContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx, { filename: f });
 });
 const M = box.Marugoto, Y = box.MarugotoYouryou, K = box.MarugotoKanji;
@@ -2857,9 +2857,23 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('漢字：問題の種類がそろっている',
     ['yomi-bun', 'kanji-erabu', 'okurigana', 'jukugo-yomi', 'jukugo-kanji', 'on-kun', 'trace']
       .every(k2 => kindsSeen.has(k2)), [...kindsSeen]);
-  t('漢字：なぞり判定は基準どおり（45%以上・外れ65%以下で合格）',
-    M.judgeTrace(0.45, 0.65) && M.judgeTrace(1, 0) &&
-    !M.judgeTrace(0.44, 0) && !M.judgeTrace(1, 0.66) && !M.judgeTrace(0, 1));
+  {
+    /* 「十」の形の字で、なぞり判定をためす */
+    const N = M.TRACE_N, glyph = new Array(N * N).fill(0);
+    for (let y = 8; y <= 60; y++) for (let x = 32; x <= 35; x++) glyph[y * N + x] = 1;
+    for (let x = 8; x <= 60; x++) for (let y = 32; y <= 35; y++) glyph[y * N + x] = 1;
+    const line = (x0, y0, x1, y1) => { const a = []; for (let k = 0; k <= 40; k++) a.push({ x: x0 + (x1 - x0) * k / 40, y: y0 + (y1 - y0) * k / 40 }); return a; };
+    const judge = st => M.judgeTraceCells(glyph, M.traceTouchedCells(st), st.length);
+    const good = judge([line(45, 170, 300, 170), line(170, 45, 170, 300)]);
+    const shifted = judge([line(45, 176, 300, 176), line(176, 45, 176, 300)]);
+    const half = judge([line(45, 170, 300, 170)]);
+    const zig = []; for (let y = 20; y < 330; y += 25) zig.push(line(10, y, 330, y + 12));
+    const zigzag = judge(zig);
+    const fill = []; for (let y = 20; y < 330; y += 8) fill.push(line(10, y, 330, y));
+    t('漢字：なぞり判定（字の上を2画なぞると合格・少しずれても合格）', good.ok && shifted.ok, JSON.stringify([good, shifted]));
+    t('漢字：なぞり判定（半分だけ・ぐるぐる・ぬりつぶしは不合格）',
+      !half.ok && !judge(zig).ok && !judge(fill).ok && !zigzag.ok, JSON.stringify([half, zigzag]));
+  }
   t('国10に指導要領IDが付いている',
     J(kokugo10.youryou) === J(['国知⑴エ', '国知⑶ウ', '国知⑴ア']));
   t('国10の場面絵がある',
@@ -3215,6 +3229,56 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     fs.existsSync(path.join(__dirname, 'COVERAGE.md')) &&
     (() => { const cov = fs.readFileSync(path.join(__dirname, 'COVERAGE.md'), 'utf8');
       return Y.all.every(y => cov.includes(y.id)); })());
+}
+
+/* ---------- 見直し（ふりがな・やり直し） ---------- */
+{
+  const R = x => M.rubyHtml(x, true);
+  t('ふりがな：2年の漢字に自動でルビがつく',
+    R('公園で 3時20分から 50分間 あそびました。').includes('<ruby>公園<rt>こうえん</rt></ruby>') &&
+    R('3時20分').includes('<ruby>分<rt>ぷん</rt></ruby>') &&
+    R('3分の1').includes('<ruby>分<rt>ぶん</rt></ruby>') &&
+    R('なき声').includes('<rt>ごえ</rt>') && R('お話').includes('<rt>はなし</rt>') &&
+    R('右の 行から').includes('<rt>ぎょう</rt>') && R('学校へ 行きました').includes('<rt>い</rt>'),
+    [R('3時20分'), R('3分の1'), R('なき声')].join(' '));
+  t('ふりがな：記法 {漢字|かんじ} はそのまま、属性用は文字だけ',
+    R('{自由帳|じゆうちょう}と 名前').includes('<ruby>自由帳<rt>じゆうちょう</rt></ruby>') &&
+    M.escText('{自由帳|じゆうちょう}<"') === '自由帳&lt;&quot;');
+  t('ふりがな：自動ルビを止められる（国10の問題用）',
+    !M.rubyHtml('「夏」の 読み方', false).includes('<ruby>'));
+  /* 子どもが読む文の 2年の漢字に ルビが ついているか（国10は除く） */
+  const G2 = new Set(K.g2.split(''));
+  let miss = 0, seen = 0;
+  UNITS.filter(u => u.id !== 'kokugo-10').forEach(u => {
+    const rng = M.makeRng(7);
+    for (let i = 0; i < 40; i++) {
+      const q = u.mondai.make(rng, i % 4, 'renshu', 0);
+      [q.text, q.explain].concat(q.choices || []).forEach(x => {
+        const bare = R(x).replace(/<ruby>.*?<\/ruby>/g, '');
+        [...bare].forEach(c => { if (G2.has(c)) miss++; });
+        [...M.plainText(x)].forEach(c => { if (G2.has(c)) seen++; });
+      });
+    }
+  });
+  t('ふりがな：問題文・選択肢・説明の2年の漢字すべてにルビがある', seen > 1000 && miss === 0, `${seen}字中 ${miss}字なし`);
+  t('ふりがな：辞書を読みこむ（index.html）',
+    fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').includes('<script src="data/furigana.js"></script>'));
+
+  /* やり直し：まちがえた問題は 3問あとに もう一度。最後でも 出る */
+  const s = { index: 0, queue: ['a', 'b', 'c', 'd', 'e'], retryLater: [] };
+  M.scheduleRetry(s, 'a');
+  const order = ['a'];
+  while (M.advanceSession(s)) order.push(s.queue[s.index]);
+  t('やり直し：まちがえた問題は3問あとに出る', J(order) === J(['a', 'b', 'c', 'd', 'a', 'e']), J(order));
+  const s2 = { index: 4, queue: ['a', 'b', 'c', 'd', 'e'], retryLater: [] };
+  M.scheduleRetry(s2, 'e');
+  t('やり直し：最後の問題でまちがえても、おしまいに ならず もう一度出る',
+    !M.isLastQuestion(s2) && M.advanceSession(s2) && s2.queue[s2.index] === 'e' && M.isLastQuestion(s2));
+  const appSrcA = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  t('やり直し：やり直しの問題は せいかい数に 入れない（二重に数えない）',
+    (appSrcA.match(/if \(tries === 0 && !q\._retried\) \{ s\.correct\+\+/g) || []).length === 2);
+  t('ボスせん：国10のボスは160字ぜんぶから出る',
+    appSrcA.includes("var group = mode === 'tashikame' ? 0 : (store.kanjiGroup || 0);"));
 }
 
 /* ---------- 結果 ---------- */

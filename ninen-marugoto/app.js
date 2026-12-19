@@ -389,15 +389,107 @@
     return String(code).replace(/(.{4})(?=.)/g, '$1 ');
   }
 
-  /* ---- ふりがな記法 {漢字|かんじ} ---- */
-  function rubyHtml(text) {
-    return String(text)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      .replace(/\{([^|{}]+)\|([^{}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>');
+  /* ---- ふりがな ----
+     1) 記法 {漢字|かんじ} は そのまま ルビにする（3年いじょうの 字など）。
+     2) それ以外の 2年の 漢字は、data/furigana.js の 辞書で 自動で ルビを ふる。
+        辞書の キーは 漢字の つながり（数字の あとは 先頭に #）、値は
+        { つづく ひらがな: 読み }（"" ふつう、"$" ひらがなが つづかない、
+        "^" ひらがなの すぐ あと）。辞書に ない 字には ふらない（まちがった
+        読みを 出さないため）。
+     3) 国10（かん字）の 画面は 読みが 答えに なるので 自動ルビを 止める
+        （autoRuby = false）。 */
+  var autoRuby = true;
+  var KANJI_CH = /[\u3400-\u9fff\u3005]/;
+  var HIRA_CH = /[\u3041-\u3093]/;
+  function htmlText(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  /* 数字の あとの 読みかえ（1分→いっぷん の「ぷん」など） */
+  function counterReading(key, reading, digit) {
+    if (digit === null) return reading;
+    if (/^#分/.test(key) && /^ふん/.test(reading) && '134680'.indexOf(digit) >= 0) {
+      return 'ぷん' + reading.slice(2);
+    }
+    if (key === '#羽') return digit === '3' ? 'ば' : ('680'.indexOf(digit) >= 0 ? 'ぱ' : 'わ');
+    return reading;
+  }
+  function furiganaEntry(key, next, afterHira) {
+    var dict = g.MarugotoFurigana;
+    var e = dict && Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : null;
+    if (!e) return null;
+    if (next) {
+      if (next.length >= 2 && e[next.slice(0, 2)]) return e[next.slice(0, 2)];
+      if (e[next.charAt(0)]) return e[next.charAt(0)];
+    }
+    if (afterHira && e['^']) return e['^'];
+    if (!next && e.$) return e.$;
+    return e[''] || null;
+  }
+  /* 漢字の つながり run に ルビを ふった HTML を かえす */
+  function rubyRun(run, next, afterHira, digit) {
+    var chars = Array.from(run), out = '', i = 0;
+    while (i < chars.length) {
+      var found = null;
+      for (var j = chars.length; j > i; j--) {
+        var sub = chars.slice(i, j).join('');
+        var nx = j === chars.length ? next : '';
+        var ah = i === 0 ? afterHira : false;
+        if (i === 0 && digit !== null) {
+          var r0 = furiganaEntry('#' + sub, nx, ah);
+          if (r0) { found = { len: j - i, s: sub, r: counterReading('#' + sub, r0, digit) }; break; }
+        }
+        var r1 = furiganaEntry(sub, nx, ah);
+        if (r1) { found = { len: j - i, s: sub, r: r1 }; break; }
+      }
+      if (found) {
+        out += '<ruby>' + found.s + '<rt>' + found.r + '</rt></ruby>';
+        i += found.len;
+      } else {
+        out += chars[i]; i++;
+      }
+    }
+    return out;
+  }
+  function autoRubyText(text) {
+    var chars = Array.from(String(text)), out = '';
+    for (var i = 0; i < chars.length;) {
+      if (!KANJI_CH.test(chars[i])) { out += htmlText(chars[i]); i++; continue; }
+      var j = i;
+      while (j < chars.length && KANJI_CH.test(chars[j])) j++;
+      var run = chars.slice(i, j).join('');
+      var next = '';
+      for (var k = j; k < j + 2 && k < chars.length && HIRA_CH.test(chars[k]); k++) next += chars[k];
+      /* 「3分の1」のように「の」の あとに 数字が つづく ときは「の#」 */
+      if (next.charAt(0) === 'の' && /[0-9０-９]/.test(chars[j + 1] || '')) next = 'の#';
+      var prev = i > 0 ? chars[i - 1] : '';
+      var digit = /[0-9]/.test(prev) ? prev : (/[０-９]/.test(prev) ? String.fromCharCode(prev.charCodeAt(0) - 0xfee0) : null);
+      /* 「なき声」の ように ひらがなに つづく ときは にごる。ただし
+         ことばの 頭の「お」「ご」（お話・ご本）は べつ */
+      var afterHira = HIRA_CH.test(prev) &&
+        !(/[おご]/.test(prev) && !(i > 1 && HIRA_CH.test(chars[i - 2])));
+      out += rubyRun(run, next, afterHira, digit);
+      i = j;
+    }
+    return out;
+  }
+  function rubyHtml(text, auto) {
+    var src = String(text), out = '', last = 0, m;
+    var useAuto = auto === undefined ? autoRuby : auto;
+    var re = /\{([^|{}]+)\|([^{}]+)\}/g;
+    while ((m = re.exec(src))) {
+      var before = src.slice(last, m.index);
+      out += useAuto ? autoRubyText(before) : htmlText(before);
+      out += '<ruby>' + htmlText(m[1]) + '<rt>' + htmlText(m[2]) + '</rt></ruby>';
+      last = re.lastIndex;
+    }
+    var rest = src.slice(last);
+    return out + (useAuto ? autoRubyText(rest) : htmlText(rest));
   }
   function plainText(text) { /* 漢字のまま */
     return String(text).replace(/\{([^|{}]+)\|[^{}]+\}/g, '$1');
   }
+  /* 属性・SVGの<text>・textarea など、ルビを入れられない所に使う */
+  function escText(text) { return htmlText(plainText(text)); }
 
   var UI_TEXT = [
     '2ねん まるごと', 'こくご', 'さんすう', 'しゅっせき ばんごう', 'あいことば',
@@ -420,12 +512,74 @@
     '見た目を かえる', 'たんけん', 'クリア', 'ごほうび', 'せいちょう'
   ];
 
-  /* なぞり書きの判定（きびしくしすぎない基準）：
-     見本の字の線があるマスのうち、なぞれた割合（coverage）が45%以上で、
-     なぞったマスのうち見本の線から外れた割合（outside）が65%以下なら合格。
-     筆順や線の正確さは見ない（形を大きくとらえられたら合格）。 */
-  function judgeTrace(coverage, outside) {
-    return coverage >= 0.45 && outside <= 0.65;
+  /* ---- なぞり書きの判定 ----
+     340px四方の書くわくを5pxのマス（68×68）に分け、見本の字のマス
+     （glyph）と、なぞったマス（touched：線の太さの半分7pxの範囲）を
+     くらべる。ぐちゃぐちゃに ぬりつぶしても合格しないように、次を
+     すべて満たしたときだけ合格にする（筆順は見ない）。
+       coverage … 見本のマスのうち、なぞった線から15px以内にある割合
+       inside   … なぞったマスのうち、見本の線の上か5px以内にある割合
+       far      … なぞったマスのうち、見本の線から20pxより遠い割合
+       ink      … なぞったマスの数 ÷ 見本のマスの数（ぬりすぎ）
+       strokes  … 書いた画の数（指をはなした回数）。2画以上 */
+  var TRACE_SIZE = 340, TRACE_CELL = 5, TRACE_N = TRACE_SIZE / TRACE_CELL;
+  var TRACE_RULE = { coverage: 0.7, inside: 0.75, far: 0.08, ink: 1.15, strokes: 2 };
+  function traceDistances(mask) {
+    /* mask のマスからの距離（マス数、8方向）。マスがなければ大きな数 */
+    var N = TRACE_N, dist = new Array(N * N), queue = [], head = 0;
+    for (var i = 0; i < N * N; i++) {
+      if (mask[i]) { dist[i] = 0; queue.push(i); } else dist[i] = 9999;
+    }
+    while (head < queue.length) {
+      var c = queue[head++], x = c % N, y = (c - x) / N;
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        var nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= N || ny >= N) continue;
+        var n = ny * N + nx;
+        if (dist[n] > dist[c] + 1) { dist[n] = dist[c] + 1; queue.push(n); }
+      }
+    }
+    return dist;
+  }
+  function traceTouchedCells(strokes) {
+    /* strokes: [[{x,y},…],…]（340px四方の座標）→ なぞったマス */
+    var N = TRACE_N, C = TRACE_CELL, R = 7, out = new Array(N * N).fill(0);
+    function mark(px, py) {
+      var x0 = Math.max(0, Math.floor((px - R) / C)), x1 = Math.min(N - 1, Math.floor((px + R) / C));
+      var y0 = Math.max(0, Math.floor((py - R) / C)), y1 = Math.min(N - 1, Math.floor((py + R) / C));
+      for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
+        var cx = x * C + C / 2, cy = y * C + C / 2;
+        if ((cx - px) * (cx - px) + (cy - py) * (cy - py) <= R * R) out[y * N + x] = 1;
+      }
+    }
+    (strokes || []).forEach(function (st) {
+      for (var i = 0; i < st.length; i++) {
+        var a = st[i], b = st[i + 1] || st[i];
+        var steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 2));
+        for (var k = 0; k <= steps; k++) mark(a.x + (b.x - a.x) * k / steps, a.y + (b.y - a.y) * k / steps);
+      }
+    });
+    return out;
+  }
+  function judgeTraceCells(glyph, touched, strokeCount) {
+    var N2 = TRACE_N * TRACE_N, gTotal = 0, tTotal = 0;
+    for (var i = 0; i < N2; i++) { if (glyph[i]) gTotal++; if (touched[i]) tTotal++; }
+    var r = { ok: false, coverage: 0, inside: 0, far: 1, ink: 0, strokes: strokeCount | 0 };
+    if (!gTotal || !tTotal) return r;
+    var distG = traceDistances(glyph), distT = traceDistances(touched);
+    var covered = 0, inside = 0, far = 0;
+    for (var j = 0; j < N2; j++) {
+      if (glyph[j] && distT[j] <= 3) covered++;
+      if (touched[j]) {
+        if (distG[j] <= 1) inside++;
+        if (distG[j] > 4) far++;
+      }
+    }
+    r.coverage = covered / gTotal; r.inside = inside / tTotal;
+    r.far = far / tTotal; r.ink = tTotal / gTotal;
+    r.ok = r.coverage >= TRACE_RULE.coverage && r.inside >= TRACE_RULE.inside &&
+      r.far <= TRACE_RULE.far && r.ink <= TRACE_RULE.ink && r.strokes >= TRACE_RULE.strokes;
+    return r;
   }
 
 
@@ -473,6 +627,24 @@
     if (mode === 'yatte') return 3;
     if (mode === 'renshu') return tc.renshu;
     return tc.tashikame || (u && u.tashikame && u.tashikame.count) || 5;
+  }
+  /* れんしゅうでまちがえた問題は、ほかの問題を3問はさんでから
+     もう一度出す（すぐ出すと答えを写すだけになるため）。
+     のこりの問題が足りないときは、さいごに出す。 */
+  var RETRY_GAP = 3;
+  function scheduleRetry(s, q) {
+    s.retryLater.push({ q: q, due: s.index + RETRY_GAP + 1 });
+  }
+  function advanceSession(s) {
+    s.index++;
+    if (s.retryLater.length &&
+        (s.index >= s.retryLater[0].due || s.index >= s.queue.length)) {
+      s.queue.splice(s.index, 0, s.retryLater.shift().q);
+    }
+    return s.index < s.queue.length;
+  }
+  function isLastQuestion(s) {
+    return s.index >= s.queue.length - 1 && !s.retryLater.length;
   }
   function passCount(total) { return Math.ceil(total * 0.8); } /* 5問→4問、10問→8問 */
   var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -578,7 +750,9 @@
 
   g.Marugoto = {
     UNITS: UNITS, UNIT_ORDER: UNIT_ORDER, makeRng: makeRng,
-    judgeTrace: judgeTrace,
+    TRACE_SIZE: TRACE_SIZE, TRACE_N: TRACE_N, TRACE_RULE: TRACE_RULE,
+    traceTouchedCells: traceTouchedCells, judgeTraceCells: judgeTraceCells,
+    traceDistances: traceDistances,
     newState: newState, cleanState: cleanState,
     AK: AK, AK_LEN: AK_LEN, akEncode: akEncode, akDecode: akDecode, akGroups: akGroups,
     RPG: RPG, HERO_PATTERNS: HERO_PATTERNS, HERO_STAGE_AT: HERO_STAGE_AT,
@@ -594,10 +768,11 @@
     isIslandSkyPoint: isIslandSkyPoint, islandStaticObstacle: islandStaticObstacle,
     islandSegmentSafe: islandSegmentSafe, islandWalkSegmentSafe: islandWalkSegmentSafe,
     islandWalkPath: islandWalkPath,
-    rubyHtml: rubyHtml, plainText: plainText,
+    rubyHtml: rubyHtml, plainText: plainText, escText: escText,
     defaultTeacher: defaultTeacher, cleanTeacher: cleanTeacher,
     orderedUnits: orderedUnits, isUnitOpen: isUnitOpen,
     sessionCount: sessionCount, passCount: passCount,
+    scheduleRetry: scheduleRetry, advanceSession: advanceSession, isLastQuestion: isLastQuestion,
     teacherCodeEncode: teacherCodeEncode, teacherCodeDecode: teacherCodeDecode,
     parseClass: parseClass, classCsv: classCsv, makePrintQuestions: makePrintQuestions,
     TASHIKAME_LABEL: TASHIKAME_LABEL,
@@ -647,6 +822,19 @@
   }
 
   var app = document.getElementById('app');
+  var stage = document.getElementById('stage') || document.body;
+  /* 1366×768の設計サイズの画面を、表示域に合わせて縮小・拡大して
+     まん中に置く（Chromebookのブラウザは高さ640px前後しかないため）。 */
+  var STAGE_W = 1366, STAGE_H = 768;
+  function fitStage() {
+    if (stage === document.body) return;
+    var s = Math.min(window.innerWidth / STAGE_W, window.innerHeight / STAGE_H);
+    var x = Math.max(0, (window.innerWidth - STAGE_W * s) / 2);
+    var y = Math.max(0, (window.innerHeight - STAGE_H * s) / 2);
+    stage.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + s + ')';
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
   function esc(s) { return rubyHtml(s); }
   function unitById(id) { return UNITS.filter(function (u) { return u.id === id; })[0]; }
   function stars(u) {
@@ -686,7 +874,7 @@
     var slots = rewards.map(function (u) {
       var r = rpgOf(u.id), spot = REWARD_SPOTS[r.index];
       return '<span class="island-reward kind-' + r.kind + '" data-index="' + r.index +
-        '" data-kind="' + r.kind + '" title="' + esc(r.reward) +
+        '" data-kind="' + r.kind + '" title="' + escText(r.reward) +
         '" style="left:' + spot[0] + '%;top:' + spot[1] + '%;width:' + spot[2] +
         '%;z-index:' + (10 + Math.round(spot[1])) + '">' +
         '<span class="reward-shadow"></span>' +
@@ -873,9 +1061,20 @@
   function bindTools() {
     document.body.classList.toggle('no-furigana', !store.furigana);
     var bf = document.getElementById('btn-furigana');
-    if (bf) bf.onclick = function () { store.furigana = !store.furigana; saveStore(); render(); };
+    /* 画面を作り直さずに切りかえる（作り直すと、れんしゅうや
+       ボスせんが はじめからに なってしまうため）。 */
+    if (bf) bf.onclick = function () {
+      store.furigana = !store.furigana; saveStore();
+      document.body.classList.toggle('no-furigana', !store.furigana);
+      bf.classList.toggle('on', store.furigana);
+    };
     var bo = document.getElementById('btn-sound');
-    if (bo) bo.onclick = function () { store.sound = !store.sound; saveStore(); render(); };
+    if (bo) bo.onclick = function () {
+      store.sound = !store.sound; saveStore();
+      bo.classList.toggle('on', store.sound);
+      var ic = bo.querySelector('img.ic');
+      if (ic) ic.src = 'assets/icons/' + (store.sound ? 'music' : 'music-off') + '.svg';
+    };
   }
   function beep(ok) {
     if (!store.sound) return;
@@ -1175,7 +1374,7 @@
         '<div class="kj-main">' +
         '<div class="kj-box' + (A ? ' anim-pop' : '') + '">' +
         '<span class="kj-cross kj-cross-v"></span><span class="kj-cross kj-cross-h"></span>' +
-        '<span class="kj-ch">' + esc(v.ch) + '</span></div>' +
+        '<span class="kj-ch">' + escText(v.ch) + '</span></div>' +
         '<div class="kj-readings">' +
         '<div class="kj-read kj-on' + (A ? ' anim-fade-up' : '') + '"' + dl(0.45) + '>' +
         '<span class="kj-read-label">音の 読み方</span><span class="kj-read-val">' + esc(v.on) + '</span></div>' +
@@ -1184,7 +1383,7 @@
         '</div></div>' +
         '<div class="kj-words">' + (v.words || []).map(function (w, i) {
           return '<span class="kj-word' + (A ? ' anim-pop' : '') + '"' + dl(1.25 + i * 0.4) + '>' +
-            esc(w.w) + '<span class="kj-word-r">（' + esc(w.r) + '）</span></span>';
+            escText(w.w) + '<span class="kj-word-r">（' + esc(w.r) + '）</span></span>';
         }).join('') + '</div></div>';
     }
     if (v.type === 'sakuranbo') {
@@ -1466,18 +1665,18 @@
               (y + cell / 2 + 9) + '" text-anchor="middle" font-size="27" ' +
               'font-weight="bold" fill="#333"' +
               (A ? ' class="svg-fade" style="animation-delay:' +
-                delay.toFixed(2) + 's"' : '') + '>' + esc(ch.charAt(0)) + '</text>' +
+                delay.toFixed(2) + 's"' : '') + '>' + escText(ch.charAt(0)) + '</text>' +
               '<text x="' + (x + cell - 11) + '" y="' + (y + cell - 5) +
               '" text-anchor="middle" font-size="20" font-weight="bold" ' +
               'fill="#333"' +
               (A ? ' class="svg-fade" style="animation-delay:' +
-                delay.toFixed(2) + 's"' : '') + '>' + esc(ch.charAt(1)) + '</text>';
+                delay.toFixed(2) + 's"' : '') + '>' + escText(ch.charAt(1)) + '</text>';
           } else if (ch) {
             svg += '<text x="' + (x + cell / 2) + '" y="' +
               (y + cell / 2 + 10) + '" text-anchor="middle" font-size="28" ' +
               'font-weight="bold" fill="#333"' +
               (A ? ' class="svg-fade" style="animation-delay:' +
-                delay.toFixed(2) + 's"' : '') + '>' + esc(ch) + '</text>';
+                delay.toFixed(2) + 's"' : '') + '>' + escText(ch) + '</text>';
           } else if (v.mark && v.mark[0] === ci && v.mark[1] === ri) {
             svg += '<text x="' + (x + cell / 2) + '" y="' +
               (y + cell / 2 + 10) + '" text-anchor="middle" font-size="26" ' +
@@ -1552,7 +1751,7 @@
         '" height="34" rx="8" fill="#f28ba8" stroke="#c2185b" stroke-width="3"' +
         (A ? ' class="svg-grow-x" style="animation-delay:0.55s"' : '') + '/>' +
         '<text x="' + ((startX + endX) / 2).toFixed(1) + '" y="43" text-anchor="middle" font-size="21" font-weight="bold" fill="#6a1030"' +
-        (A ? ' class="svg-fade" style="animation-delay:1.35s"' : '') + '>' + esc(v.label || '') + '</text>' +
+        (A ? ' class="svg-fade" style="animation-delay:1.35s"' : '') + '>' + escText(v.label || '') + '</text>' +
         '<line x1="' + startX.toFixed(1) + '" y1="52" x2="' + startX.toFixed(1) + '" y2="86" stroke="#c2185b" stroke-width="3" stroke-dasharray="5 4"' +
         (A ? ' class="svg-fade" style="animation-delay:1.45s"' : '') + '/>' +
         '<line x1="' + endX.toFixed(1) + '" y1="52" x2="' + endX.toFixed(1) + '" y2="86" stroke="#c2185b" stroke-width="3" stroke-dasharray="5 4"' +
@@ -1649,7 +1848,7 @@
             (c.unit === 'dL' ? t / 100 : t) + '</text>';
         }
         return '<text x="' + (boxX + boxW / 2) + '" y="30" text-anchor="middle" font-size="24" font-weight="bold" fill="#333">' +
-          esc(c.label) + '</text>' +
+          escText(c.label) + '</text>' +
           (A ? '<rect x="' + (boxX + boxW / 2 - 4) + '" y="34" width="8" height="' +
             Math.max(8, kBot - waterH - 34).toFixed(1) +
             '" fill="#4a90d9" class="pour-stream" style="animation-delay:' + (0.25 + i * 0.5).toFixed(2) + 's"/>' : '') +
@@ -1660,7 +1859,7 @@
           ' L' + (boxX + boxW) + ' ' + kTop + '" fill="none" stroke="#555" stroke-width="4" stroke-linejoin="round"/>' +
           ticks +
           '<text x="' + (boxX + boxW + 20) + '" y="' + (kTop - 14) + '" font-size="18" font-weight="bold" fill="#555">' +
-          esc(c.unit) + '</text>';
+          escText(c.unit) + '</text>';
       }).join('');
       return '<div class="visual kasa"><svg viewBox="0 0 ' + kW + ' 232" role="img" aria-label="ます">' +
         parts + '</svg></div>';
@@ -1691,7 +1890,7 @@
         (A ? ' class="svg-grow-x" style="animation-delay:0.30s;animation-duration:1.15s"' : '') + '/>' +
         '<text x="' + ((tx0 + markX) / 2).toFixed(1) + '" y="59" text-anchor="middle" font-size="20" font-weight="bold" fill="#6a1030"' +
         (A ? ' class="svg-fade" style="animation-delay:1.30s"' : '') + '>' +
-        esc(v.label || '') + '</text>' +
+        escText(v.label || '') + '</text>' +
         '<rect x="34" y="' + (tY - 8) + '" width="692" height="46" rx="8" fill="#fff3b0" stroke="#d8a93c" stroke-width="3"/>' +
         tticks + tlabels +
         '<g' + (A ? ' class="svg-fade" style="animation-delay:1.50s"' : '') + '>' +
@@ -1714,14 +1913,14 @@
             's;animation-duration:0.65s"' : '') + '/>' +
           '<text x="' + (x + w / 2).toFixed(1) + '" y="65" text-anchor="middle" font-size="22" font-weight="bold" fill="#fff"' +
           (A ? ' class="svg-fade" style="animation-delay:' + (0.75 + i * 0.65).toFixed(2) + 's"' : '') + '>' +
-          esc(p.label) + '</text>';
+          escText(p.label) + '</text>';
       }).join('');
       return '<div class="visual obi"><svg viewBox="0 0 760 140" role="img" aria-label="帯図">' +
         oparts +
         '<path d="M' + ox0 + ' 96 v12 h' + ow + ' v-12" fill="none" stroke="#555" stroke-width="3"/>' +
         '<text x="380" y="134" text-anchor="middle" font-size="27" font-weight="bold" fill="#333"' +
         (A ? ' class="svg-pop" style="animation-delay:' + (0.6 + v.parts.length * 0.65).toFixed(2) + 's"' : '') + '>' +
-        esc(v.total || '') + '</text></svg></div>';
+        escText(v.total || '') + '</text></svg></div>';
     }
     if (v.type === 'kukutable') {
       /* 九九のひょう：左が かけられる数、上 が かける数。交わるところが答えで、
@@ -2014,12 +2213,12 @@
             var dl = Math.hypot(dir[0], dir[1]) || 1;
             var lp = P([mid[0] + dir[0] / dl * 0.62, mid[1] + dir[1] / dl * 0.62]);
             out += '<text x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + 8).toFixed(1) +
-              '" text-anchor="middle" font-size="23" font-weight="bold" fill="#1565c0">' + esc(lab) + '</text>';
+              '" text-anchor="middle" font-size="23" font-weight="bold" fill="#1565c0">' + escText(lab) + '</text>';
           });
           (it.partLabels || []).forEach(function (pl) {
             var pp = P([pl.x, pl.y]);
             out += '<text x="' + pp[0].toFixed(1) + '" y="' + (pp[1] + 8).toFixed(1) +
-              '" text-anchor="middle" font-size="23" font-weight="bold" fill="#333">' + esc(pl.text) + '</text>';
+              '" text-anchor="middle" font-size="23" font-weight="bold" fill="#333">' + escText(pl.text) + '</text>';
           });
           it.pts.forEach(function (p, i) {
             var q = P(p);
@@ -2038,7 +2237,7 @@
               var lp2 = P([p[0] + dir2[0] / dl2 * 0.55, p[1] + dir2[1] / dl2 * 0.55]);
               out += '<text x="' + lp2[0].toFixed(1) + '" y="' + (lp2[1] + 9).toFixed(1) +
                 '" text-anchor="middle" font-size="26" font-weight="bold" fill="#333">' +
-                esc(it.vertexLabels[i]) + '</text>';
+                escText(it.vertexLabels[i]) + '</text>';
             }
           });
         }
@@ -2047,7 +2246,7 @@
             '" text-anchor="middle" font-size="27" font-weight="bold" fill="#333"' +
             (A ? ' class="svg-fade" style="animation-delay:' +
               (0.5 + ii * 0.25 + (it.pts ? it.pts.length * 0.42 : 0)).toFixed(2) + 's"' : '') +
-            '>' + esc(it.label) + '</text>';
+            '>' + escText(it.label) + '</text>';
         }
         return out;
       }).join('');
@@ -2178,7 +2377,7 @@
             if (!it.faceLabels[f] || !centers[f]) return;
             out += '<text x="' + centers[f][0].toFixed(1) + '" y="' + (centers[f][1] + 10).toFixed(1) +
               '" text-anchor="middle" font-size="29" font-weight="bold" fill="#333">' +
-              esc(it.faceLabels[f]) + '</text>';
+              escText(it.faceLabels[f]) + '</text>';
           });
         }
         if (it.dims) {
@@ -2192,7 +2391,7 @@
         }
         if (it.label) {
           out += '<text x="' + (bCell * ii + bCell / 2).toFixed(1) + '" y="' + (bH - 4) +
-            '" text-anchor="middle" font-size="27" font-weight="bold" fill="#333">' + esc(it.label) + '</text>';
+            '" text-anchor="middle" font-size="27" font-weight="bold" fill="#333">' + escText(it.label) + '</text>';
         }
         return out;
       }).join('');
@@ -2237,7 +2436,7 @@
           if (c.label) {
             s += '<text x="' + (x + c.w * nScale / 2).toFixed(1) + '" y="' +
               (y + c.h * nScale / 2 + 10).toFixed(1) +
-              '" text-anchor="middle" font-size="28" font-weight="bold" fill="#333">' + esc(c.label) + '</text>';
+              '" text-anchor="middle" font-size="28" font-weight="bold" fill="#333">' + escText(c.label) + '</text>';
           }
           if (c.dims) {
             s += '<text x="' + (x + c.w * nScale / 2).toFixed(1) + '" y="' + (y - 8).toFixed(1) +
@@ -2250,7 +2449,7 @@
         if (it.label) {
           out += '<text x="' + (nCell * (ii % nCols) + nCell / 2).toFixed(1) + '" y="' +
             (nCellH * (Math.floor(ii / nCols) + 1) - 4) +
-            '" text-anchor="middle" font-size="27" font-weight="bold" fill="#333">' + esc(it.label) + '</text>';
+            '" text-anchor="middle" font-size="27" font-weight="bold" fill="#333">' + escText(it.label) + '</text>';
         }
         return out;
       }).join('');
@@ -2301,7 +2500,7 @@
       function hyouTableSvg(items, unit, title, hideIdx, x0, y0, w) {
         var rowH = 46, headH = 44;
         var out = '<text x="' + (x0 + w / 2) + '" y="' + (y0 + 26) +
-          '" text-anchor="middle" font-size="24" font-weight="bold" fill="#333">' + esc(title) + '</text>';
+          '" text-anchor="middle" font-size="24" font-weight="bold" fill="#333">' + escText(title) + '</text>';
         var ty = y0 + headH;
         items.forEach(function (it, i) {
           var y = ty + i * rowH;
@@ -2310,7 +2509,7 @@
             '<circle cx="' + (x0 + 24) + '" cy="' + (y + rowH / 2) + '" r="11" fill="' + it.color +
             '" stroke="rgba(0,0,0,0.3)" stroke-width="2"/>' +
             '<text x="' + (x0 + 46) + '" y="' + (y + rowH / 2 + 9) +
-            '" font-size="25" font-weight="bold" fill="#333">' + esc(it.label) + '</text>' +
+            '" font-size="25" font-weight="bold" fill="#333">' + escText(it.label) + '</text>' +
             '<rect x="' + (x0 + w * 0.62) + '" y="' + y + '" width="' + (w * 0.38) + '" height="' + rowH +
             '" fill="#fff" stroke="#b09a5a" stroke-width="2.5"/>' +
             '<text x="' + (x0 + w * 0.81) + '" y="' + (y + rowH / 2 + 10) +
@@ -2320,7 +2519,7 @@
             (i === hideIdx ? '□' : it.count) + '</text>';
         });
         out += '<text x="' + (x0 + w) + '" y="' + (ty + items.length * rowH + 24) +
-          '" text-anchor="end" font-size="19" font-weight="bold" fill="#666">（' + esc(unit) + '）</text>';
+          '" text-anchor="end" font-size="19" font-weight="bold" fill="#666">（' + escText(unit) + '）</text>';
         return out;
       }
       function hyouGraphSvg(items, unit, title, hideIdx, x0, y0, w) {
@@ -2328,12 +2527,12 @@
         var maxC = Math.max.apply(null, items.map(function (it) { return it.count; }));
         var step = Math.min(32, (w - labelW - 16) / Math.max(maxC, 1));
         var out = '<text x="' + (x0 + w / 2) + '" y="' + (y0 + 26) +
-          '" text-anchor="middle" font-size="24" font-weight="bold" fill="#333">' + esc(title) + '</text>';
+          '" text-anchor="middle" font-size="24" font-weight="bold" fill="#333">' + escText(title) + '</text>';
         var ty = y0 + 44;
         items.forEach(function (it, i) {
           var y = ty + i * rowH + rowH / 2;
           out += '<text x="' + (x0 + labelW - 10) + '" y="' + (y + 9) +
-            '" text-anchor="end" font-size="24" font-weight="bold" fill="#333">' + esc(it.label) + '</text>' +
+            '" text-anchor="end" font-size="24" font-weight="bold" fill="#333">' + escText(it.label) + '</text>' +
             '<line x1="' + (x0 + labelW) + '" y1="' + (ty + i * rowH) + '" x2="' + (x0 + labelW) +
             '" y2="' + (ty + (i + 1) * rowH) + '" stroke="#b09a5a" stroke-width="2.5"/>';
           if (i === hideIdx) {
@@ -2349,7 +2548,7 @@
           }
         });
         out += '<text x="' + (x0 + w) + '" y="' + (ty + items.length * rowH + 24) +
-          '" text-anchor="end" font-size="19" font-weight="bold" fill="#666">○ 1つが 1' + esc(unit) + '</text>';
+          '" text-anchor="end" font-size="19" font-weight="bold" fill="#666">○ 1つが 1' + escText(unit) + '</text>';
         return out;
       }
       var hItems = v.items, hRows = hItems.length;
@@ -2442,7 +2641,7 @@
               if (i === 0 && it.partLabel) {
                 out += '<text x="' + (px + pw / 2).toFixed(1) + '" y="' + (ry + rh / 2 + 9).toFixed(1) +
                   '" text-anchor="middle" font-size="24" font-weight="bold" fill="#6a1030">' +
-                  esc(it.partLabel) + '</text>';
+                  escText(it.partLabel) + '</text>';
               }
               px += pw;
             });
@@ -2453,7 +2652,7 @@
             '" text-anchor="middle" font-size="27" font-weight="bold" fill="#333"' +
             (A ? ' class="svg-pop" style="animation-delay:' +
               (0.35 + (ix || 0) * 0.4 + parts.length * 0.35).toFixed(2) + 's"' : '') + '>' +
-            esc(it.label) + '</text>';
+            escText(it.label) + '</text>';
         }
         return out;
       }
@@ -2532,6 +2731,7 @@
       sprite('bosses', rp.index, 'boss-intro-boss') + '</div>' +
       '<div class="boss-intro-text">' +
       '<div class="boss-name">ボス：' + esc(rp.boss) + '</div>' +
+      (u.id === 'kokugo-10' ? '<p class="boss-kanji-note">ボスせんは 160字 ぜんぶの 中から 出るよ。</p>' : '') +
       '<p>' + count + 'もん ぜんぶ せいかいしたら クリア！<br>' +
       '1もんでも まちがえたら、もう いちど ちょうせんしてね。</p>' +
       '<p class="boss-reward">' + sprite('rewards', rp.index, 'boss-reward-img') +
@@ -2548,7 +2748,10 @@
     var level = mode === 'tashikame' ? bossLevel(store.state.units[u.id].level)
       : store.state.units[u.id].level;
     var queue = [];
-    for (var i = 0; i < count; i++) queue.push(u.mondai.make(rng, level, mode, store.kanjiGroup || 0));
+    /* かん字のボスせんは、えらんだ まとまりに かかわらず160字ぜんぶから
+       出す（10字だけで「160字」の金メダルが取れないように）。 */
+    var group = mode === 'tashikame' ? 0 : (store.kanjiGroup || 0);
+    for (var i = 0; i < count; i++) queue.push(u.mondai.make(rng, level, mode, group));
     session = {
       unit: u, mode: mode, queue: queue, index: 0, total: count,
       correct: 0, wrongOnce: {}, retryLater: [], answered: 0, timer: null,
@@ -2560,12 +2763,13 @@
     var s = session, u = s.unit;
     var q = s.queue[s.index];
     app.innerHTML = unitShell(u, s.mode,
-      kanjiGroupBar(u) +
+      (s.mode === 'tashikame' ? '' : kanjiGroupBar(u)) +
       '<div class="question">' +
       '<div class="q-progress">' +
       (s.mode === 'tashikame' ? '<span class="boss-chip">' +
         sprite('bosses', rpgOf(u.id).index, 'boss-chip-img') + esc(rpgOf(u.id).boss) + '</span>' : '') +
       (s.index + 1) + '／' + s.queue.length + ' もんだい' +
+      (q._retried ? '<span class="retry-chip">もう いちど ちょうせん</span>' : '') +
       (teacher.timeLimit && s.mode !== 'yatte'
         ? '<span class="q-timer" id="q-timer">のこり ' + teacher.timeSec + 'びょう</span>' : '') +
       '<span class="q-dots">' + s.queue.map(function (_, i) {
@@ -2594,6 +2798,16 @@
       fb.innerHTML = '<div class="hint-box">' + icon('lightbulb-outline') + esc(q.hint) + '</div>';
     };
     var tries = 0, done = false;
+    /* ボス戦は1問1回だけ（1問でもまちがえたら負けなので、
+       「おしい、もう一度」と期待させない）。ほかは2回まで。 */
+    var maxTries = s.mode === 'tashikame' ? 1 : 2;
+    function lostNote() {
+      if (s.mode !== 'tashikame') return '';
+      var first = !s.lost;
+      s.lost = true;
+      return first ? '<br><span class="boss-lost-note">この ボスせんは まけです。さいごまで といて、ちからを ためそう。' +
+        '（8わり できたら「ごうかく」に なります）</span>' : '';
+    }
     if (s.timer) { clearInterval(s.timer); s.timer = null; }
     if (teacher.timeLimit && s.mode !== 'yatte') {
       var remain = teacher.timeSec;
@@ -2611,10 +2825,10 @@
           });
           var ansText = q.trace ? q.trace.ch : q.choices[q.answer];
           fb.innerHTML = '<div class="ng-box"><span><strong>じかんぎれです。答えは「' +
-            esc(ansText) + '」です。</strong> ' + esc(q.explain) + '</span></div>';
-          if (s.mode === 'renshu' && !q._retried) { q._retried = true; s.retryLater.push(q); }
+            esc(ansText) + '」です。</strong> ' + esc(q.explain) + lostNote() + '</span></div>';
+          if (s.mode === 'renshu' && !q._retried) { q._retried = true; scheduleRetry(s, q); }
           nextBtn.disabled = false;
-          nextBtn.textContent = s.index >= s.queue.length - 1 && !s.retryLater.length ? 'おしまい' : 'つぎへ';
+          nextBtn.textContent = isLastQuestion(s) ? 'おしまい' : 'つぎへ';
         }
       }, 1000);
     }
@@ -2626,27 +2840,28 @@
       store.kanjiStats[ch] = st;
       saveStore();
     }
-    if (q.trace) setupTrace(q, function (ok) {
+    if (q.trace) setupTrace(q, function (ok, r) {
       if (done) return;
       if (ok) {
         done = true; beep(true);
-        if (tries === 0) { s.correct++; recordKanji(true); }
+        if (tries === 0 && !q._retried) { s.correct++; recordKanji(true); }
         fb.innerHTML = '<div class="ok-box">' + img('star', 'fb-star') + '<span><strong>せいかい！</strong> ' + esc(q.explain) + '</span></div>';
         nextBtn.disabled = false;
-        nextBtn.textContent = s.index >= s.queue.length - 1 && !s.retryLater.length ? 'おしまい' : 'つぎへ';
+        nextBtn.textContent = isLastQuestion(s) ? 'おしまい' : 'つぎへ';
       } else {
         tries++; beep(false);
         if (tries === 1) recordKanji(false);
-        if (tries >= 2) {
+        if (tries >= maxTries) {
           done = true;
-          fb.innerHTML = '<div class="ng-box"><span><strong>答えは「' + esc(q.trace.ch) + '」です。</strong> ' + esc(q.explain) + '</span></div>';
+          fb.innerHTML = '<div class="ng-box"><span><strong>答えは「' + esc(q.trace.ch) + '」です。</strong> ' + esc(q.explain) + lostNote() + '</span></div>';
           if (s.mode === 'renshu' && !q._retried) {
             q._retried = true;
-            s.retryLater.push(q);
+            scheduleRetry(s, q);
           }
           nextBtn.disabled = false;
+          nextBtn.textContent = isLastQuestion(s) ? 'おしまい' : 'つぎへ';
         } else {
-          fb.innerHTML = '<div class="ng-box"><span><strong>おしい。</strong> もう いちど 書いて みよう。' + esc(q.hint) + '</span></div>';
+          fb.innerHTML = '<div class="ng-box"><span><strong>おしい。</strong> ' + esc(traceAdvice(r)) + ' もう いちど 書いて みよう。' + esc(q.hint) + '</span></div>';
         }
       }
     });
@@ -2657,25 +2872,27 @@
         if (i === q.answer) {
           done = true; beep(true);
           el.classList.add('correct');
-          if (tries === 0) { s.correct++; recordKanji(true); }
+          if (tries === 0 && !q._retried) { s.correct++; recordKanji(true); }
           fb.innerHTML = '<div class="ok-box">' + img('star', 'fb-star') + '<span><strong>せいかい！</strong> ' + esc(q.explain) + '</span></div>';
           nextBtn.disabled = false;
-          nextBtn.textContent = s.index >= s.queue.length - 1 && !s.retryLater.length ? 'おしまい' : 'つぎへ';
+          nextBtn.textContent = isLastQuestion(s) ? 'おしまい' : 'つぎへ';
         } else {
           tries++; beep(false);
           if (tries === 1) recordKanji(false);
           el.classList.add('wrong'); el.disabled = true;
           var chosen = q.choices[i];
           var msg = (q.machigai && q.machigai[chosen]) || 'もう いちど 考えて みましょう。';
-          if (tries >= 2) {
+          if (tries >= maxTries) {
             done = true;
+            app.querySelectorAll('.choice').forEach(function (c) { c.disabled = true; });
             app.querySelectorAll('.choice')[q.answer].classList.add('correct');
-            fb.innerHTML = '<div class="ng-box"><span>' + esc(msg) + '<br><strong>答えは「' + esc(q.choices[q.answer]) + '」です。</strong> ' + esc(q.explain) + '</span></div>';
+            fb.innerHTML = '<div class="ng-box"><span>' + esc(msg) + '<br><strong>答えは「' + esc(q.choices[q.answer]) + '」です。</strong> ' + esc(q.explain) + lostNote() + '</span></div>';
             if (s.mode === 'renshu' && !q._retried) {
               q._retried = true; /* 再出題は1問につき1回まで（無限ループ防止） */
-              s.retryLater.push(q);
+              scheduleRetry(s, q);
             }
             nextBtn.disabled = false;
+            nextBtn.textContent = isLastQuestion(s) ? 'おしまい' : 'つぎへ';
           } else {
             fb.innerHTML = '<div class="ng-box"><span><strong>おしい。</strong> ' + esc(msg) + '</span></div>';
           }
@@ -2685,52 +2902,54 @@
     nextBtn.onclick = function () {
       if (s.timer) { clearInterval(s.timer); s.timer = null; }
       s.answered++;
-      if (s.index < s.queue.length - 1) {
-        s.index++;
-        /* まちがえた問題を3問後にもう一度 */
-        if (s.retryLater.length && s.index >= 3) {
-          s.queue.splice(s.index, 0, s.retryLater.shift());
-        }
-        viewQuestion();
-      } else if (s.retryLater.length) {
-        s.queue.push(s.retryLater.shift());
-        s.index++;
-        viewQuestion();
-      } else {
-        viewResult();
-      }
+      if (advanceSession(s)) viewQuestion(); else viewResult();
     };
   }
   /* なぞり書き：見本の字をうすく出し、ゆび（マウス）でなぞる。
-     判定は judgeTrace（見本の線の45%以上をなぞれ、外れ65%以下で合格）。
+     判定は judgeTraceCells（ぬりつぶし・ぐるぐる書きでは合格しない）。
      筆順は見ない。けすボタンで書き直せる。 */
+  var TRACE_FONT = '"Hiragino Maru Gothic ProN", "Zen Maru Gothic", "BIZ UDPGothic", "Yu Gothic", "Noto Sans JP", sans-serif';
+  function traceGlyph(ch) {
+    /* 見本の字を描いたキャンバスと、字の線があるマス（68×68） */
+    var S = TRACE_SIZE, C = TRACE_CELL, N = TRACE_N;
+    var mask = document.createElement('canvas');
+    mask.width = S; mask.height = S;
+    var mctx = mask.getContext('2d');
+    mctx.font = 'bold ' + Math.round(S * 0.78) + 'px ' + TRACE_FONT;
+    mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+    mctx.fillText(ch, S / 2, S / 2 + S * 0.02);
+    var cells = new Array(N * N).fill(0);
+    try {
+      var data = mctx.getImageData(0, 0, S, S).data;
+      for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+        var hit = 0;
+        for (var dy = 0; dy < C; dy++) for (var dx = 0; dx < C; dx++) {
+          if (data[((y * C + dy) * S + x * C + dx) * 4 + 3] > 100) hit++;
+        }
+        if (hit >= 8) cells[y * N + x] = 1;
+      }
+    } catch (e) { /* 読めないときは空（不合格になる） */ }
+    return { canvas: mask, cells: cells };
+  }
+  g.Marugoto.traceGlyph = traceGlyph;
+  function traceAdvice(r) {
+    if (!r || !r.strokes) return '';
+    if (r.strokes < TRACE_RULE.strokes) return '1画ずつ ゆびを はなして 書こう。';
+    if (r.far > TRACE_RULE.far || r.inside < TRACE_RULE.inside || r.ink > TRACE_RULE.ink) {
+      return 'うすい 字の 線の 上だけを なぞろう。';
+    }
+    if (r.coverage < TRACE_RULE.coverage) return 'まだ 書いて いない 線が あるよ。';
+    return '';
+  }
   function setupTrace(q, onJudge) {
     var canvas = document.getElementById('trace-canvas');
     if (!canvas) return;
     var ctx = canvas.getContext('2d');
-    var S = canvas.width, CELL = 10, N = S / CELL;
+    var S = canvas.width;
     var guideAlpha = q.trace.guide === 'strong' ? 0.28 : q.trace.guide === 'light' ? 0.13 : 0;
-    var touched = {}, points = [], drawing = false, last = null;
-    /* 見本の線があるマス（判定用。guide=none でも見えないだけで同じ） */
-    var mask = document.createElement('canvas');
-    mask.width = S; mask.height = S;
-    var mctx = mask.getContext('2d');
-    mctx.font = 'bold ' + Math.round(S * 0.78) + 'px "Hiragino Maru Gothic ProN", "Zen Maru Gothic", "BIZ UDPGothic", "Yu Gothic", "Noto Sans JP", sans-serif';
-    mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
-    mctx.fillText(q.trace.ch, S / 2, S / 2 + S * 0.02);
-    var glyphCells = {};
-    try {
-      var data = mctx.getImageData(0, 0, S, S).data;
-      for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
-        var hit = false;
-        for (var dy = 0; dy < CELL && !hit; dy += 2) {
-          for (var dx = 0; dx < CELL && !hit; dx += 2) {
-            if (data[((y * CELL + dy) * S + x * CELL + dx) * 4 + 3] > 40) hit = true;
-          }
-        }
-        if (hit) glyphCells[x + ',' + y] = true;
-      }
-    } catch (e) { glyphCells = {}; }
+    var points = [], drawing = false, last = null;
+    /* 見本の線（判定用。guide=none でも見えないだけで同じ） */
+    var glyph = traceGlyph(q.trace.ch), mask = glyph.canvas;
     function drawBase() {
       ctx.clearRect(0, 0, S, S);
       ctx.fillStyle = '#fff';
@@ -2767,15 +2986,6 @@
         ctx.stroke();
       });
     }
-    function touch(p) {
-      var r = 8;
-      for (var dy = -r; dy <= r; dy += 4) {
-        for (var dx = -r; dx <= r; dx += 4) {
-          var cx = Math.floor((p.x + dx) / CELL), cy = Math.floor((p.y + dy) / CELL);
-          if (cx >= 0 && cx < N && cy >= 0 && cy < N) touched[cx + ',' + cy] = true;
-        }
-      }
-    }
     function pos(ev) {
       var rect = canvas.getBoundingClientRect();
       return {
@@ -2786,16 +2996,12 @@
     canvas.style.touchAction = 'none';
     canvas.addEventListener('pointerdown', function (ev) {
       drawing = true; last = pos(ev);
-      points.push([last]); touch(last); redraw();
+      points.push([last]); redraw();
       ev.preventDefault();
     });
     canvas.addEventListener('pointermove', function (ev) {
       if (!drawing) return;
       var p = pos(ev);
-      var steps = Math.max(1, Math.round(Math.hypot(p.x - last.x, p.y - last.y) / 4));
-      for (var i = 1; i <= steps; i++) {
-        touch({ x: last.x + (p.x - last.x) * i / steps, y: last.y + (p.y - last.y) * i / steps });
-      }
       points[points.length - 1].push(p);
       last = p; redraw();
       ev.preventDefault();
@@ -2804,15 +3010,11 @@
       canvas.addEventListener(t, function () { drawing = false; });
     });
     document.getElementById('btn-trace-clear').onclick = function () {
-      points = []; touched = {}; redraw();
+      points = []; redraw();
     };
     document.getElementById('btn-trace-done').onclick = function () {
-      var glyphTotal = Object.keys(glyphCells).length;
-      var hit = 0, total = Object.keys(touched).length;
-      Object.keys(touched).forEach(function (k) { if (glyphCells[k]) hit++; });
-      var coverage = glyphTotal ? hit / glyphTotal : 0;
-      var outside = total ? (total - hit) / total : 1;
-      onJudge(total > 0 && judgeTrace(coverage, outside));
+      var r = judgeTraceCells(glyph.cells, traceTouchedCells(points), points.length);
+      onJudge(r.ok, r);
     };
     redraw();
   }
@@ -2887,7 +3089,7 @@
     wrap.className = 'modal-wrap';
     wrap.innerHTML = '<div class="modal">' + html +
       '<button class="sub-btn modal-close">とじる</button></div>';
-    document.body.appendChild(wrap);
+    stage.appendChild(wrap);
     wrap.querySelector('.modal-close').onclick = function () { wrap.remove(); };
     wrap.onclick = function (e) { if (e.target === wrap) wrap.remove(); };
     return wrap;
@@ -2911,7 +3113,7 @@
       '<p class="modal-text">しゅっせき ばんごうと あいことばを 入れて ください。<br>' +
       '下の 字を タッチして 入れることも できます。</p>' +
       '<div class="ak-form"><label>しゅっせき ばんごう <select id="ak-num">' + numOptions() + '</select></label>' +
-      '<textarea id="ak-input" rows="2" placeholder="あいことば（39字）">' + esc(prefill || '') + '</textarea>' +
+      '<textarea id="ak-input" rows="2" placeholder="あいことば（39字）">' + escText(prefill || '') + '</textarea>' +
       '<div class="ak-keyboard">' + Array.from(AK).map(function (c) {
         return '<button type="button" class="ak-key" data-ak="' + c + '">' + c + '</button>';
       }).join('') +
@@ -3165,11 +3367,12 @@
       present.showAnswer = false;
     }
     var q = present.q;
+    autoRuby = u.id !== 'kokugo-10'; /* かん字の 読みが 答えに なるので */
     app.innerHTML = teacherShell('present',
       '<div class="present-controls">' +
       '<label>単元 <select id="pr-unit">' + UNITS.map(function (x) {
         return '<option value="' + x.id + '"' + (x.id === u.id ? ' selected' : '') + '>' +
-          esc(unitLabel(x)) + '</option>';
+          escText(unitLabel(x)) + '</option>';
       }).join('') + '</select></label>' +
       '<label>レベル <select id="pr-level">' + [0, 1, 2, 3].map(function (l) {
         return '<option value="' + l + '"' + (l === present.level ? ' selected' : '') + '>' + l + '</option>';
@@ -3253,7 +3456,7 @@
           '記号：金＝金メダル（島クリア） ◎満点 ○合格 △不合格 －未実施、数字はレベルです。</p>' +
           '<div class="class-table-wrap"><table class="class-table"><thead><tr><th>番号</th><th>勇者</th><th>金</th>' +
           UNITS.map(function (u) {
-            return '<th title="' + esc(unitLabel(u)) + '">' +
+            return '<th title="' + escText(unitLabel(u)) + '">' +
               (u.subject === 'kokugo' ? '国' : '算') + u.order + '</th>';
           }).join('') + '<th>合格</th></tr></thead><tbody>' +
           res.rows.map(function (r) {
@@ -3266,7 +3469,7 @@
               UNITS.map(function (u) {
               var st = r.state.units[u.id];
               var mark = st.cleared ? '金' : ['－', '△', '○', '◎'][st.tashikame];
-              return '<td class="ct-' + st.tashikame + '" title="' + esc(unitLabel(u)) +
+              return '<td class="ct-' + st.tashikame + '" title="' + escText(unitLabel(u)) +
                 '（' + esc(rpgOf(u.id).island) + '）レベル' + st.level + '・' +
                 TASHIKAME_LABEL[st.tashikame] + (st.cleared ? '・金メダル' : '') + '">' +
                 mark + '<small>' + st.level + '</small></td>';
@@ -3301,7 +3504,7 @@
       '<section class="teacher-card no-print"><h2>印刷用のたしかめプリント（A4）</h2>' +
       '<div class="teacher-field"><span>単元</span><select id="pt-unit">' +
       UNITS.map(function (u) {
-        return '<option value="' + u.id + '">' + esc(unitLabel(u)) + '</option>';
+        return '<option value="' + u.id + '">' + escText(unitLabel(u)) + '</option>';
       }).join('') + '</select></div>' +
       '<div class="teacher-field"><span>問題数</span>' +
       radioRow('pt-count', 5, [[5, '5問'], [10, '10問']]) + '</div>' +
@@ -3325,6 +3528,7 @@
   }
   function printSheetHtml(data) {
     var u = data.unit;
+    autoRuby = u.id !== 'kokugo-10';
     var qHtml = data.questions.map(function (q, i) {
       return '<div class="print-q"><div class="print-q-head">（' + (i + 1) + '）' + esc(q.text) + '</div>' +
         (q.visual ? '<div class="print-visual">' + visualHtml(q.visual) + '</div>' : '') +
@@ -3360,7 +3564,7 @@
       '</ul></section>' +
       '<section class="teacher-card"><h2>設定コード（他の端末へ写す）</h2>' +
       '<p class="teacher-note">公開・順番・問題数・制限時間などの設定だけを写します。先生の数字は含みません。</p>' +
-      '<textarea id="tc-code" class="teacher-textarea" rows="4">' + esc(teacherCodeEncode(teacher)) + '</textarea>' +
+      '<textarea id="tc-code" class="teacher-textarea" rows="4">' + escText(teacherCodeEncode(teacher)) + '</textarea>' +
       '<div class="teacher-actions"><button class="sub-btn" id="btn-code-copy">設定コードをコピー</button>' +
       '<button class="main-btn" id="btn-code-apply">貼り付けた設定コードを反映</button></div>' +
       '<p class="teacher-note" id="tc-code-msg"></p></section>');
@@ -3402,6 +3606,9 @@
       return;
     }
     var parts = hash.replace(/^#\//, '').split('/');
+    autoRuby = true;
+    /* 先生の 画面では ルビを かくす（大きく 見せる・印刷する 所は のぞく：CSS） */
+    document.body.classList.toggle('teacher-view', parts[0] === 'teacher');
     if (parts[0] === 'teacher') {
       if (!teacherUnlocked) { viewHome(); askTeacherPin(); return; }
       if (parts[1] === 'present') { viewPresent(); return; }
@@ -3416,6 +3623,7 @@
       if (u && !isUnitOpen(u, teacher)) { viewRpgMap(); return; }
       if (u) {
         if (store.state.hero === null) { viewHeroSelect(); return; }
+        autoRuby = u.id !== 'kokugo-10'; /* かん字の 学習では 読みを 自分で 考える */
         var mode = parts[2] || 'wakaru';
         if (mode === 'wakaru') { viewWakaru(u); return; }
         if (mode === 'tashikame') { viewBossIntro(u); return; }
