@@ -20,7 +20,7 @@ Microsoft Fluent Emoji（3D）
                 matsuri-rhythm/assets/emoji/（おまつり リズム の たいこ・ちょうちんの 絵）
                 mukashi-banashi/assets/emoji/（むかしばなし文庫 の おはなしの ばめん・ひょうし・じてんの 絵）
                 hyakumasu/assets/（百マス計算 の はなまる・アイコン：White flower）
-                ninen-marugoto/assets/img/（2ねん まるごと の 単元・案内役・ごほうび の え）
+                ninen-marugoto/assets/img/owl.svg・star.svg（2ねん まるごと の 案内役の フクロウ・★）
   入手もと: https://github.com/microsoft/fluentui-emoji
   ライセンス: MIT License
 ================================================================

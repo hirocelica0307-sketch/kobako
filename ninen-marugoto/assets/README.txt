@@ -1,47 +1,25 @@
 素材の出典一覧（2ねん まるごと）
 
-■ assets/img/*.svg … Microsoft Fluent Emoji「3D」
+■ assets/img/owl.svg・star.svg … Microsoft Fluent Emoji「3D」
   出典: https://github.com/microsoft/fluentui-emoji
   ライセンス: MIT（Copyright (c) Microsoft Corporation）
+    確認日 2026-12-19：リポジトリの LICENSE ファイルで MIT を確認。
   画面上の表記は不要。ライセンス文はリポジトリの THIRD_PARTY_LICENSES.txt に記載する。
   ファイルと元の素材名:
-    owl.svg            Owl（案内役）
-    open-book.svg      Open book（こくごの顔）
-    abacus.svg         Abacus（さんすうの顔）
-    star.svg           Star（ごほうび・★）
-    trophy.svg         Trophy（たしかめ合格）
-    alarm-clock.svg    Alarm clock（時こくと時間）
-    straight-ruler.svg Straight ruler（長さ）
-    bar-chart.svg      Bar chart（ひょうとグラフ）
-    glass-of-milk.svg  Glass of milk（かさ）
-    triangular-ruler.svg Triangular ruler（三角形と四角形）
-    package.svg        Package（はこの形）
-    pizza.svg          Pizza（分数）
-    dog-face.svg       Dog face（なかまになることば）
-    cat-face.svg       Cat face（予備）
-    red-apple.svg      Red apple（予備）
-    carrot.svg         Carrot（予備）
-    automobile.svg     Automobile（予備）
-    bicycle.svg        Bicycle（予備）
-    school.svg         School（予備）
-    pencil.svg         Pencil（書く・筆算・漢字）
-    scissors.svg       Scissors（予備）
-    backpack.svg       Backpack（予備）
-    speech-balloon.svg Speech balloon（話す・聞く・言葉の単元）
-    books.svg          Books（読書・じゅんじょ）
-    cherry-blossom.svg Cherry blossom（予備）
-    sun.svg            Sun（予備）
-    rainbow.svg        Rainbow（ことばあそび）
-    key.svg            Key（予備）
-    magnifier.svg      Magnifying glass tilted left（ちがうところ・同じところ）
+    owl.svg            Owl（案内役。わかる画面）
+    star.svg           Star（★の数）
+  ※以前あった 単元アイコン用・予備の Fluent Emoji 27点は画面で使っていなかったため削除した（2026-12-19）。
 
 ■ assets/icons/*.svg … Material Design Icons（Iconify経由で取得、1セットに統一）
   出典: https://iconify.design/ （コレクション mdi）
   ライセンス: Apache 2.0（Pictogrammers）
+    確認日 2026-12-19：Iconify の collections.json（mdi の license = Apache-2.0）と
+    https://github.com/Templarian/MaterialDesign の LICENSE で確認。
   画面上の表記は不要。ライセンス文は THIRD_PARTY_LICENSES.txt に記載する。
-  arrow-left / volume-high / volume-off / music / music-off /
-  lightbulb-outline / home / map-outline / key-variant / qrcode /
-  star-outline / check / close / chevron-right / account-outline
+  arrow-left（もどる） / music・music-off（音） / lightbulb-outline（ヒント） /
+  map-outline（ちずへ） / key-variant（あいことば） / qrcode（QRコード）
+  ※音のボタンは music・music-off を使う（volume-high・volume-off は持っていない）。
+  ※使っていなかった account-outline・check・close・home・chevron-right・star-outline は削除した。
 
 ■ lib/qrcode.js … QR Code Generator for JavaScript（Kazuhiko Arase）
   ライセンス: MIT。まなびじま（manabijima/lib/qrcode.js）から流用。
@@ -50,6 +28,8 @@
   学習内容そのもののため、装飾素材ではなくHTML/CSS/SVGの描画で作る（設計書§8・§11-6）。
 
 生成画像（Museの画像生成で作成、2026-12-19。文字・数字なし）:
+  ※注意：生成画像は CLAUDE.md の「既存の素材ライブラリから選ぶ」きまりに合っていない。
+    差し替えるか（Fluent Emoji 3D などへ）、このまま使うかは確認待ち（2026-12-19 時点）。
   scene-sakuranbo.svg さくらんぼ計算の場面絵（算数「たし算と ひき算」わかる画面）
   scene-nakama.svg どうぶつと くだものの なかま分け場面絵（国語「なかまに なる ことば」わかる画面）
   scene-clock.svg フクロウ先生と 空白の時計の場面絵（算数「時こくと 時間」わかる画面。針・数字は描画）
@@ -83,14 +63,14 @@
   scene-monogatari.svg フクロウ先生が木の下で子どもにものがたりを読み聞かせる場面絵（国語「読む（ものがたり）」わかる画面。本のページは絵だけ、文字なし、本文・きもちのことばの色は描画）
   scene-dokusho.svg フクロウ先生が図書室で子どもに本をわたす場面絵（国語「読書の きろく」わかる画面。本の背・表紙・カードは空白、文字なし、たな・きろくカードは描画）
   scene-kanji.svg フクロウ先生と空白のマス目練習紙・子どもたちの場面絵（国語「かん字（2年の160字）」わかる画面。文字・かん字なし、字形・読み方は描画）
-  rpg-islands.svg RPGの32島スプライトシート（8列×4行、単元ID順。文字・数字なし）
   rpg-bosses.svg RPGの32ボススプライトシート（8列×4行、単元ID順。文字・数字なし）
   rpg-rewards.svg RPGの32報酬スプライトシート（8列×4行、単元ID順、背景透過。文字・数字なし。自分の島の土台と同じ画風で描き直し、動物は横向きの歩く・飛ぶ・泳ぐ姿勢）
   rpg-heroes.svg 勇者4パターン×成長5段階スプライトシート（5列×4行、背景透過。文字・数字なし）
   rpg-sea.svg RPG地図の海の背景（生成画像。波・雲、中央は空き海。文字・数字なし）
   rpg-own-island-base.svg 自分の島の土台（生成画像。草原・池・浜辺・海、中央は空き地。文字・数字なし）
-  rpg-islands-cut.svg rpg-islands.svgの島を背景透過に切り抜いたもの（地図用）
+  rpg-islands-cut.svg RPGの32島スプライトシート（8列×4行、単元ID順、背景透過。文字・数字なし。
+    生成した島の絵を背景透過に切り抜いたもの。切り抜く前の元画像は使わないので置いていない）
   rpg-rewards-anim.svg 自分の島用の報酬4コマシート（16列×8行、セル番号＝報酬index*4+コマ）。
     元の生成画像 rpg-rewards.svg の羽・手足・しっぽ・耳・鼻・葉などの部分だけを
     なめらかに変形して4コマ化したもの（体の位置はずらさない）。
-    作り方：~/workspace/ninen-marugoto-build/make-reward-frames.py
+    （作り方のスクリプトはこのリポジトリには入っていない）

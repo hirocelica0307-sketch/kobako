@@ -5155,7 +5155,7 @@
 
 
   var UNITS = [
-    { id: 'sansu-01', subject: 'sansu', order: 1, name: 'ひょうと グラフ', icon: 'bar-chart', ready: true,
+    { id: 'sansu-01', subject: 'sansu', order: 1, name: 'ひょうと グラフ', ready: true,
       youryou: ['算D⑴ア（ア）', '算D⑴イ（ア）', '算A⑴ア（ア）', '算A⑴ア（オ）', '算A⑴イ（ア）'],
       learn: '分けて 数える、ひょうと ○グラフに あらわす・読む',
       kyoukasho: { name: 'わくわく算数 2上', page: null },
@@ -5198,7 +5198,7 @@
         { id: 'chigai-tashizan', when: 'ちがいをたし算で求める', hint: 'ちがいは ひき算で もとめます。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'sansu-02', subject: 'sansu', order: 2, name: 'たし算と ひき算', icon: 'abacus', ready: true,
+    { id: 'sansu-02', subject: 'sansu', order: 2, name: 'たし算と ひき算', ready: true,
       youryou: ['算A⑵ア（ア）', '算A⑵イ（ア）'],
       learn: '2けたの 数と 1けたの 数の たし算・ひき算の 暗算、計算の 工夫',
       kyoukasho: { name: 'わくわく算数 2上', page: null },
@@ -5221,7 +5221,7 @@
       tashikame: { count: 5, goukaku: 4 },
       links: [{ name: 'ひっさんモンスター', path: '../hissan-monster/' }]
     },
-    { id: 'sansu-03', subject: 'sansu', order: 3, name: '時こくと 時間', icon: 'alarm-clock', ready: true,
+    { id: 'sansu-03', subject: 'sansu', order: 3, name: '時こくと 時間', ready: true,
       youryou: ['算C⑵ア（ア）', '算C⑵イ（ア）'],
       learn: '時計を 読む、○分あと・○分まえ、1日＝24時間、ごぜん・ごご',
       kyoukasho: { name: 'わくわく算数 2上', page: null },
@@ -5244,7 +5244,7 @@
       ],
       tashikame: { count: 5, goukaku: 4 }
     },
-    { id: 'sansu-04', subject: 'sansu', order: 4, name: '長さ', icon: 'straight-ruler', ready: true,
+    { id: 'sansu-04', subject: 'sansu', order: 4, name: '長さ', ready: true,
       youryou: ['算C⑴ア（ア）', '算C⑴ア（イ）', '算C⑴イ（ア）'],
       learn: 'cm・mm、ものさしで はかる、直線、長さの 計算',
       kyoukasho: { name: 'わくわく算数 2上', page: null },
@@ -5267,7 +5267,7 @@
       ],
       tashikame: { count: 5, goukaku: 4 }
     },
-    { id: 'sansu-05', subject: 'sansu', order: 5, name: 'たし算と ひき算の ひっ算(1)', icon: 'pencil', ready: true,
+    { id: 'sansu-05', subject: 'sansu', order: 5, name: 'たし算と ひき算の ひっ算(1)', ready: true,
       youryou: ['算A⑵ア（ア）'],
       learn: '2けたの ひっ算、くり上がり・くり下がり、答えの たしかめ',
       kyoukasho: { name: 'わくわく算数 2上', page: null },
@@ -5290,7 +5290,7 @@
       ],
       tashikame: { count: 5, goukaku: 4 },
       links: [{ name: 'ひっさんモンスター', path: '../hissan-monster/' }] },
-    { id: 'sansu-06', subject: 'sansu', order: 6, name: '100を こえる 数', icon: 'abacus', ready: true,
+    { id: 'sansu-06', subject: 'sansu', order: 6, name: '100を こえる 数', ready: true,
       youryou: ['算A⑴ア（イ）', '算A⑴ア（ウ）'],
       learn: '1000までの 数、くらい取り、10・100の まとまり、大小',
       kyoukasho: { name: 'わくわく算数 2上', page: null },
@@ -5313,7 +5313,7 @@
         { id: 'fugou-muki', when: '大小のしるしの向きをまちがえる', hint: '口がひらいているほうが大きい数です。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'sansu-07', subject: 'sansu', order: 7, name: 'かさ', icon: 'glass-of-milk', ready: true,
+    { id: 'sansu-07', subject: 'sansu', order: 7, name: 'かさ', ready: true,
       youryou: ['算C⑴ア（ア）', '算C⑴ア（イ）', '算C⑴イ（ア）'],
       learn: 'L・dL・mL、たんいの かえ方、かさの 計算、多い・少ない',
       kyoukasho: { name: 'わくわく算数 2上', page: null },
@@ -5336,7 +5336,7 @@
       ],
       tashikame: { count: 5, goukaku: 4 },
       links: [{ name: 'かさ はかせ', path: '../mizu-kasa/' }] },
-    { id: 'sansu-08', subject: 'sansu', order: 8, name: 'たし算と ひき算の ひっ算(2)', icon: 'pencil', ready: true,
+    { id: 'sansu-08', subject: 'sansu', order: 8, name: 'たし算と ひき算の ひっ算(2)', ready: true,
       youryou: ['算A⑵ア（イ）'],
       learn: '3けたに なる ひっ算、百の くらいへの くり上がり',
       kyoukasho: { name: 'わくわく算数 2上', page: null },
@@ -5359,7 +5359,7 @@
       ],
       tashikame: { count: 5, goukaku: 4 },
       links: [{ name: 'ひっさんモンスター', path: '../hissan-monster/' }] },
-    { id: 'sansu-09', subject: 'sansu', order: 9, name: 'しきと 計算', icon: 'abacus', ready: true,
+    { id: 'sansu-09', subject: 'sansu', order: 9, name: 'しきと 計算', ready: true,
       youryou: ['算A⑵ア（ウ）', '算A⑵ア（エ）'],
       learn: '（　）を つかった しき、たし算の きまり、たし算と ひき算の かんけい',
       kyoukasho: { name: 'わくわく算数 2上', page: null },
@@ -5383,7 +5383,7 @@
         { id: 'gyaku-keisan', when: 'はじめの数を求めるときに足してしまう', hint: '答えから、ふえた分をひいて考えましょう。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'sansu-10', subject: 'sansu', order: 10, name: 'かけ算(1)', icon: 'star', ready: true,
+    { id: 'sansu-10', subject: 'sansu', order: 10, name: 'かけ算(1)', ready: true,
       youryou: ['算A⑶ア（ア）', '算A⑶ア（イ）', '算A⑶ア（エ）', '算A⑶イ（イ）'],
       learn: 'かけ算の いみ（1つ分×いくつ分）、2・5・3・4の だん、読み方',
       kyoukasho: { name: 'わくわく算数 2下', page: null },
@@ -5409,7 +5409,7 @@
         { id: 'dan-1zureru', when: '九九の答えが1つ分ずれる', hint: 'だんを声に出してたしかめましょう。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'sansu-11', subject: 'sansu', order: 11, name: 'かけ算(2)', icon: 'star', ready: true,
+    { id: 'sansu-11', subject: 'sansu', order: 11, name: 'かけ算(2)', ready: true,
       youryou: ['算A⑶ア（エ）'],
       learn: '6・7・8・9・1の だん、九九の ひょう、かける数が 1の とき',
       kyoukasho: { name: 'わくわく算数 2下', page: null },
@@ -5433,7 +5433,7 @@
         { id: 'ichi-kakeru', when: '1をかけると答えが1や0になると思う', hint: '1をかけても答えはその数になります。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'sansu-12', subject: 'sansu', order: 12, name: '三角形と 四角形', icon: 'triangular-ruler', ready: true,
+    { id: 'sansu-12', subject: 'sansu', order: 12, name: '三角形と 四角形', ready: true,
       youryou: ['算B⑴ア（ア）', '算B⑴ア（イ）', '算B⑴イ（ア）'],
       learn: 'へん・ちょうてん・直角、正方形・長方形・直角三角形、しきつめ',
       kyoukasho: { name: 'わくわく算数 2下', page: null },
@@ -5464,7 +5464,7 @@
         { id: 'seihoukei-chouhoukei', when: '正方形と長方形を取りちがえる', hint: 'へんの長さがぜんぶ同じなら正方形です。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'sansu-13', subject: 'sansu', order: 13, name: 'かけ算の きまり', icon: 'star', ready: true,
+    { id: 'sansu-13', subject: 'sansu', order: 13, name: 'かけ算の きまり', ready: true,
       youryou: ['算A⑶ア（ウ）', '算A⑶ア（オ）', '算A⑶イ（ア）'],
       learn: '九九の ひょう、かける数が 1ふえると、入れかえ、2けた×1けたの 考え方',
       kyoukasho: { name: 'わくわく算数 2下', page: null },
@@ -5489,7 +5489,7 @@
         { id: 'wakete-kakewasure', when: '分けたあとの分にかけ忘れる', hint: '分けた分にも、どちらにもかけましょう。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'sansu-14', subject: 'sansu', order: 14, name: '100cmを こえる 長さ', icon: 'straight-ruler', ready: true,
+    { id: 'sansu-14', subject: 'sansu', order: 14, name: '100cmを こえる 長さ', ready: true,
       youryou: ['算C⑴ア（ア）', '算C⑴ア（イ）', '算C⑴イ（ア）'],
       learn: 'm、1m＝100cm、長さの 計算、長さの 見当',
       kyoukasho: { name: 'わくわく算数 2下', page: null },
@@ -5511,7 +5511,7 @@
         { id: 'tani-majiri', when: 'たんいをそろえずに計算する', hint: 'mはm、cmはcmで計算しましょう。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'sansu-15', subject: 'sansu', order: 15, name: '1000を こえる 数', icon: 'abacus', ready: true,
+    { id: 'sansu-15', subject: 'sansu', order: 15, name: '1000を こえる 数', ready: true,
       youryou: ['算A⑴ア（イ）', '算A⑴ア（ウ）', '算A⑴ア（エ）'],
       learn: '4けたの 数、10000、数直線、100の まとまり',
       kyoukasho: { name: 'わくわく算数 2下', page: null },
@@ -5534,7 +5534,7 @@
         { id: 'fugou-muki', when: '大小のしるしの向きをまちがえる', hint: '口がひらいているほうが大きい数です。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'sansu-16', subject: 'sansu', order: 16, name: 'はこの 形', icon: 'package', ready: true,
+    { id: 'sansu-16', subject: 'sansu', order: 16, name: 'はこの 形', ready: true,
       youryou: ['算B⑴ア（ウ）', '算B⑴イ（ア）'],
       learn: 'めん・へん・ちょうてんの 数、むかいあうめん、てんかい図と 組み立て',
       kyoukasho: { name: 'わくわく算数 2下', page: null },
@@ -5565,7 +5565,7 @@
         { id: 'tenkai-kasanaru', when: 'めんがかさなるてんかい図をえらぶ', hint: '頭の中でおって、めんがかさならないか見ましょう。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'sansu-17', subject: 'sansu', order: 17, name: '分数', icon: 'pizza', ready: true,
+    { id: 'sansu-17', subject: 'sansu', order: 17, name: '分数', ready: true,
       youryou: ['算A⑴ア（カ）'],
       learn: '1/2・1/4・1/3、同じ 大きさに 分ける、もとの 大きさ',
       kyoukasho: { name: 'わくわく算数 2下', page: null },

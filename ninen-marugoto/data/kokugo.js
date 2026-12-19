@@ -5791,7 +5791,7 @@
 
 
   var UNITS = [
-    { id: 'kokugo-01', subject: 'kokugo', order: 1, name: 'かたかなで 書く ことば', icon: 'pencil', ready: true,
+    { id: 'kokugo-01', subject: 'kokugo', order: 1, name: 'かたかなで 書く ことば', ready: true,
       youryou: ['国知⑴ウ'], learn: 'かたかなで書く語、かたかなの読み書き',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'かたかなで書くことば／かたかなをつかおう' },
       wakaru: [
@@ -5813,7 +5813,7 @@
         { id: 'nakama-katakana', when: 'なかまをまちがえる', hint: '外国から 来た ことば、なき声、ものの 音、外国の 名前。どの なかまかな。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'kokugo-02', subject: 'kokugo', order: 2, name: 'ことばの 書き方', icon: 'pencil', ready: true,
+    { id: 'kokugo-02', subject: 'kokugo', order: 2, name: 'ことばの 書き方', ready: true,
       youryou: ['国知⑴イ', '国知⑴ウ'], learn: '長音・拗音・促音・撥音、助詞「は・へ・を」、句読点、かぎ',
       kyoukasho: { name: '新しい国語 二', page: null },
       wakaru: [
@@ -5835,7 +5835,7 @@
         { id: 'kutouten-kagi', when: '句読点・かぎの位置', hint: '文の おわりは「。」、とちゅうの きれ目は「、」、話した ことばは「」で かこみます。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'kokugo-03', subject: 'kokugo', order: 3, name: 'なかまに なる ことば', icon: 'dog-face', ready: true,
+    { id: 'kokugo-03', subject: 'kokugo', order: 3, name: 'なかまに なる ことば', ready: true,
       youryou: ['国知⑴オ'], learn: 'ものの名前、なかま分け、意味のまとまり',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'ものの名前をあらわすことば／なかまになることば' },
       wakaru: [
@@ -5856,7 +5856,7 @@
       tashikame: { count: 5, goukaku: 4 },
       links: [{ name: 'なかまに なる ことば', path: '../nakama-ni-naru/' }, { name: 'ことばの なかま', path: '../kotoba-nakama/' }]
     },
-    { id: 'kokugo-04', subject: 'kokugo', order: 4, name: 'はんたい・にた いみの ことば', icon: 'speech-balloon', ready: true,
+    { id: 'kokugo-04', subject: 'kokugo', order: 4, name: 'はんたい・にた いみの ことば', ready: true,
       youryou: ['国知⑴オ'], learn: '反対語、似た意味、様子のことば、人がすることをあらわすことば',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'はんたいのいみのことば／にたいみのことば' },
       wakaru: [
@@ -5880,7 +5880,7 @@
         { id: 'youusu-action', when: '様子と動作を取り違える', hint: '「どんな ようすか」か「何を するか」かを 考えます。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'kokugo-05', subject: 'kokugo', order: 5, name: 'しゅごと じゅつ語', icon: 'speech-balloon', ready: true,
+    { id: 'kokugo-05', subject: 'kokugo', order: 5, name: 'しゅごと じゅつ語', ready: true,
       youryou: ['国知⑴カ'], learn: '主語と述語の関係',
       kyoukasho: { name: '新しい国語 二', page: null, note: '主語とじゅつ語' },
       wakaru: [
@@ -5906,7 +5906,7 @@
       ],
       tashikame: { count: 5, goukaku: 4 },
       links: [{ name: 'ことばにんじゃ道場', path: '../shugo-ninja/' }] },
-    { id: 'kokugo-06', subject: 'kokugo', order: 6, name: 'ていねいな ことば', icon: 'speech-balloon', ready: true,
+    { id: 'kokugo-06', subject: 'kokugo', order: 6, name: 'ていねいな ことば', ready: true,
       youryou: ['国知⑴キ'], learn: '丁寧な言葉と普通の言葉、敬体',
       kyoukasho: { name: '新しい国語 二', page: null },
       wakaru: [
@@ -5935,7 +5935,7 @@
         { id: 'toki-chigai-teinei', when: '時がちがう言い方を選ぶ', hint: 'これからの ことか、もう おわった ことかを たしかめます。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'kokugo-07', subject: 'kokugo', order: 7, name: 'じゅんじょ', icon: 'books', ready: true,
+    { id: 'kokugo-07', subject: 'kokugo', order: 7, name: 'じゅんじょ', ready: true,
       youryou: ['国知⑵ア', '国C⑴ア'], learn: '事柄の順序、順序をあらわすことば',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'じゅんじょ（じょうほうのとびら）' },
       wakaru: [
@@ -5962,7 +5962,7 @@
         { id: 'bun-ni-nai-koto', when: '文に書いてないことを選ぶ', hint: 'じゅんじょの ことばの 文を さがして 読みます。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'kokugo-08', subject: 'kokugo', order: 8, name: 'ちがう ところ・同じ ところ', icon: 'magnifier', ready: true,
+    { id: 'kokugo-08', subject: 'kokugo', order: 8, name: 'ちがう ところ・同じ ところ', ready: true,
       youryou: ['国知⑵ア'], learn: '共通と相違',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'ちがうところ、同じところ' },
       wakaru: [
@@ -5990,7 +5990,7 @@
         { id: 'table-column', when: 'ひょうの分け方をまちがえる', hint: '□の 上に 書いて ある 分け方を 見ます。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'kokugo-09', subject: 'kokugo', order: 9, name: 'ことばあそび・むかしからの 言い方', icon: 'rainbow', ready: true,
+    { id: 'kokugo-09', subject: 'kokugo', order: 9, name: 'ことばあそび・むかしからの 言い方', ready: true,
       youryou: ['国知⑶ア', '国知⑶イ'], learn: 'ことば遊び、昔話・言い伝え',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'ことばあそびを楽しもう／むかしからつたえられる言い方' },
       wakaru: [
@@ -6016,7 +6016,7 @@
       ],
       tashikame: { count: 5, goukaku: 4 },
       links: [{ name: 'むかしばなし', path: '../mukashi-banashi/' }] },
-    { id: 'kokugo-10', subject: 'kokugo', order: 10, name: 'かん字（2年の 160字）', icon: 'pencil', ready: true,
+    { id: 'kokugo-10', subject: 'kokugo', order: 10, name: 'かん字（2年の 160字）', ready: true,
       youryou: ['国知⑴エ', '国知⑶ウ', '国知⑴ア'], learn: '読み・書き・送りがな・熟語（10字ずつ16のまとまり）',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'かん字の書き方／かん字をつかおう' },
       wakaru: [
@@ -6042,7 +6042,7 @@
       ],
       tashikame: { count: 5, goukaku: 4 },
       links: [{ name: 'かん字プリントを つくる', path: '../kanji-purinto/' }] },
-    { id: 'kokugo-11', subject: 'kokugo', order: 11, name: '話す・聞く メモ', icon: 'speech-balloon', ready: true,
+    { id: 'kokugo-11', subject: 'kokugo', order: 11, name: '話す・聞く メモ', ready: true,
       youryou: ['国A⑴ア', '国A⑴イ', '国A⑴ウ', '国A⑴エ', '国A⑴オ', '国A⑵ア', '国A⑵イ'],
       learn: '話題・順序・声の大きさ、集中して聞く、話をつなぐ',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'はたらく人に話を聞こう／みんなで話し合おう 等' },
@@ -6073,7 +6073,7 @@
         { id: 'kiku-memo', when: '聞きとりメモの内容をまちがえる', hint: 'いつ・どこで・何を、よく 聞いて メモします。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'kokugo-12', subject: 'kokugo', order: 12, name: '書く メモと よみかえし', icon: 'pencil', ready: true,
+    { id: 'kokugo-12', subject: 'kokugo', order: 12, name: '書く メモと よみかえし', ready: true,
       youryou: ['国B⑴ア', '国B⑴イ', '国B⑴ウ', '国B⑴エ', '国B⑴オ', '国B⑵ア', '国B⑵イ', '国B⑵ウ'],
       learn: '書くことを見つける、順序の構成、読み返し、原稿用紙のきまり',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'かんさつしたことを書こう／ありがとうをつたえよう 等' },
@@ -6102,7 +6102,7 @@
         { id: 'yomikaeshi', when: '読み返しの直しをまちがえる', hint: '文を よく 読んで、まちがいを さがします。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'kokugo-13', subject: 'kokugo', order: 13, name: '読む（せつめい文）', icon: 'open-book', ready: true,
+    { id: 'kokugo-13', subject: 'kokugo', order: 13, name: '読む（せつめい文）', ready: true,
       youryou: ['国C⑴ア', '国C⑴ウ', '国C⑴オ', '国C⑴カ', '国C⑵ア', '国C⑵ウ'],
       learn: '順序、たいせつな語や文、といと答え（オリジナル文章）',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'たんぽぽ／ビーバーの大工事／あなのやくわり 等' },
@@ -6135,7 +6135,7 @@
         { id: 'junjo-yomu', when: '順序をまちがえる', hint: 'はじめ・つぎ・さいごの じゅんじょで 考えます。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'kokugo-14', subject: 'kokugo', order: 14, name: '読む（ものがたり）', icon: 'open-book', ready: true,
+    { id: 'kokugo-14', subject: 'kokugo', order: 14, name: '読む（ものがたり）', ready: true,
       youryou: ['国C⑴イ', '国C⑴エ', '国C⑴オ', '国C⑴カ', '国C⑵イ', '国知⑴ク'],
       learn: '場面の様子、登場人物の行動と気持ち、感想、音読',
       kyoukasho: { name: '新しい国語 二', page: null, note: '風のゆうびんやさん／ニャーゴ／お手紙 等' },
@@ -6165,7 +6165,7 @@
         { id: 'kansou-ondoku', when: '感想・音読のチェックをまちがえる', hint: '声に 出して 読んで、心に のこった ところを 考えます。' }
       ],
       tashikame: { count: 5, goukaku: 4 } },
-    { id: 'kokugo-15', subject: 'kokugo', order: 15, name: '読書の きろく', icon: 'books', ready: true,
+    { id: 'kokugo-15', subject: 'kokugo', order: 15, name: '読書の きろく', ready: true,
       youryou: ['国知⑶エ'],
       learn: '読書に親しむ、読んだ本の記録カード（自己申告、記録のみ）',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'むかし話をしょうかいしよう 等' },

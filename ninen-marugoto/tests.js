@@ -2975,13 +2975,34 @@ checkUnit(kokugo15, '国語「読書のきろく」');
 
 /* ---------- 素材・ファイル ---------- */
 {
-  const imgNames = [...new Set(UNITS.map(u => u.icon).concat(['owl', 'open-book', 'abacus', 'star', 'trophy']))];
-  const miss = imgNames.filter(n => !fs.existsSync(path.join(__dirname, 'assets', 'img', n + '.svg')));
-  t('使う絵が全部 assets/img にある', miss.length === 0, miss);
   const appSrc = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-  const icNames = [...new Set([...appSrc.matchAll(/icon\('([a-z-]+)'/g)].map(m => m[1]))];
-  const missIc = icNames.filter(n => !fs.existsSync(path.join(__dirname, 'assets', 'icons', n + '.svg')));
+  const allSrc = ['app.js', 'index.html', 'data/kokugo.js', 'data/sansu.js']
+    .map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+  /* コードから 読みこむ 絵・アイコンの 名前を 集める */
+  const usedImg = new Set([
+    ...[...allSrc.matchAll(/img\('([a-z0-9-]+)'/g)].map(m => m[1]),
+    ...[...allSrc.matchAll(/scene:\s*'([a-z0-9-]+)'/g)].map(m => m[1]),
+    ...[...allSrc.matchAll(/assets\/img\/([a-z0-9-]+)\.svg/g)].map(m => m[1]),
+    ...[...allSrc.matchAll(/sprite\('([a-z]+)'/g)].map(m => m[1] === 'islands' ? 'rpg-islands-cut' : 'rpg-' + m[1])
+  ]);
+  const usedIc = new Set([
+    ...[...appSrc.matchAll(/icon\('([a-z-]+)'/g)].map(m => m[1]),
+    ...[...appSrc.matchAll(/'(music(?:-off)?)'/g)].map(m => m[1])
+  ]);
+  const haveImg = fs.readdirSync(path.join(__dirname, 'assets', 'img')).map(f => f.replace(/\.svg$/, ''));
+  const haveIc = fs.readdirSync(path.join(__dirname, 'assets', 'icons')).map(f => f.replace(/\.svg$/, ''));
+  const miss = [...usedImg].filter(n => !haveImg.includes(n));
+  t('使う絵が全部 assets/img にある', miss.length === 0, miss);
+  const missIc = [...usedIc].filter(n => !haveIc.includes(n));
   t('使うアイコンが全部 assets/icons にある', missIc.length === 0, missIc);
+  const extra = haveImg.filter(n => !usedImg.has(n)).concat(haveIc.filter(n => !usedIc.has(n)));
+  t('つかわない 素材ファイルを のこさない', extra.length === 0, extra);
+  const readme = fs.readFileSync(path.join(__dirname, 'assets', 'README.txt'), 'utf8');
+  const notListed = haveImg.concat(haveIc).filter(n => !readme.includes(n));
+  t('assets の ファイルは 全部 README.txt に 出典を 書く', notListed.length === 0, notListed);
+  const ghost = [...readme.matchAll(/\b([a-z0-9-]+)\.svg/g)].map(m => m[1])
+    .filter(n => !haveImg.includes(n) && !haveIc.includes(n));
+  t('README.txt に ない ファイルを 書かない', ghost.length === 0, ghost);
   t('lib/qrcode.js がある', fs.existsSync(path.join(__dirname, 'lib', 'qrcode.js')));
   t('assets/README.txt がある', fs.existsSync(path.join(__dirname, 'assets', 'README.txt')));
 }
@@ -3107,7 +3128,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     [0, 1, 2].every(col => new Set(M.RPG.map(r => r[col])).size === 32) &&
     M.UNIT_ORDER.every(id => M.rpgOf(id) && M.rpgOf(id).island && M.rpgOf(id).boss && M.rpgOf(id).reward));
   t('RPG：スプライトシート4枚（島・ボス・報酬・勇者）がある',
-    ['rpg-islands.svg', 'rpg-bosses.svg', 'rpg-rewards.svg', 'rpg-heroes.svg']
+    ['rpg-islands-cut.svg', 'rpg-bosses.svg', 'rpg-rewards.svg', 'rpg-heroes.svg']
       .every(f => fs.existsSync(path.join(__dirname, 'assets', 'img', f))));
   t('RPG：ボス戦は全問正解だけクリア（1問まちがえたら失敗）',
     M.bossClear(5, 5) && M.bossClear(10, 10) &&
