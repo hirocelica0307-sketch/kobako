@@ -3662,10 +3662,12 @@
         : '<div class="q-choices n' + q.choices.length + '">' + q.choices.map(function (c, i) {
             return '<button class="choice" data-i="' + i + '">' + esc(c) + '</button>';
           }).join('') + '</div>') +
-      '<div class="q-feedback" id="q-feedback"></div>' +
       (useTool ? '</div>' + toolHtml(q.tool) : '') +
+      /* 答えの あとの 説明（q-feedback）は 下の ならびの まん中に 出す。問題や ボタンに かさならず、
+         説明が 出ても 上の ようすが ずれない（高さは ならびの 中で とって おく） */
       '<div class="q-nav">' +
-      (s.mode !== 'tashikame' ? '<button class="hint-btn" id="btn-hint">' + icon('lightbulb-outline') + 'ヒント</button>' : '<span></span>') +
+      (s.mode !== 'tashikame' ? '<button class="hint-btn" id="btn-hint">' + icon('lightbulb-outline') + 'ヒント</button>' : '<span class="q-nav-space"></span>') +
+      '<div class="q-feedback" id="q-feedback"></div>' +
       '<button class="main-btn" id="btn-next-q" disabled>つぎへ</button>' +
       '</div></div>');
     bindUnitShell(u);
@@ -3685,8 +3687,8 @@
       if (s.mode !== 'tashikame') return '';
       var first = !s.lost;
       s.lost = true;
-      return first ? '<br><span class="boss-lost-note">この さいごの チャレンジは まけです。さいごまで といて、ちからを ためそう。' +
-        '（8わり できたら「ごうかく」に なります）</span>' : '';
+      return first ? ' <span class="boss-lost-note">この チャレンジは まけ。さいごまで といて みよう' +
+        '（8わり できたら「ごうかく」）。</span>' : '';
     }
     if (s.timer) { clearInterval(s.timer); s.timer = null; }
     if (teacher.timeLimit && s.mode !== 'yatte') {

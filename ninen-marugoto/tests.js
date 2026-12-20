@@ -3918,6 +3918,9 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     /\.card-fx \{[^}]*left: 15%; right: 15%; top: 11%; height: 52%/.test(htmlC));
   t('画面：カードに わくを 足さない（.card に border を つけない）',
     !/\.card(-img)? \{[^}]*border:/.test(htmlC));
+  t('画面：答えの あとの 説明は 下の ならび（ヒント｜説明｜つぎへ）の まん中に 出し、ボタンに かさならない',
+    /'<div class="q-nav">' \+[\s\S]{0,260}'<div class="q-feedback" id="q-feedback"><\/div>' \+\s*'<button class="main-btn" id="btn-next-q"/.test(appC) &&
+    /\.q-feedback \{ flex: 1; min-width: 0; height: 104px;/.test(htmlC) && /\.q-feedback > \* \{ max-height: 104px; overflow-y: auto;/.test(htmlC));
   t('たいせん：カードが 5まい そろうまでは たいせん できない（カードを かさない）',
     appC.includes('function viewBattleLocked') && appC.includes('if (!deckReady()) { viewBattleLocked(); return; }') &&
     (appC.match(/if \(!deckReady\(\)\)/g) || []).length >= 4 && !appC.includes('LOAN_ORDER'));

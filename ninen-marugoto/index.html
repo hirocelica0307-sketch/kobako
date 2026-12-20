@@ -254,8 +254,8 @@
   .question .jj-card { font-size: 26px; padding: 10px 18px; }
   /* 問題画面の縦並びの文は、選択肢と合わせて1366x768に収める */
   .question .junjo.vertical { gap: 2px; }
-  .question .junjo.vertical .jj-card { font-size: 22px; padding: 5px 20px; }
-  .question .junjo.vertical .jj-arrow { font-size: 18px; }
+  .question .junjo.vertical .jj-card { font-size: 22px; padding: 2px 20px; }
+  .question .junjo.vertical .jj-arrow { font-size: 18px; line-height: 1; }
   :is(.question, .q-main):has(> .visual.junjo.vertical) { gap: 6px; }
   :is(.question, .q-main):has(> .visual.junjo.vertical) .q-text { font-size: 27px; }
   :is(.question, .q-main):has(> .visual.junjo) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
@@ -427,7 +427,7 @@
   :is(.question, .q-main):has(> .visual.memo) .q-choices {
     grid-template-columns: minmax(440px, 640px); gap: 8px;
   }
-  :is(.question, .q-main):has(> .visual.memo) .q-text { font-size: 29px; }
+  :is(.question, .q-main):has(> .visual.memo) .q-text { font-size: 28px; max-width: 1320px; line-height: 1.4; }
   :is(.question, .q-main):has(> .visual.memo) .choice { min-height: 64px; font-size: 23px; padding: 6px 16px; line-height: 1.35; }
   :is(.question, .q-main):has(> .visual.memo) .q-feedback { min-height: 44px; }
   /* 本文カード：国13・国14（問題画面は本文と選択肢を横に並べる） */
@@ -462,9 +462,9 @@
     grid-template-columns: minmax(400px, 520px); gap: 8px;
   }
   :is(.question, .q-main):has(> .visual.yomu) .q-text { font-size: 28px; }
-  .question .visual.yomu { width: 700px; padding: 12px 24px; }
-  .question .yomu-title { font-size: 25px; margin-bottom: 4px; }
-  .question .yomu-para { font-size: 22px; line-height: 1.48; margin: 4px 0; }
+  .question .visual.yomu { width: 700px; padding: 8px 24px; }
+  .question .yomu-title { font-size: 23px; margin-bottom: 2px; }
+  .question .yomu-para { font-size: 21px; line-height: 1.42; margin: 3px 0; }
   :is(.question, .q-main):has(> .visual.yomu) .choice {
     min-height: 64px; font-size: 23px; padding: 6px 16px; line-height: 1.35;
   }
@@ -768,11 +768,11 @@
   .question .hs-marks { min-height: 18px; }
   .question .hs-small { font-size: 20px; }
   .question .hs-labels .hs-cell { font-size: 14px; }
-  .question { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 0; }
+  .question { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 0; }
   .q-progress { font-size: 20px; color: #666; display: flex; align-items: center; gap: 16px; }
   .retry-chip { font-size: 17px; font-weight: bold; color: #8a4b00; background: #ffe2b8;
     border: 2px solid #f0a24a; border-radius: 999px; padding: 2px 12px; }
-  .boss-lost-note { display: inline-block; margin-top: 4px; font-weight: bold; color: #8a2b2b; }
+  .boss-lost-note { font-weight: bold; color: #8a2b2b; }
   .q-dots { display: flex; gap: 6px; }
   .q-dots .dot { width: 13px; height: 13px; }
   .q-text { font-size: 32px; font-weight: bold; text-align: center; line-height: 1.5; max-width: 1100px; }
@@ -790,16 +790,20 @@
   .learn.kokugo .choice { border-color: #f2a7bb; }
   .choice.correct { background: #d9f2d9; border-color: #3a9d3a; }
   .choice.wrong { background: #f6dede; border-color: #c0392b; color: #999; }
-  .q-feedback { min-height: 64px; display: flex; align-items: center; max-width: 1050px; }
+  /* 答えの あとの 説明：下の ならび（ヒント｜説明｜つぎへ）の まん中。ならびの 高さは いつも とって おく */
+  .q-feedback { flex: 1; min-width: 0; height: 104px; display: flex; align-items: center; justify-content: center; }
+  .q-feedback > * { max-height: 104px; overflow-y: auto; box-sizing: border-box; align-items: flex-start; }
   .ok-box, .ng-box, .hint-box {
     display: flex; align-items: center; gap: 12px;
-    font-size: 24px; line-height: 1.45; border-radius: 16px; padding: 12px 22px;
+    font-size: 21px; line-height: 1.38; border-radius: 16px; padding: 8px 18px;
   }
   .ok-box { background: #e6f6e6; border: 2px solid #3a9d3a; }
   .ng-box { background: #fff2e0; border: 2px solid #e07b00; }
   .hint-box { background: #fff8d6; border: 2px dashed #e0a800; }
-  .fb-star { width: 44px; height: 44px; }
-  .q-nav { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .fb-star { width: 38px; height: 38px; flex: none; }
+  .q-nav { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex: none; }
+  .q-nav > button, .q-nav-space { flex: none; }
+  .q-nav-space { width: 0; }
   /* 考える どうぐ（時計・●の ならび・数の ブロック・テープ・数直線）：問題の 右に ならべる */
   .question.with-tool {
     display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr) auto;
@@ -810,7 +814,6 @@
   .question.with-tool > .q-nav { grid-column: 1 / -1; grid-row: 2; }
   .question.with-tool .q-text { font-size: 30px; }
   .question.with-tool .q-choices { grid-template-columns: repeat(2, minmax(220px, 330px)); }
-  .question.with-tool .q-feedback { max-width: 760px; }
   .tool-panel {
     background: #fff8e6; border: 3px solid #f0c060; border-radius: 20px; padding: 8px 14px 12px;
     display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -1068,7 +1071,7 @@
     border: 2px solid #e0a800; border-radius: 999px; padding: 2px 14px 2px 4px;
     font-size: 19px; font-weight: bold; margin-right: 12px;
   }
-  .boss-chip-img { width: 38px; height: 38px; border-radius: 50%; }
+  .boss-chip-img { width: 32px; height: 32px; border-radius: 50%; }
   .result-boss-art { display: flex; align-items: center; gap: 22px; }
   .result-boss-img { width: 170px; height: 170px; }
   .result-reward-img { width: 150px; height: 150px; }
