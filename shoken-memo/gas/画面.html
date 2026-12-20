@@ -3,7 +3,7 @@
      直すのは index.html / engine.js / rules/shoken-rules.js /
      rules/course-of-study.js のほうです。
      直したら  node build-gas.js  を実行して作り直します。
-     生成日時: 2026/12/15 18:14:07
+     生成日時: 2026/12/20 23:00:34
      ============================================================ -->
 <!DOCTYPE html>
 <html lang="ja">
@@ -196,6 +196,10 @@ details.more[open] > summary{margin-bottom:10px}
 .chip{border:1px solid var(--line);background:#faf9f6;border-radius:999px;padding:3px 11px;font-size:12.5px;color:var(--ink)}
 .chip:hover{background:var(--accent-w);border-color:var(--accent);color:var(--accent)}
 .chipgroup{margin-bottom:8px}
+.chip.full{opacity:.45}
+.chip.over{border-color:#d9a441;background:#fff6e0}
+.sp-full{opacity:.55;text-decoration:underline dotted}
+details.sparkle summary{cursor:pointer}
 .chipgroup > b{font-size:12px;color:var(--muted)}
 .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 
@@ -2054,6 +2058,51 @@ window.SHOKEN_RULES = {
     ]
   },
 
+  /* ==================================================================
+     所見を素敵にする言葉（散りばめる言葉）
+     ------------------------------------------------------------------
+     教師向けのSNS投稿「ときの言葉」100語を、場面ごとに分けたもの。
+     メモの事実に合うときだけ、1つの所見に1〜2語を自然に入れる。
+     ※ 勤務校の表記に合わせて直した語：安定した取り組み→安定した取組、気遣い→気づかい、
+       見つける→見付ける（仲間のよさを見付ける力・課題を見付ける力）。
+     ================================================================== */
+  sparkle: {
+    perText: 2,      /* 1つの所見に入れるのは、この数まで */
+    classMax: 3,     /* 同じ言葉をクラスで使うのは、この人数まで */
+    example: "…〇〇のときに発揮した知的好奇心は、周りの友達にもよい影響を与えていました。",
+    /* 低学年（1・2年）では避ける、むずかしい言葉 */
+    /* 勤務校のきまりに合わないため、AIには渡さない語 */
+    excluded: [
+      { word: "素直さ", why: "性格については書かないきまり（「素直」はエラーになる）" },
+      { word: "飾らない人柄", why: "性格については書かないきまり（「人柄」はエラーになる）" },
+      { word: "ユーモアのセンス", why: "カタカナ語「センス」は一般的な言葉にするきまり" }
+    ],
+    hardForLow: ["自己理解", "自己調整力", "自分を客観的に見る力", "自分なりの美学", "多角的なものの見方",
+                 "包容力", "受容する姿勢", "筋道立てた思考", "物事に動じない強さ", "試行錯誤"],
+    groups: [
+      { title: "学びに向かう姿", words: ["探究心", "知的好奇心", "向上心", "主体性", "粘り強さ",
+          "試行錯誤", "学びへの意欲", "ひたむきさ", "挑戦する心", "学びを深める姿勢"] },
+      { title: "発想・表現・考え", words: ["鋭い着眼点", "独自の視点", "柔軟な発想", "豊かな感性", "創造力",
+          "豊かな想像力", "的確な言葉選び", "多角的なものの見方", "発想の広がり", "筋道立てた思考"] },
+      { title: "人との関わり", words: ["思いやり", "気づかい", "共感する心", "包容力", "温かなまなざし",
+          "相手に寄り添う姿", "受容する姿勢", "分け隔てのない関わり", "相手を尊重する心", "心地よい距離感"] },
+      { title: "集団の中での活躍", words: ["リーダーシップ", "橋渡し役", "さりげない支え", "周囲への働きかけ", "協調性",
+          "頼もしさ", "場を和ませる力", "仲間を励ます力", "縁の下の力持ち", "周囲を巻き込む力"] },
+      { title: "日々の取組", words: ["誠実さ", "丁寧さ", "責任感", "堅実さ", "集中力",
+          "実直さ", "手際のよさ", "見通しをもつ力", "最後までやり抜く力", "地道な努力"] },
+      { title: "その子らしい魅力", words: ["おおらかさ", "遊び心", "しなやかさ", "朗らかさ",
+          "親しみやすさ", "豊かな個性", "生き生きとした表情"] },
+      { title: "何気ない日常", words: ["穏やかな存在感", "落ち着き", "周囲との調和", "約束を守る姿勢", "安定した取組",
+          "聞く姿勢", "物を大切にする心", "感謝の心", "仲間のよさを見付ける力", "当たり前を大切にする姿"] },
+      { title: "小さな成長・変化", words: ["自信の芽生え", "着実な歩み", "変化の兆し", "新たな一面", "挑戦への一歩",
+          "活躍の場の広がり", "気持ちの切り替え", "自分なりの工夫", "得意なことを生かす姿", "自らの力で乗り越える姿"] },
+      { title: "見方を変えて見つける", words: ["意志の強さ", "慎重さ", "行動力", "自分なりの美学", "周囲を受け入れる柔軟さ",
+          "自分の歩幅を大切にする姿", "物事に動じない強さ", "感情表現の豊かさ", "納得するまで考える姿", "興味・関心の幅広さ"] },
+      { title: "自分を育てる力", words: ["自己理解", "自己調整力", "自分を客観的に見る力", "課題を見付ける力", "改善しようとする姿勢",
+          "経験を次に生かす力", "必要な助けを求める力", "自分の考えをもつ強さ", "人の意見から学ぶ姿勢", "自分の可能性を広げる姿勢"] }
+    ]
+  },
+
   generation: {
     /* 1人につき何案作るか */
     candidates: 5,
@@ -2343,6 +2392,12 @@ window.SHOKEN_RULES = {
       if (typeKey === 'shoken') {
         var kd = (maskQuotes(text).match(/ことができました/g) || []).length;
         if (kd >= 3) issues.push({ level: 'info', kind: '文末', msg: '「ことができました」が' + kd + '回あります。1〜2回にして、ほかは「〜しました。」「〜身に付けました。」などで結ぶと読みやすくなります。' });
+      }
+
+      /* --- 素敵な言葉を詰め込みすぎていないか --- */
+      if (typeKey === 'shoken' && R.sparkle) {
+        var sw = sparkleIn(text);
+        if (sw.length > (R.sparkle.perText || 2)) issues.push({ level: 'info', kind: '言葉', msg: '素敵な言葉（' + sw.join('・') + '）が' + sw.length + 'つ入っています。1つの所見では' + (R.sparkle.perText || 2) + 'つまでにすると、それぞれの言葉が生きます。' });
       }
 
       /* --- 構成：教科の所見1つ＋教科以外1つ／順序 --- */
@@ -2668,6 +2723,29 @@ window.SHOKEN_RULES = {
         .sort(function (a, b) { return b.count - a.count; });
     }
 
+    /* 所見を素敵にする言葉（R.sparkle）：本文に入っている言葉を見つける。
+       「粘り強さ」→「粘り強く」のように、語尾の「さ」が変わったものも数える（残りが3文字以上のとき）。 */
+    var SP = R.sparkle || { groups: [] };
+    var SPARKLE = [];
+    (SP.groups || []).forEach(function (g) {
+      g.words.forEach(function (w) {
+        var stem = (w.slice(-1) === 'さ' && Array.from(w).length >= 4) ? w.slice(0, -1) : w;
+        SPARKLE.push({ word: w, stem: stem, group: g.title });
+      });
+    });
+    function sparkleIn(text) {
+      var t = maskQuotes(String(text || ''));
+      return SPARKLE.filter(function (s) { return t.indexOf(s.stem) >= 0; }).map(function (s) { return s.word; });
+    }
+    /* entries = [{no, text}] → { 言葉: [番号…] } */
+    function sparkleTally(entries) {
+      var out = {};
+      entries.forEach(function (e) {
+        sparkleIn(e.text).forEach(function (w) { (out[w] = out[w] || []).push(e.no); });
+      });
+      return out;
+    }
+
     /* 案の切りかえの提案
        entries = [{no, pick, text, cands:[{text, usable}]}]
        目安を超えている鍵が減るように、1人ずつ「いちばん偏りが減る案」を選ぶ。
@@ -2965,6 +3043,7 @@ window.SHOKEN_RULES = {
       materialsOf: materialsOf, planCombos: planCombos, comboKeys: comboKeys,
       analyzeSubjectMemo: analyzeSubjectMemo, analyzeLifeMemo: analyzeLifeMemo, inferSubject: inferSubject, subjectsIn: subjectsIn,
       topicsOf: topicsOf, openingOf: openingOf, keysOf: keysOf, limitOf: limitOf, tallyKeys: tallyKeys,
+      sparkleIn: sparkleIn, sparkleTally: sparkleTally,
       groupSimilar: groupSimilar, repeatedPhrases: repeatedPhrases, planSwaps: planSwaps,
       countChars: countChars, lenRange: lenRange, stageOf: stageOf,
       maskQuotes: maskQuotes, checkText: checkText, checkCached: checkCached, worst: worst,
@@ -3750,29 +3829,78 @@ function showMaterial(){
     メモに無い教科や話題を、AIが作ることはありません。</span>`;
 }
 
+function chipButton(w){
+  const c = document.createElement('button'); c.className = 'chip'; c.textContent = w;
+  c.onmousedown = e => e.preventDefault();   // 欄のカーソル位置を失わない
+  c.onclick = () => {
+    if(!lastField || !document.body.contains(lastField.el)) return toast('先に、入れたい欄を押してください');
+    const ta = lastField.el;
+    const s = ta.selectionStart ?? ta.value.length, e2 = ta.selectionEnd ?? ta.value.length;
+    ta.value = ta.value.slice(0, s) + w + ta.value.slice(e2);
+    ta.focus();
+    /* 「」は、かっこの間にカーソルを置く */
+    ta.selectionStart = ta.selectionEnd = s + (w === '「」' ? 1 : w.length);
+    ta.dispatchEvent(new Event('input'));
+  };
+  return c;
+}
+/* 案を直すときに入れられる「素敵な言葉」（クラスで使った人数つき） */
+function sparkleChips(otherEntries){
+  const SP = R.sparkle, tally = E.sparkleTally(otherEntries || []);
+  const det = document.createElement('details'); det.className = 'memoref sparkle';
+  det.innerHTML = `<summary>所見を素敵にする言葉を入れる</summary>
+    <div class="mini">本文の入れたい位置を押してから、言葉を押します。1つの所見に1〜${SP.perText}語。事実のあとに、その姿を表す言葉として使います。
+    <span class="sp-full">色の薄い言葉</span>は、ほかの子ですでに${SP.classMax}人が使っています。</div>`;
+  sparkleWordsNow().forEach(g => {
+    const sub = document.createElement('div'); sub.style.marginTop = '6px';
+    sub.innerHTML = `<span class="mini">${esc(g.title)}</span>`;
+    const wrap = document.createElement('div'); wrap.className = 'chips';
+    g.words.forEach(w => {
+      const c = chipButton(w), n = (tally[w] || []).length;
+      if(n){ c.title = `ほかの子で${n}人が使っています（${tally[w].map(x => '#' + x).join('・')}）`; c.textContent = `${w} ${n}`; }  /* 入るのは言葉だけ（人数は入らない） */
+      if(n >= SP.classMax) c.classList.add('full');
+      wrap.appendChild(c);
+    });
+    sub.appendChild(wrap); det.appendChild(sub);
+  });
+  return det;
+}
+/* 仕上げ：素敵な言葉の使われ方（同じ言葉が多すぎないか） */
+function sparkleSummary(entries){
+  const SP = R.sparkle, tally = E.sparkleTally(entries);
+  const words = Object.keys(tally).sort((a, b) => tally[b].length - tally[a].length);
+  const withWord = entries.filter(e => E.sparkleIn(e.text).length).length;
+  let h = `<div class="sparkle-sum" style="margin-top:12px"><b style="font-size:13.5px">所見を素敵にする言葉</b>
+    <span class="mini">入っている所見 ${withWord}人／${entries.length}人（同じ言葉は${SP.classMax}人まで）</span>`;
+  if(!words.length) return h + '<div class="mini">まだ使われていません。「3 案を選ぶ・直す」の「所見を素敵にする言葉を入れる」から入れられます。</div></div>';
+  const over = words.filter(w => tally[w].length > SP.classMax);
+  h += '<div class="chips">' + words.map(w =>
+    `<span class="chip${tally[w].length > SP.classMax ? ' over' : ''}" title="${tally[w].map(n => '#' + n).join('・')}">${esc(w)} ${tally[w].length}人</span>`).join('') + '</div>';
+  if(over.length) h += `<div class="notice warn" style="margin:8px 0 0">${over.map(w => `<b>${esc(w)}</b> ${tally[w].length}人（${tally[w].map(n => '#' + n).join('・')}）`).join('、')}：同じ言葉が${SP.classMax}人を超えています。意味の近い別の言葉に言い換えると、一人一人の所見が引き立ちます。</div>`;
+  return h + '</div>';
+}
 function renderChips(){
   const box = $('#chips'); if(!box) return;
   Object.entries(R.chips).forEach(([g, words]) => {
     const d = document.createElement('div'); d.className = 'chipgroup';
     d.innerHTML = `<b>${esc(g)}</b>`;
     const wrap = document.createElement('div'); wrap.className = 'chips';
-    words.forEach(w => {
-      const c = document.createElement('button'); c.className = 'chip'; c.textContent = w;
-      c.onmousedown = e => e.preventDefault();   // 欄のカーソル位置を失わない
-      c.onclick = () => {
-        if(!lastField || !document.body.contains(lastField.el)) return toast('先に、入れたい欄を押してください');
-        const ta = lastField.el;
-        const s = ta.selectionStart ?? ta.value.length, e2 = ta.selectionEnd ?? ta.value.length;
-        ta.value = ta.value.slice(0, s) + w + ta.value.slice(e2);
-        ta.focus();
-        /* 「」は、かっこの間にカーソルを置く */
-        ta.selectionStart = ta.selectionEnd = s + (w === '「」' ? 1 : w.length);
-        ta.dispatchEvent(new Event('input'));
-      };
-      wrap.appendChild(c);
-    });
+    words.forEach(w => wrap.appendChild(chipButton(w)));
     d.appendChild(wrap); box.appendChild(d);
   });
+  /* 所見を素敵にする言葉（ふだんは閉じておく） */
+  if(R.sparkle){
+    const det = document.createElement('details'); det.className = 'chipgroup sparkle';
+    det.innerHTML = `<summary><b>所見を素敵にする言葉</b> <span class="mini">1つの所見に1〜${R.sparkle.perText}語。事実のあとに、その姿を表す言葉として</span></summary>`;
+    sparkleWordsNow().forEach(g => {
+      const sub = document.createElement('div'); sub.style.marginTop = '6px';
+      sub.innerHTML = `<span class="mini">${esc(g.title)}</span>`;
+      const wrap = document.createElement('div'); wrap.className = 'chips';
+      g.words.forEach(w => wrap.appendChild(chipButton(w)));
+      sub.appendChild(wrap); det.appendChild(sub);
+    });
+    box.appendChild(det);
+  }
 }
 
 /* =========================================================================
@@ -4075,6 +4203,7 @@ function buildPrompt(typeKey, nums, opt){
       }
       L.push('');
     }
+    sparklePrompt(classEntries(typeKey, nums)).forEach(l => L.push(l));
     L.push('# 所見の形（厳守。1案でも外れたら書き直す）');
     L.push(`1. **1文目は、必ず「${R.shokenOpening.form}」で書き始める。**`);
     L.push('   - 教科名は「〜〜科」（国語科・算数科・社会科・理科・音楽科・図画工作科・体育科 など）。「科」を落とさない。');
@@ -4445,6 +4574,8 @@ function draftBox(k){
   ta.placeholder = '案を選ぶか、ここに直接書いてください。' + (t.note ? '（' + t.note + '）' : '');
   ta.setAttribute('aria-label', t.label + 'の本文');
   d.appendChild(ta);
+  ta.addEventListener('focus', () => lastField = { key:'draft-' + k, el:ta });
+  if(k === 'shoken' && R.sparkle) d.appendChild(sparkleChips(otherEntries));
   const pv = document.createElement('div'); pv.className = 'preview'; d.appendChild(pv);
   const iss = document.createElement('div'); iss.className = 'issues'; d.appendChild(iss);
 
@@ -4756,6 +4887,7 @@ function drawVariety(k){
   });
   html += '</div>';
   if(k !== 'shoken') html += '<p class="mini">道徳所見などは、内容項目を学年でそろえるきまりがあるため、書き出しの重なりだけを数えます。</p>';
+  if(k === 'shoken' && R.sparkle) html += sparkleSummary(entries);
 
   const overKeys = Object.keys(tally).filter(key => tally[key].length > limitFor(key));
   if(!hasLimit){ box.innerHTML = html; return; }
@@ -4812,6 +4944,35 @@ function reviewNums(k, scope){
 }
 
 /* 見直しのプロンプト。直してよいことと、変えてはいけないことをはっきり分けて伝える */
+/* ---------- 所見を素敵にする言葉（散りばめる言葉） ---------- */
+function sparkleWordsNow(){
+  if(!R.sparkle) return [];
+  const hard = stageNow() === '低' ? new Set(R.sparkle.hardForLow || []) : new Set();
+  return R.sparkle.groups.map(g => ({ title:g.title, words:g.words.filter(w => !hard.has(w)) }));
+}
+function sparklePrompt(others){
+  const SP = R.sparkle; if(!SP) return [];
+  const L = [];
+  const tally = E.sparkleTally(others || []);
+  const full = Object.keys(tally).filter(w => tally[w].length >= SP.classMax);
+  const used = Object.keys(tally).filter(w => tally[w].length < SP.classMax);
+  L.push('# 所見を素敵にする言葉（散りばめる）');
+  L.push(`その子のよさを一言で言い表す言葉です。メモの事実に合う言葉があれば、1つの所見に1〜${SP.perText}語、自然に入れてください。`);
+  L.push(`- まず事実（何をして、どうなったか）を書き、その姿を言い表す言葉として使う。例：「${SP.example}」`);
+  L.push('- 言葉だけを並べない。「〜という〇〇を発揮しました」「〇〇が育っています」「〇〇が光りました」など、言い回しも案ごとに変える。');
+  L.push('- メモの事実に合わない言葉は使わない。言葉を入れるために事実を足さない。合う言葉が無い案には入れなくてよい。');
+  L.push('- 性格を言い切る使い方（「おおらかな性格です」など）はしない。行動の事実に結び付けて書く。');
+  L.push('- 1人の5つの案では、なるべく違う言葉を使う。');
+  L.push(`- 同じ言葉を使うのは、クラス全体で${SP.classMax}人まで。`);
+  if(full.length) L.push('- **すでに' + SP.classMax + '人に使った言葉（使わない）：' + full.join('、') + '**');
+  if(used.length) L.push('- すでに使った言葉（なるべく別の言葉にする）：' + used.map(w => `${w} ${tally[w].length}人`).join('、'));
+  if(stageNow() === '低') L.push('- 低学年なので、むずかしい言葉（' + (SP.hardForLow || []).slice(0, 4).join('・') + ' など）は使わない。');
+  L.push('## 言葉の一覧（見出しは、使う場面の目安。言葉は少し形を変えてもよい：粘り強さ→粘り強く など）');
+  sparkleWordsNow().forEach(g => L.push(`- ${g.title}：${g.words.join('、')}`));
+  L.push('');
+  return L;
+}
+
 function buildReviewPrompt(k, nums){
   const t = R.types[k], rg = E.lenRange(k);
   const L = [];
@@ -4828,6 +4989,10 @@ function buildReviewPrompt(k, nums){
     L.push(`- 字数は${R.style.aim.min}〜${R.style.aim.max}字くらい。前半の1〜2文が教科、最後の1文が生活・行事。`);
     L.push('- 「〜ことができました。」は1つの所見で1〜2回まで。多いときは「〜しました。」「〜身に付けました。」などに言い換える。');
     L.push('- 同じ言葉（進んで・意欲的に・繰り返し など）を1つの所見で何度も使っていたら、言い換える。');
+    if(R.sparkle){
+      L.push(`- その子のよさを表す言葉（探究心・思いやり・やり抜く力 など）は生かす。ただし、1つの所見に${R.sparkle.perText}語より多ければ減らし、事実と合っていない使い方なら外す。`);
+      L.push(`- 同じ言葉が${R.sparkle.classMax + 1}人以上の所見に出てきたら、意味の近い別の言葉に言い換える（例：探究心→知的好奇心、思いやり→相手に寄り添う姿）。`);
+    }
     if((R.style.edits || []).length){
       L.push('## 勤務校の先生の直し方（この直し方を参考にする）');
       R.style.edits.forEach(x => L.push(`- ${x.why}：「${x.before}」→「${x.after}」`));

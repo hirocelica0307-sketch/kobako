@@ -211,6 +211,12 @@
         if (kd >= 3) issues.push({ level: 'info', kind: '文末', msg: '「ことができました」が' + kd + '回あります。1〜2回にして、ほかは「〜しました。」「〜身に付けました。」などで結ぶと読みやすくなります。' });
       }
 
+      /* --- 素敵な言葉を詰め込みすぎていないか --- */
+      if (typeKey === 'shoken' && R.sparkle) {
+        var sw = sparkleIn(text);
+        if (sw.length > (R.sparkle.perText || 2)) issues.push({ level: 'info', kind: '言葉', msg: '素敵な言葉（' + sw.join('・') + '）が' + sw.length + 'つ入っています。1つの所見では' + (R.sparkle.perText || 2) + 'つまでにすると、それぞれの言葉が生きます。' });
+      }
+
       /* --- 構成：教科の所見1つ＋教科以外1つ／順序 --- */
       if (typeKey === 'shoken') {
         var has = function (w) { return masked.indexOf(w) >= 0; };
@@ -534,6 +540,29 @@
         .sort(function (a, b) { return b.count - a.count; });
     }
 
+    /* 所見を素敵にする言葉（R.sparkle）：本文に入っている言葉を見つける。
+       「粘り強さ」→「粘り強く」のように、語尾の「さ」が変わったものも数える（残りが3文字以上のとき）。 */
+    var SP = R.sparkle || { groups: [] };
+    var SPARKLE = [];
+    (SP.groups || []).forEach(function (g) {
+      g.words.forEach(function (w) {
+        var stem = (w.slice(-1) === 'さ' && Array.from(w).length >= 4) ? w.slice(0, -1) : w;
+        SPARKLE.push({ word: w, stem: stem, group: g.title });
+      });
+    });
+    function sparkleIn(text) {
+      var t = maskQuotes(String(text || ''));
+      return SPARKLE.filter(function (s) { return t.indexOf(s.stem) >= 0; }).map(function (s) { return s.word; });
+    }
+    /* entries = [{no, text}] → { 言葉: [番号…] } */
+    function sparkleTally(entries) {
+      var out = {};
+      entries.forEach(function (e) {
+        sparkleIn(e.text).forEach(function (w) { (out[w] = out[w] || []).push(e.no); });
+      });
+      return out;
+    }
+
     /* 案の切りかえの提案
        entries = [{no, pick, text, cands:[{text, usable}]}]
        目安を超えている鍵が減るように、1人ずつ「いちばん偏りが減る案」を選ぶ。
@@ -831,6 +860,7 @@
       materialsOf: materialsOf, planCombos: planCombos, comboKeys: comboKeys,
       analyzeSubjectMemo: analyzeSubjectMemo, analyzeLifeMemo: analyzeLifeMemo, inferSubject: inferSubject, subjectsIn: subjectsIn,
       topicsOf: topicsOf, openingOf: openingOf, keysOf: keysOf, limitOf: limitOf, tallyKeys: tallyKeys,
+      sparkleIn: sparkleIn, sparkleTally: sparkleTally,
       groupSimilar: groupSimilar, repeatedPhrases: repeatedPhrases, planSwaps: planSwaps,
       countChars: countChars, lenRange: lenRange, stageOf: stageOf,
       maskQuotes: maskQuotes, checkText: checkText, checkCached: checkCached, worst: worst,

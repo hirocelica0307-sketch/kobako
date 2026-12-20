@@ -189,6 +189,10 @@ details.more[open] > summary{margin-bottom:10px}
 .chip{border:1px solid var(--line);background:#faf9f6;border-radius:999px;padding:3px 11px;font-size:12.5px;color:var(--ink)}
 .chip:hover{background:var(--accent-w);border-color:var(--accent);color:var(--accent)}
 .chipgroup{margin-bottom:8px}
+.chip.full{opacity:.45}
+.chip.over{border-color:#d9a441;background:#fff6e0}
+.sp-full{opacity:.55;text-decoration:underline dotted}
+details.sparkle summary{cursor:pointer}
 .chipgroup > b{font-size:12px;color:var(--muted)}
 .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 
@@ -1177,29 +1181,78 @@ function showMaterial(){
     メモに無い教科や話題を、AIが作ることはありません。</span>`;
 }
 
+function chipButton(w){
+  const c = document.createElement('button'); c.className = 'chip'; c.textContent = w;
+  c.onmousedown = e => e.preventDefault();   // 欄のカーソル位置を失わない
+  c.onclick = () => {
+    if(!lastField || !document.body.contains(lastField.el)) return toast('先に、入れたい欄を押してください');
+    const ta = lastField.el;
+    const s = ta.selectionStart ?? ta.value.length, e2 = ta.selectionEnd ?? ta.value.length;
+    ta.value = ta.value.slice(0, s) + w + ta.value.slice(e2);
+    ta.focus();
+    /* 「」は、かっこの間にカーソルを置く */
+    ta.selectionStart = ta.selectionEnd = s + (w === '「」' ? 1 : w.length);
+    ta.dispatchEvent(new Event('input'));
+  };
+  return c;
+}
+/* 案を直すときに入れられる「素敵な言葉」（クラスで使った人数つき） */
+function sparkleChips(otherEntries){
+  const SP = R.sparkle, tally = E.sparkleTally(otherEntries || []);
+  const det = document.createElement('details'); det.className = 'memoref sparkle';
+  det.innerHTML = `<summary>所見を素敵にする言葉を入れる</summary>
+    <div class="mini">本文の入れたい位置を押してから、言葉を押します。1つの所見に1〜${SP.perText}語。事実のあとに、その姿を表す言葉として使います。
+    <span class="sp-full">色の薄い言葉</span>は、ほかの子ですでに${SP.classMax}人が使っています。</div>`;
+  sparkleWordsNow().forEach(g => {
+    const sub = document.createElement('div'); sub.style.marginTop = '6px';
+    sub.innerHTML = `<span class="mini">${esc(g.title)}</span>`;
+    const wrap = document.createElement('div'); wrap.className = 'chips';
+    g.words.forEach(w => {
+      const c = chipButton(w), n = (tally[w] || []).length;
+      if(n){ c.title = `ほかの子で${n}人が使っています（${tally[w].map(x => '#' + x).join('・')}）`; c.textContent = `${w} ${n}`; }  /* 入るのは言葉だけ（人数は入らない） */
+      if(n >= SP.classMax) c.classList.add('full');
+      wrap.appendChild(c);
+    });
+    sub.appendChild(wrap); det.appendChild(sub);
+  });
+  return det;
+}
+/* 仕上げ：素敵な言葉の使われ方（同じ言葉が多すぎないか） */
+function sparkleSummary(entries){
+  const SP = R.sparkle, tally = E.sparkleTally(entries);
+  const words = Object.keys(tally).sort((a, b) => tally[b].length - tally[a].length);
+  const withWord = entries.filter(e => E.sparkleIn(e.text).length).length;
+  let h = `<div class="sparkle-sum" style="margin-top:12px"><b style="font-size:13.5px">所見を素敵にする言葉</b>
+    <span class="mini">入っている所見 ${withWord}人／${entries.length}人（同じ言葉は${SP.classMax}人まで）</span>`;
+  if(!words.length) return h + '<div class="mini">まだ使われていません。「3 案を選ぶ・直す」の「所見を素敵にする言葉を入れる」から入れられます。</div></div>';
+  const over = words.filter(w => tally[w].length > SP.classMax);
+  h += '<div class="chips">' + words.map(w =>
+    `<span class="chip${tally[w].length > SP.classMax ? ' over' : ''}" title="${tally[w].map(n => '#' + n).join('・')}">${esc(w)} ${tally[w].length}人</span>`).join('') + '</div>';
+  if(over.length) h += `<div class="notice warn" style="margin:8px 0 0">${over.map(w => `<b>${esc(w)}</b> ${tally[w].length}人（${tally[w].map(n => '#' + n).join('・')}）`).join('、')}：同じ言葉が${SP.classMax}人を超えています。意味の近い別の言葉に言い換えると、一人一人の所見が引き立ちます。</div>`;
+  return h + '</div>';
+}
 function renderChips(){
   const box = $('#chips'); if(!box) return;
   Object.entries(R.chips).forEach(([g, words]) => {
     const d = document.createElement('div'); d.className = 'chipgroup';
     d.innerHTML = `<b>${esc(g)}</b>`;
     const wrap = document.createElement('div'); wrap.className = 'chips';
-    words.forEach(w => {
-      const c = document.createElement('button'); c.className = 'chip'; c.textContent = w;
-      c.onmousedown = e => e.preventDefault();   // 欄のカーソル位置を失わない
-      c.onclick = () => {
-        if(!lastField || !document.body.contains(lastField.el)) return toast('先に、入れたい欄を押してください');
-        const ta = lastField.el;
-        const s = ta.selectionStart ?? ta.value.length, e2 = ta.selectionEnd ?? ta.value.length;
-        ta.value = ta.value.slice(0, s) + w + ta.value.slice(e2);
-        ta.focus();
-        /* 「」は、かっこの間にカーソルを置く */
-        ta.selectionStart = ta.selectionEnd = s + (w === '「」' ? 1 : w.length);
-        ta.dispatchEvent(new Event('input'));
-      };
-      wrap.appendChild(c);
-    });
+    words.forEach(w => wrap.appendChild(chipButton(w)));
     d.appendChild(wrap); box.appendChild(d);
   });
+  /* 所見を素敵にする言葉（ふだんは閉じておく） */
+  if(R.sparkle){
+    const det = document.createElement('details'); det.className = 'chipgroup sparkle';
+    det.innerHTML = `<summary><b>所見を素敵にする言葉</b> <span class="mini">1つの所見に1〜${R.sparkle.perText}語。事実のあとに、その姿を表す言葉として</span></summary>`;
+    sparkleWordsNow().forEach(g => {
+      const sub = document.createElement('div'); sub.style.marginTop = '6px';
+      sub.innerHTML = `<span class="mini">${esc(g.title)}</span>`;
+      const wrap = document.createElement('div'); wrap.className = 'chips';
+      g.words.forEach(w => wrap.appendChild(chipButton(w)));
+      sub.appendChild(wrap); det.appendChild(sub);
+    });
+    box.appendChild(det);
+  }
 }
 
 /* =========================================================================
@@ -1502,6 +1555,7 @@ function buildPrompt(typeKey, nums, opt){
       }
       L.push('');
     }
+    sparklePrompt(classEntries(typeKey, nums)).forEach(l => L.push(l));
     L.push('# 所見の形（厳守。1案でも外れたら書き直す）');
     L.push(`1. **1文目は、必ず「${R.shokenOpening.form}」で書き始める。**`);
     L.push('   - 教科名は「〜〜科」（国語科・算数科・社会科・理科・音楽科・図画工作科・体育科 など）。「科」を落とさない。');
@@ -1872,6 +1926,8 @@ function draftBox(k){
   ta.placeholder = '案を選ぶか、ここに直接書いてください。' + (t.note ? '（' + t.note + '）' : '');
   ta.setAttribute('aria-label', t.label + 'の本文');
   d.appendChild(ta);
+  ta.addEventListener('focus', () => lastField = { key:'draft-' + k, el:ta });
+  if(k === 'shoken' && R.sparkle) d.appendChild(sparkleChips(otherEntries));
   const pv = document.createElement('div'); pv.className = 'preview'; d.appendChild(pv);
   const iss = document.createElement('div'); iss.className = 'issues'; d.appendChild(iss);
 
@@ -2183,6 +2239,7 @@ function drawVariety(k){
   });
   html += '</div>';
   if(k !== 'shoken') html += '<p class="mini">道徳所見などは、内容項目を学年でそろえるきまりがあるため、書き出しの重なりだけを数えます。</p>';
+  if(k === 'shoken' && R.sparkle) html += sparkleSummary(entries);
 
   const overKeys = Object.keys(tally).filter(key => tally[key].length > limitFor(key));
   if(!hasLimit){ box.innerHTML = html; return; }
@@ -2239,6 +2296,35 @@ function reviewNums(k, scope){
 }
 
 /* 見直しのプロンプト。直してよいことと、変えてはいけないことをはっきり分けて伝える */
+/* ---------- 所見を素敵にする言葉（散りばめる言葉） ---------- */
+function sparkleWordsNow(){
+  if(!R.sparkle) return [];
+  const hard = stageNow() === '低' ? new Set(R.sparkle.hardForLow || []) : new Set();
+  return R.sparkle.groups.map(g => ({ title:g.title, words:g.words.filter(w => !hard.has(w)) }));
+}
+function sparklePrompt(others){
+  const SP = R.sparkle; if(!SP) return [];
+  const L = [];
+  const tally = E.sparkleTally(others || []);
+  const full = Object.keys(tally).filter(w => tally[w].length >= SP.classMax);
+  const used = Object.keys(tally).filter(w => tally[w].length < SP.classMax);
+  L.push('# 所見を素敵にする言葉（散りばめる）');
+  L.push(`その子のよさを一言で言い表す言葉です。メモの事実に合う言葉があれば、1つの所見に1〜${SP.perText}語、自然に入れてください。`);
+  L.push(`- まず事実（何をして、どうなったか）を書き、その姿を言い表す言葉として使う。例：「${SP.example}」`);
+  L.push('- 言葉だけを並べない。「〜という〇〇を発揮しました」「〇〇が育っています」「〇〇が光りました」など、言い回しも案ごとに変える。');
+  L.push('- メモの事実に合わない言葉は使わない。言葉を入れるために事実を足さない。合う言葉が無い案には入れなくてよい。');
+  L.push('- 性格を言い切る使い方（「おおらかな性格です」など）はしない。行動の事実に結び付けて書く。');
+  L.push('- 1人の5つの案では、なるべく違う言葉を使う。');
+  L.push(`- 同じ言葉を使うのは、クラス全体で${SP.classMax}人まで。`);
+  if(full.length) L.push('- **すでに' + SP.classMax + '人に使った言葉（使わない）：' + full.join('、') + '**');
+  if(used.length) L.push('- すでに使った言葉（なるべく別の言葉にする）：' + used.map(w => `${w} ${tally[w].length}人`).join('、'));
+  if(stageNow() === '低') L.push('- 低学年なので、むずかしい言葉（' + (SP.hardForLow || []).slice(0, 4).join('・') + ' など）は使わない。');
+  L.push('## 言葉の一覧（見出しは、使う場面の目安。言葉は少し形を変えてもよい：粘り強さ→粘り強く など）');
+  sparkleWordsNow().forEach(g => L.push(`- ${g.title}：${g.words.join('、')}`));
+  L.push('');
+  return L;
+}
+
 function buildReviewPrompt(k, nums){
   const t = R.types[k], rg = E.lenRange(k);
   const L = [];
@@ -2255,6 +2341,10 @@ function buildReviewPrompt(k, nums){
     L.push(`- 字数は${R.style.aim.min}〜${R.style.aim.max}字くらい。前半の1〜2文が教科、最後の1文が生活・行事。`);
     L.push('- 「〜ことができました。」は1つの所見で1〜2回まで。多いときは「〜しました。」「〜身に付けました。」などに言い換える。');
     L.push('- 同じ言葉（進んで・意欲的に・繰り返し など）を1つの所見で何度も使っていたら、言い換える。');
+    if(R.sparkle){
+      L.push(`- その子のよさを表す言葉（探究心・思いやり・やり抜く力 など）は生かす。ただし、1つの所見に${R.sparkle.perText}語より多ければ減らし、事実と合っていない使い方なら外す。`);
+      L.push(`- 同じ言葉が${R.sparkle.classMax + 1}人以上の所見に出てきたら、意味の近い別の言葉に言い換える（例：探究心→知的好奇心、思いやり→相手に寄り添う姿）。`);
+    }
     if((R.style.edits || []).length){
       L.push('## 勤務校の先生の直し方（この直し方を参考にする）');
       R.style.edits.forEach(x => L.push(`- ${x.why}：「${x.before}」→「${x.after}」`));

@@ -487,6 +487,54 @@ test('行事は人数の上限をかけず、プロンプトにもそう書く',
   await ctx.close();
 });
 
+test('所見を素敵にする言葉：プロンプト・案を直す欄・仕上げの数え上げ', async () => {
+  const { page, errors, ctx } = await openLocal({ count: 5 });
+  await page.evaluate(() => {
+    const key = 'shoken.v1.R7-3';
+    const st = JSON.parse(localStorage.getItem(key));
+    for (let n = 1; n <= 3; n++) {
+      const k = `国語科「ごんぎつね」では、${n}番は叙述をもとに考えを書きました。その探究心は友達にも広がりました。掃除の時間には、床をふきました。`;
+      st.data['2'][n] = { memos: { subject: '国語科「ごんぎつね」で考えを書いた', life: '掃除' },
+        drafts: { shoken: k }, cands: { shoken: [{ text: k, note: '' }] }, pick: { shoken: 0 } };
+    }
+    st.data['2'][4] = { memos: { subject: '算数科「長さ」で長さを測った', life: '給食当番' }, drafts: {}, cands: {}, pick: {} };
+    localStorage.setItem(key, JSON.stringify(st));
+  });
+  await page.reload();
+  await page.waitForSelector('.rbtn');
+
+  /* プロンプト：言葉の一覧と、3人に使った言葉は使わない */
+  await page.click('nav [data-tab="ai"]');
+  await page.selectOption('#p-scope', 'todo');
+  await page.click('#btn-build');
+  const prompt = await page.textContent('#promptout');
+  assert.match(prompt, /# 所見を素敵にする言葉（散りばめる）/);
+  assert.match(prompt, /すでに3人に使った言葉（使わない）：探究心/);
+  assert.match(prompt, /- 人との関わり：思いやり、気づかい/);
+  assert.ok(prompt.includes('自己調整力'), '中学年では、むずかしい言葉も一覧に入る');
+  assert.ok(!/素直さ|飾らない人柄|ユーモアのセンス/.test(prompt), '勤務校のきまりに合わない言葉は渡さない');
+  /* 低学年では、むずかしい言葉を外す */
+  const low = await page.evaluate(() => { S.meta.grade = '2'; const l = sparklePrompt([]).join('\n'); S.meta.grade = '3'; return l; });
+  assert.match(low, /低学年なので/);
+  assert.ok(!low.split('## 言葉の一覧')[1].includes('自己調整力'), '一覧から外す');
+
+  /* 3 案を選ぶ・直す：言葉を押すと本文に入り、3人使った言葉は薄く表示 */
+  await page.click('nav [data-tab="pick"]');
+  await page.click('.rbtn[data-no="4"]');
+  await page.click('.draftbox details.sparkle summary');
+  const full = await page.$eval('.draftbox details.sparkle', el => [...el.querySelectorAll('.chip.full')].map(c => c.textContent));
+  assert.deepEqual([...full], ['探究心 3']);
+  await page.click('.draftbox textarea');
+  await page.click('.draftbox details.sparkle .chip:text-is("思いやり")');
+  assert.equal(await page.inputValue('.draftbox textarea'), '思いやり');
+
+  /* 5 仕上げ：使われている言葉の人数 */
+  await page.click('nav [data-tab="finish"]');
+  assert.match(await page.textContent('#variety'), /所見を素敵にする言葉[\s\S]*探究心 3人/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('メモ画面：書き方のきまりと、アプリの読み取り結果が見える', async () => {
   const { page, errors, ctx } = await openLocal();
   assert.ok(await page.isVisible('details.guide[open]'));

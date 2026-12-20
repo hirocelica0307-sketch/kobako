@@ -336,3 +336,24 @@ test('行事（運動会・音楽発表会など）は、同じ項目の人数�
   for (const l of ['運動会', '学習発表会', '音楽発表会', '音楽会', '遠足・校外学習', '避難訓練']) assert.ok(ev.includes(l), l);
   for (const l of ['掃除', '給食', 'あいさつ', '廊下歩行']) assert.ok(!ev.includes(l), l);
 });
+
+test('所見を素敵にする言葉：見つける・数える・詰め込みすぎを知らせる', () => {
+  assert.deepEqual([...E.sparkleIn('最後まで粘り強く取り組み、探究心を発揮しました。')], ['探究心', '粘り強さ']);
+  assert.equal(E.sparkleIn('「思いやり」という言葉を学びました。').length, 0, '「 」の中は数えない');
+  const tally = E.sparkleTally([{ no: 1, text: '探究心が光りました。' }, { no: 2, text: '探究心と思いやり' }]);
+  assert.deepEqual([...tally['探究心']], [1, 2]);
+  const many = '算数科「長さ」では、探究心と粘り強さ、思いやりを発揮しました。';
+  assert.ok(E.checkText(many, 'shoken', {}).some(i => i.kind === '言葉' && i.level === 'info'));
+  assert.ok(!E.checkText('算数科「長さ」では、探究心を発揮しました。', 'shoken', {}).some(i => i.kind === '言葉'));
+});
+
+test('所見を素敵にする言葉は、どれも勤務校の表記ルールに引っかからない', () => {
+  const { R } = load();
+  for (const w of R.sparkle.groups.flatMap(g => g.words)) {
+    const t = '算数科「長さ」では、' + w + 'を発揮して練習しました。';
+    const hit = E.checkText(t, 'shoken', { stage: '低' }).filter(i => i.level !== 'info' && i.index >= 10 && i.index < 10 + w.length);
+    assert.equal(hit.length, 0, w + '：' + hit.map(i => i.msg).join('／'));
+  }
+  const ex = E.checkText('国語科「ごんぎつね」では、' + R.sparkle.example.replace(/…/g, ''), 'shoken', {}).filter(i => i.kind === '表記');
+  assert.equal(ex.length, 0, '使い方の例文も表記ルールに合っている');
+});
