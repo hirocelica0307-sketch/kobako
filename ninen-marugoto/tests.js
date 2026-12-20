@@ -3879,6 +3879,9 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     /\.card-fx \{[^}]*left: 15%; right: 15%; top: 11%; height: 52%/.test(htmlC));
   t('画面：カードに わくを 足さない（.card に border を つけない）',
     !/\.card(-img)? \{[^}]*border:/.test(htmlC));
+  t('たいせん：カードが 5まい そろうまでは たいせん できない（カードを かさない）',
+    appC.includes('function viewBattleLocked') && appC.includes('if (!deckReady()) { viewBattleLocked(); return; }') &&
+    (appC.match(/if \(!deckReady\(\)\)/g) || []).length >= 4 && !appC.includes('LOAN_ORDER'));
   t('画面：はこの形・分数は「じゅんびちゅう」と 出す', appC.includes('この しまの カードは じゅんびちゅう だよ。'));
   t('画面：ぜんぶ あつめた しまは「ぜんぶ あつめたよ」', appC.includes('この しまの カードは ぜんぶ あつめたよ'));
   t('先生：クラスの 進み具合に 集めた カード数（/300）が 出る',

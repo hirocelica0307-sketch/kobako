@@ -501,7 +501,11 @@
     'むかいあう 2つの むきが つよい カード', 'となりあう 2つの むきが つよい カード',
     'レジェンドは 1まいまで だよ', 'スーパーレアは 1まいまで だよ', 'レアは 2まいまで だよ',
     'スーパーレアと レジェンドは あわせて 2まいまで だよ', 'ノーマルを 1まい 入れてね',
-    'カードが まだ 3まい なので、たりない ぶんは かりた カードで たたかうよ。',
+    'カードが まだ 3まい。5まい あつまったら たいせん できるよ。',
+    'カードが 5まい あつまったら たいせん できるよ。', 'いま 3まい。あと 2まい！',
+    'しまの さいごの チャレンジを クリアして、カードを あつめよう。',
+    'デッキの きまりに あう カードが 5まい そろったら たいせん できるよ。', 'ノーマルの カードを あつめよう。',
+    'まだ カードが ないよ',
     'あと 2まい えらんでね。えらばないと、つよい じゅんに 入るよ。', 'おまかせ', 'ぜんぶ はずす',
     'ひとりで たいせん：あいてを えらぼう', 'つよさ', 'よわい', 'ふつう', 'つよい',
     'たいせん スタート', 'ともだちと たいせん', 'わたしの たたかいコード', 'わたしの デッキ',
@@ -916,10 +920,6 @@
     ownedCards(store.state).forEach(function (id) { set[id] = true; });
     return set;
   }
-  /* カードが 5まい ないときに かす カード（いちばん よわい ノーマルから） */
-  var LOAN_ORDER = CG.CARDS.filter(function (c) { return c.rarity === 'normal'; })
-    .sort(function (a, b) { return CG.cardPower(a) - CG.cardPower(b) || a.id - b.id; })
-    .map(function (c) { return c.id; });
   function fillDeck(ids, candidates) {
     candidates.forEach(function (id) {
       if (ids.length < CG.DECK_SIZE && !CG.canAdd(ids, id)) ids.push(id);
@@ -931,12 +931,31 @@
       return CG.cardPower(CG.BY_ID[b]) - CG.cardPower(CG.BY_ID[a]) || a - b;
     });
   }
-  /* たいせんで つかう デッキ：えらんだ カード → のこりは もっている カードの つよい じゅん → かりた カード */
+  /* たいせんで つかう デッキ：えらんだ カード → のこりは もっている カードの つよい じゅん。
+     カードを かす ことは しない（5まい そろうまでは たいせん できない） */
   function battleDeck() {
     var own = ownedSet();
     var ids = fillDeck([], (store.deck || []).filter(function (id) { return own[id]; }));
-    fillDeck(ids, strongFirst(Object.keys(own).map(Number)));
-    return fillDeck(ids, LOAN_ORDER);
+    return fillDeck(ids, strongFirst(Object.keys(own).map(Number)));
+  }
+  function deckReady() { return battleDeck().length === CG.DECK_SIZE; }
+  /* 5まい そろって いない ときの たいせん画面 */
+  function viewBattleLocked() {
+    var got = ownedCards(store.state).length;
+    app.innerHTML =
+      topBar('<button class="back-btn" id="btn-back">' + icon('arrow-left') + 'もどる</button>', 'たいせん') +
+      '<main class="battle-locked"><div class="bubble">' +
+      (got < CG.DECK_SIZE
+        ? 'カードが 5まい あつまったら たいせん できるよ。<br>いま ' + got + 'まい。あと ' + (CG.DECK_SIZE - got) +
+          'まい！<br>しまの さいごの チャレンジを クリアして、カードを あつめよう。'
+        : 'デッキの きまりに あう カードが 5まい そろったら たいせん できるよ。<br>' +
+          'ノーマルの カードを あつめよう。') + '</div>' +
+      '<div class="bl-btns"><button class="rpg-main-btn" id="bl-map">しまの ちずへ</button>' +
+      '<button class="card-big-btn zukan" id="bl-zukan">カードずかん</button></div></main>';
+    bindTools();
+    document.getElementById('btn-back').onclick = function () { location.hash = '#/'; };
+    document.getElementById('bl-map').onclick = function () { location.hash = '#/map'; };
+    document.getElementById('bl-zukan').onclick = function () { location.hash = '#/cards'; };
   }
   /* 島に よって、カードを くばる ことが できるか（はこの形・分数は いまは カードなし） */
   function unitHasCards(unitId) { return CG.poolOf(unitId).length > 0; }
@@ -1001,7 +1020,8 @@
       '<section class="home-card-panel">' +
       '<div class="home-card-count">あつめた カード <strong>' + got + '</strong>／' + CG.CARDS.length + '</div>' +
       '<button class="home-deck" id="btn-deck-view" aria-label="デッキ">' +
-      deck.map(function (id) { return cardHtml(id, { cls: 'home-deck-card', fx: false }); }).join('') + '</button>' +
+      (deck.length ? deck.map(function (id) { return cardHtml(id, { cls: 'home-deck-card', fx: false }); }).join('')
+        : '<span class="home-deck-empty">まだ カードが ないよ</span>') + '</button>' +
       '<div class="home-card-btns">' +
       '<button class="card-big-btn zukan" id="btn-zukan">カードずかん</button>' +
       '<button class="card-big-btn deck" id="btn-deck">デッキを つくる</button>' +
@@ -1275,7 +1295,7 @@
     deckPage = Math.min(Math.max(0, deckPage), pages - 1);
     var shown = ownIds.slice(deckPage * DECK_PER_PAGE, (deckPage + 1) * DECK_PER_PAGE);
     var note = ownIds.length < CG.DECK_SIZE
-      ? 'カードが まだ ' + ownIds.length + 'まい なので、たりない ぶんは かりた カードで たたかうよ。'
+      ? 'カードが まだ ' + ownIds.length + 'まい。5まい あつまったら たいせん できるよ。'
       : deck.length < CG.DECK_SIZE
         ? 'あと ' + (CG.DECK_SIZE - deck.length) + 'まい えらんでね。えらばないと、つよい じゅんに 入るよ。'
         : 'デッキが できたよ！';
@@ -1361,6 +1381,7 @@
   var LEVELS = [{ id: 0, label: 'よわい' }, { id: 1, label: 'ふつう' }, { id: 2, label: 'つよい' }];
   var battleMenu = { unit: null, level: 1 };
   function viewBattleMenu() {
+    if (!deckReady()) { viewBattleLocked(); return; }
     var open = UNITS.filter(function (u) { return isUnitOpen(u, teacher); });
     if (!battleMenu.unit || !open.some(function (u) { return u.id === battleMenu.unit; })) {
       battleMenu.unit = open.length ? open[0].id : null;
@@ -1408,6 +1429,7 @@
   }
   /* ---- ともだちと たいせん：ともだちの たたかいコードを 入れる ---- */
   function viewFriendSetup(prefill) {
+    if (!deckReady()) { viewBattleLocked(); return; }
     app.innerHTML =
       topBar('<button class="back-btn" id="btn-back">' + icon('arrow-left') + 'もどる</button>', 'ともだちと たいせん') +
       '<main class="friend-setup"><div class="ak-form">' +
@@ -1458,6 +1480,7 @@
     return a;
   }
   function startCpuBattle(unitId, level) {
+    if (!deckReady()) { battle = null; location.hash = '#/battle'; return; }
     var first = Math.random() < 0.5 ? 0 : 1;
     battle = {
       kind: 'cpu', unit: unitId, level: level, sel: -1, intro: true, done: false,
@@ -1466,6 +1489,7 @@
     location.hash = '#/play';
   }
   function startFriendBattle(friendIds) {
+    if (!deckReady()) { battle = null; location.hash = '#/battle'; return; }
     var first = Math.random() < 0.5 ? 0 : 1;
     battle = {
       kind: 'friend', sel: -1, intro: true, done: false, friendIds: friendIds,
