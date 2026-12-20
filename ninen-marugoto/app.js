@@ -497,6 +497,7 @@
     'カードを 手に 入れた！', 'とくべつな カードを 手に 入れた！', 'てに 入れる ほうほう',
     'A は 10の こと。', 'ノーマル', 'レア', 'スーパーレア', 'レジェンド',
     'さんすうの モンスター', 'こくごの モンスター', 'えとの モンスター', 'にじいろの どうぐ',
+    'とくべつな カード！', 'カードを 手に 入れよう！', 'がめんを タップすると すぐ 見られるよ',
     'この なかには カードが ないよ。', '「しゅるい」や「しま」を「ぜんぶ」に してみよう。',
     'どの むきも 同じくらいの つよさの カード', '1つの むきだけが とても つよい カード',
     'むかいあう 2つの むきが つよい カード', 'となりあう 2つの むきが つよい カード',
@@ -1663,21 +1664,89 @@
     };
   }
   /* ---- カードを 手に 入れた ときの おいわい ---- */
-  function celebrateCards(ids, special) {
-    if (!ids.length) return;
-    var id = ids[0], c = CG.BY_ID[id];
-    var big = special || c.rarity === 'super_rare' || c.rarity === 'legend';
-    var wrap = modal('<div class="get-card' + (big ? ' big' : '') + '">' +
-      '<div class="get-head">' + (special ? 'とくべつな カードを 手に 入れた！' : 'カードを 手に 入れた！') + '</div>' +
-      '<div class="get-stage"><span class="get-burst"></span>' + cardHtml(id, { cls: 'get-card-img' }) + '</div>' +
-      '<div class="get-name">' + esc(cardName(c)) + '<span class="rarity-tag r-' + c.rarity + '">' + RARITY_LABEL[c.rarity] + '</span></div>' +
-      (c.cond ? '<div class="get-why">' + esc(condLabel(c.cond)) + '　できた！</div>' : '') +
-      '</div>');
-    wrap.classList.add('get-modal');
-    wrap.querySelector('.modal-close').textContent = ids.length > 1 ? 'つぎへ' : 'とじる';
-    var close = function () { wrap.remove(); if (ids.length > 1) celebrateCards(ids.slice(1), special); };
-    wrap.querySelector('.modal-close').onclick = close;
-    wrap.onclick = function (e) { if (e.target === wrap) close(); };
+  /* ---- カードを 手に 入れる スロット（素材：assets/slot。ミューズの オリジナル） ----
+     もらう カードは 先に きまって いて、スロットは 見せ方だけ（CG.slotPlan）。
+     ボタンは なし：自動で まわって、左・まん中・右の じゅんに 止まる。
+     がめんを タップすると すぐ 結果に なる。動きを へらす 設定では 回さずに 結果だけ 出す。 */
+  var SLOT_WINDOWS = [108, 380, 652]; /* 台（960×600）の 窓の 左はし（上は 208、200×280） */
+  var SLOT_CELL_H = 280;
+  function reduceMotion() {
+    return !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function celebrateCards(ids, special, done) {
+    if (!ids.length) { if (done) done(); return; }
+    var before = ownedSet();
+    ids.forEach(function (id) { delete before[id]; }); /* いま もらった カードは まだ もって いない ことに する */
+    playSlot(ids[0], before, special || !!CG.BY_ID[ids[0]].cond, ids.length > 1, function () {
+      celebrateCards(ids.slice(1), special, done);
+    });
+  }
+  function playSlot(id, ownedBefore, special, more, done) {
+    var c = CG.BY_ID[id], plan = CG.slotPlan(id, ownedBefore);
+    var timers = [], revealed = false, revealedAt = 0, closed = false;
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function cellHtml(cell) {
+      return '<div class="slot-cell"><img src="' + (cell.back ? 'assets/slot/card-back.svg' : cardFile(cell.id)) +
+        '" alt="" draggable="false"></div>';
+    }
+    var wrap = document.createElement('div');
+    wrap.className = 'modal-wrap slot-wrap lamp-' + plan.lamp + ' r-' + c.rarity;
+    wrap.innerHTML =
+      '<div class="slot-head">' + esc(special ? 'とくべつな カード！' : 'カードを 手に 入れよう！') + '</div>' +
+      '<div class="slot-box"><div class="slot-inner">' +
+      SLOT_WINDOWS.map(function (x, k) {
+        return '<div class="slot-reel" style="left:' + x + 'px"><div class="slot-strip">' +
+          plan.reels[k].slice().reverse().map(cellHtml).join('') + '</div></div>';
+      }).join('') +
+      '<img class="slot-machine" src="assets/slot/slot-machine.svg" alt="" draggable="false">' +
+      '<span class="slot-lamp"></span>' +
+      (plan.lamp === 'legend' ? '<span class="slot-pat"></span>' : '') +
+      '<span class="slot-hit"></span>' +
+      '<span class="slot-big">' + cardHtml(id, { cls: 'slot-big-card' }) + '</span>' +
+      '</div></div>' +
+      '<div class="slot-foot"><div class="slot-hint">' + esc('がめんを タップすると すぐ 見られるよ') + '</div></div>';
+    stage.appendChild(wrap);
+    var strips = wrap.querySelectorAll('.slot-strip'), reels = wrap.querySelectorAll('.slot-reel');
+    /* さいしょは いちばん 上（最後の 1まい）を 窓の 外に して、下へ 回して 0で 止める */
+    plan.reels.forEach(function (cells, k) {
+      strips[k].style.transform = 'translateY(' + (-(cells.length - 1) * SLOT_CELL_H) + 'px)';
+    });
+    function reveal() {
+      if (revealed || closed) return;
+      revealed = true; revealedAt = Date.now();
+      timers.forEach(clearTimeout); timers = [];
+      plan.reels.forEach(function (cells, k) {
+        strips[k].style.transition = 'none';
+        strips[k].style.transform = 'translateY(0)';
+      });
+      wrap.classList.add('revealed');
+      wrap.querySelector('.slot-head').innerHTML = esc(special ? 'とくべつな カードを 手に 入れた！' : 'カードを 手に 入れた！');
+      wrap.querySelector('.slot-foot').innerHTML =
+        '<div class="slot-name">' + esc(cardName(c)) + '<span class="rarity-tag r-' + c.rarity + '">' + RARITY_LABEL[c.rarity] + '</span>' +
+        (c.cond ? '<span class="slot-why">' + esc(condLabel(c.cond)) + '　できた！</span>' : '') + '</div>' +
+        '<button class="main-btn slot-close">' + (more ? 'つぎへ' : 'とじる') + '</button>';
+      wrap.querySelector('.slot-close').onclick = function (e) { e.stopPropagation(); close(); };
+    }
+    function close() {
+      if (closed) return;
+      closed = true;
+      timers.forEach(clearTimeout);
+      wrap.remove();
+      if (done) done();
+    }
+    wrap.onclick = function () {
+      if (!revealed) reveal();
+      else if (Date.now() - revealedAt > 400) close();
+    };
+    if (reduceMotion()) { reveal(); return; }
+    later(function () {
+      plan.reels.forEach(function (cells, k) {
+        strips[k].style.transition = 'transform ' + plan.stops[k] + 'ms cubic-bezier(.2, .55, .3, 1)';
+        strips[k].style.transform = 'translateY(0)';
+        later(function () { reels[k].classList.add('stopped'); }, plan.stops[k]);
+      });
+      later(reveal, plan.stops[2] + 350);
+    }, 60);
   }
 
   /* ---- 学習画面の枠 ---- */
@@ -3903,7 +3972,8 @@
       var rc = app.querySelector('.result-card');
       if (rc) rc.onclick = function () { showCardDetail(newIsland[0]); };
     }
-    if (newSpecial.length) setTimeout(function () { celebrateCards(newSpecial, true); }, 900);
+    /* もらった カードは スロットで 見せる（しまの カード → とくべつな カードの じゅん） */
+    if (newIsland.length || newSpecial.length) setTimeout(function () { celebrateCards(newIsland.concat(newSpecial), false); }, 300);
     var tm = document.getElementById('btn-to-medals');
     if (tm) tm.onclick = function () { location.hash = '#/medals'; };
     var nm = document.getElementById('btn-next-mode');

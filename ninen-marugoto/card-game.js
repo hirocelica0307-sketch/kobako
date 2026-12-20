@@ -236,6 +236,40 @@
     diagonal: 'となりあう 2つの むきが つよい カード'
   };
 
+  /* ---- カードを もらう ときの スロット（見せ方だけ。もらう カードは 先に きまって いる） ----
+     窓は 3つ。左・まん中・右の じゅんに 止まり、3つとも もらう カードで そろう。
+     ランプ：ノーマル・レア＝ふつう、スーパーレア＝金色、レジェンド＝金色＋赤い パトランプ。
+     ランプは もらう カードの とおりに 光らせる（はずれなのに 金色に しない）。
+     窓の 中を ながれるのは その しまの カード（もって いない ものは うら面）。
+     もらう カードは さいごの 1まいだけで、とちゅうには 出さない（「おしい」止め方を しない）。 */
+  var SLOT_STOPS = {
+    normal: [1500, 2000, 2500], rare: [1500, 2000, 2500],
+    super_rare: [1600, 2150, 2700], legend: [1900, 2500, 3100]
+  };
+  var SLOT_CELLS_PER_SEC = 10;
+  function slotPlan(targetId, ownedBefore, rnd) {
+    var c = BY_ID[targetId];
+    if (!c) return null;
+    rnd = rnd || Math.random;
+    var lamp = c.rarity === 'legend' ? 'legend' : c.rarity === 'super_rare' ? 'gold' : 'normal';
+    var others = CARDS.filter(function (x) {
+      return x.unit === c.unit && x.id !== c.id && (x.pool || x.rarity === c.rarity);
+    });
+    var stops = SLOT_STOPS[c.rarity].slice();
+    var reels = stops.map(function (ms) {
+      var n = Math.round(ms / 1000 * SLOT_CELLS_PER_SEC), cells = [], last = -1;
+      for (var i = 0; i < n; i++) {
+        var x = others.length ? others[Math.floor(rnd() * others.length)] : null;
+        if (x && x.id === last && others.length > 1) { i--; continue; }
+        last = x ? x.id : -1;
+        cells.push(x && ownedBefore && ownedBefore[x.id] ? { id: x.id, back: false } : { id: x ? x.id : 0, back: true });
+      }
+      cells.push({ id: c.id, back: false });
+      return cells;
+    });
+    return { id: c.id, rarity: c.rarity, lamp: lamp, stops: stops, reels: reels };
+  }
+
   g.MarugotoCardGame = {
     version: DATA.version, CARDS: CARDS, BY_ID: BY_ID, RARITY_ORDER: RARITY_ORDER, RARITY_LABEL: RARITY_LABEL,
     rareRate: rareRate, drawRng: drawRng, poolOf: poolOf, islandDraws: islandDraws, poolLeft: poolLeft,
@@ -243,6 +277,6 @@
     DECK_SIZE: DECK_SIZE, deckCount: deckCount, canAdd: canAdd, deckProblem: deckProblem,
     flipsFor: flipsFor, newBattle: newBattle, placeCard: placeCard, isOver: isOver, scoreOf: scoreOf,
     winnerOf: winnerOf, movesOf: movesOf, cpuMove: cpuMove, cpuDeck: cpuDeck, cardPower: cardPower,
-    PATTERN_TEXT: PATTERN_TEXT
+    PATTERN_TEXT: PATTERN_TEXT, SLOT_STOPS: SLOT_STOPS, slotPlan: slotPlan
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

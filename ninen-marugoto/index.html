@@ -1590,30 +1590,47 @@
   .bt-result-score .bt-mark { width: 50px; height: 50px; font-size: 30px; }
   .friend .bt-first, .friend .bt-result-head { font-size: 44px; }
 
-  /* カードを 手に 入れた ときの おいわい */
-  .get-modal .modal { width: 660px; background: #10265c; color: #fff; border-color: #ffd23f; overflow: hidden; }
-  .get-card { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-  .get-head { font-size: 34px; font-weight: bold; color: #ffd23f; position: relative; z-index: 1; }
-  .get-stage { position: relative; width: 250px; }
-  .get-card-img { width: 250px; position: relative; z-index: 1; animation: get-in .9s cubic-bezier(.2, 1.4, .4, 1) both; }
   @keyframes get-in { 0% { transform: scale(.2) rotateY(180deg); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1) rotateY(0); opacity: 1; } }
-  .get-burst {
-    position: absolute; left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px 0 0 -280px;
-    background: repeating-conic-gradient(rgba(255, 210, 63, .35) 0deg 10deg, transparent 10deg 20deg);
-    -webkit-mask: radial-gradient(circle, #000 18%, transparent 66%);
-    mask: radial-gradient(circle, #000 18%, transparent 66%);
-    animation: fx-spin 14s linear infinite; pointer-events: none;
-  }
-  .get-card.big .get-burst {
-    background: repeating-conic-gradient(rgba(255, 120, 200, .45) 0deg 8deg, rgba(120, 220, 255, .45) 8deg 16deg, transparent 16deg 24deg);
-    animation-duration: 8s;
-  }
-  .get-name { font-size: 28px; font-weight: bold; display: flex; gap: 12px; align-items: center; position: relative; z-index: 1; }
-  .get-why { font-size: 20px; position: relative; z-index: 1; }
-  .get-modal .modal-close { position: relative; z-index: 1; }
+  /* カードを 手に 入れる スロット（台 960×600 を 0.9倍で 出す。素材は assets/slot） */
+  .slot-wrap { flex-direction: column; gap: 6px; background: #0a1638; cursor: pointer; }
+  .slot-head { font-size: 36px; font-weight: bold; color: #ffd23f; height: 52px; line-height: 52px; }
+  .slot-box { position: relative; width: 864px; height: 540px; }
+  .slot-inner { position: absolute; left: 0; top: 0; width: 960px; height: 600px; transform: scale(.9); transform-origin: 0 0; }
+  .slot-inner > * { position: absolute; image-rendering: pixelated; }
+  .slot-machine { left: 0; top: 0; width: 960px; height: 600px; z-index: 2; pointer-events: none; }
+  .slot-reel { top: 208px; width: 200px; height: 280px; overflow: hidden; background: #fff8e1; z-index: 1; }
+  .slot-reel.stopped { animation: slot-bump .3s ease-out; }
+  @keyframes slot-bump { 0% { transform: translateY(0); } 40% { transform: translateY(12px); } 100% { transform: translateY(0); } }
+  .slot-strip { position: absolute; left: 0; top: 0; width: 200px; will-change: transform; }
+  .slot-cell { width: 200px; height: 280px; padding: 14px 10px; box-sizing: border-box; }
+  .slot-cell img { display: block; width: 180px; height: 252px; image-rendering: pixelated; }
+  .slot-lamp { left: 0; top: 0; width: 960px; height: 600px; z-index: 3; pointer-events: none;
+    background: url(assets/slot/lamp-normal.svg) 0 0 / 3840px 600px no-repeat; animation: slot-lamp .72s steps(4) infinite; }
+  .lamp-gold .slot-lamp, .lamp-legend .slot-lamp { background-image: url(assets/slot/lamp-gold.svg); }
+  @keyframes slot-lamp { to { background-position: -3840px 0; } }
+  .slot-pat { left: 384px; top: 0; width: 192px; height: 144px; z-index: 4; pointer-events: none;
+    background: url(assets/slot/patlamp-red.svg) 0 0 / 1536px 144px no-repeat; animation: slot-pat .72s steps(8) infinite; }
+  @keyframes slot-pat { to { background-position: -1536px 0; } }
+  .slot-hit { left: 160px; top: -20px; width: 640px; height: 640px; z-index: 5; pointer-events: none; display: none;
+    background: url(assets/slot/hit-normal.svg) 0 0 / 3840px 640px no-repeat; animation: slot-hit .72s steps(6) infinite; }
+  .slot-wrap.r-rare .slot-hit { background-image: url(assets/slot/hit-rare.svg); }
+  .slot-wrap.r-super_rare .slot-hit { background-image: url(assets/slot/hit-super.svg); }
+  .slot-wrap.r-legend .slot-hit { background-image: url(assets/slot/hit-legend.svg); }
+  @keyframes slot-hit { to { background-position: -3840px 0; } }
+  .slot-big { left: 320px; top: 76px; width: 320px; z-index: 6; display: none; }
+  .slot-big .slot-big-card { width: 320px; display: block; }
+  .slot-wrap.revealed .slot-hit, .slot-wrap.revealed .slot-big { display: block; }
+  .slot-wrap.revealed .slot-big { animation: slot-big-in .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+  @keyframes slot-big-in { 0% { transform: scale(.55); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .slot-foot { min-height: 150px; display: flex; flex-direction: column; align-items: center; gap: 10px; color: #fff; }
+  .slot-hint { font-size: 22px; color: #c9d8ff; margin-top: 10px; }
+  .slot-name { font-size: 28px; font-weight: bold; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .slot-why { font-size: 20px; font-weight: normal; color: #ffe9a0; }
+  .slot-close { min-width: 220px; }
   .result-card { width: 150px; cursor: pointer; animation: get-in .9s cubic-bezier(.2, 1.4, .4, 1) both; }
   @media (prefers-reduced-motion: reduce) {
-    .get-burst, .get-card-img, .result-card, .bt-cell.flipped .board-card, .bt-cell.placed .board-card { animation: none !important; }
+    .result-card, .bt-cell.flipped .board-card, .bt-cell.placed .board-card { animation: none !important; }
+    .slot-lamp, .slot-pat, .slot-hit, .slot-reel.stopped, .slot-wrap.revealed .slot-big { animation: none !important; }
   }
 </style>
 </head>

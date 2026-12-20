@@ -3274,6 +3274,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
       st.units[id] = { level: r.int(4), tashikame: clears ? 3 : r.int(3), clears, cleared: clears > 0 };
     });
     st.perfect = r.int(32); st.wins = r.int(32);
+    /* たねも きめうちに する（newState の たねは でたらめなので、まれに なおし方が 2とおり できて テストが ゆれる） */
+    st.seed = r.int(1 << 20);
     return st;
   };
   let sub = 0, miss = 0, extra = 0, wrongState = 0;
@@ -3704,6 +3706,28 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('たたかいコード：301〜320の カードも 行き来できる',
     J(M.bcDecode(M.bcEncode([310, 319, 301, 312, 318])).ids) === J([310, 319, 301, 312, 318]) &&
     M.bcDecode(M.bcEncode([310, 320, 301, 302, 303])).error === 'deck');
+  /* スロット（見せ方だけ。止まるのは もらう カード） */
+  {
+    const rnd = M.makeRng(42).next;
+    const own = { 301: true, 302: true };
+    const plans = [306, 309, 310, 9, 190].map(id => CG.slotPlan(id, own, rnd));
+    t('スロット：3つの 窓が ぜんぶ もらう カードで 止まり、とちゅうには 出ない',
+      plans.every(p => p.reels.length === 3 && p.reels.every(r => r[r.length - 1].id === p.id && !r[r.length - 1].back &&
+        r.slice(0, -1).every(x => x.id !== p.id))));
+    t('スロット：ランプは ノーマル・レア＝ふつう、スーパーレア＝金、レジェンド＝パトランプ',
+      J(plans.map(p => p.lamp)) === J(['normal', 'gold', 'legend', 'gold', 'legend']) &&
+      CG.slotPlan(307, own, rnd).lamp === 'normal');
+    t('スロット：左・まん中・右の じゅんに 止まる（レジェンドは 少し 長い）',
+      plans.every(p => p.stops[0] < p.stops[1] && p.stops[1] < p.stops[2]) &&
+      plans[2].stops[2] > plans[0].stops[2] && plans[0].stops[2] <= 2500);
+    t('スロット：もって いない カードは うら面、もって いる カードは 絵で ながれる',
+      plans[0].reels.every(r => r.slice(0, -1).every(x => x.back === !own[x.id])));
+    t('スロット：画面（自動で 回る・タップで すぐ 見る・動きを へらす 設定・素材は assets/slot）',
+      (src => src.includes('function playSlot') && src.includes("matchMedia('(prefers-reduced-motion: reduce)')") &&
+        src.includes('celebrateCards(newIsland.concat(newSpecial), false)'))(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')) &&
+      ['slot-machine', 'card-back', 'lamp-normal', 'lamp-gold', 'patlamp-red', 'hit-normal', 'hit-rare', 'hit-super', 'hit-legend']
+        .every(f => fs.existsSync(path.join(__dirname, 'assets', 'slot', f + '.svg'))));
+  }
   t('カード：309・310・319・320は はこの形・分数を 5回／10回 クリア',
     J([309, 310, 319, 320].map(id => [CG.BY_ID[id].cond.unit, CG.BY_ID[id].cond.n])) ===
     J([['sansu-16', 5], ['sansu-16', 10], ['sansu-17', 5], ['sansu-17', 10]]));
