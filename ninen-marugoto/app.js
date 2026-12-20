@@ -474,7 +474,7 @@
 
   var UI_TEXT = [
     '2ねん まるごと', 'こくご', 'さんすう', 'しゅっせき ばんごう', 'あいことば',
-    'あいことばを 見る', 'あいことばを 入れる', 'きょうの おすすめ', '先生の がめん',
+    'あいことばを 見る', 'あいことばを 入れる', 'きょうの おすすめ',
     'もどる', 'ちずへ もどる', 'わかる', 'やってみる', 'れんしゅう', 'たしかめ',
     'つぎへ', 'ヒント', 'もう いちど', 'せいかい', 'おしい', '答えは', 'おしまい',
     'じゅんびちゅう', 'はじめる', 'すすみぐあい', 'レベル', 'ごうかく', 'まんてん',
@@ -597,51 +597,17 @@
   }
 
 
-  /* ---- 先生設定（段階5） ----
-     設定はブラウザ保存のみ。あいことばの記録（38字）には触れない。
-     数字（PIN）は設定コードに含めない。 */
-  function defaultTeacher() {
-    return { pin: '0000', hidden: {}, order: { kokugo: [], sansu: [] },
-      renshu: 10, tashikame: 5, timeLimit: false, timeSec: 30, showLinks: true, flipPreview: true };
+  /* ---- 単元の ならびと 問題数（きまった 数） ---- */
+  function orderedUnits(subject) {
+    return UNITS.filter(function (u) { return u.subject === subject; });
   }
-  function cleanTeacher(t) {
-    var out = defaultTeacher();
-    if (!t || typeof t !== 'object') return out;
-    if (/^[0-9]{4}$/.test(String(t.pin || ''))) out.pin = String(t.pin);
-    if (t.hidden) UNITS.forEach(function (u) { if (t.hidden[u.id]) out.hidden[u.id] = true; });
-    ['kokugo', 'sansu'].forEach(function (sub) {
-      var seen = {};
-      out.order[sub] = ((t.order && t.order[sub]) || []).filter(function (id) {
-        var u = UNITS.filter(function (x) { return x.id === id && x.subject === sub; })[0];
-        if (!u || seen[id]) return false;
-        seen[id] = true; return true;
-      });
-    });
-    if ([5, 10, 15].indexOf(t.renshu) >= 0) out.renshu = t.renshu;
-    if ([5, 10].indexOf(t.tashikame) >= 0) out.tashikame = t.tashikame;
-    out.timeLimit = !!t.timeLimit;
-    out.timeSec = Math.min(180, Math.max(10, (t.timeSec | 0) || 30));
-    out.showLinks = t.showLinks !== false;
-    out.flipPreview = t.flipPreview !== false;
-    return out;
+  function isUnitOpen(u) {
+    return !!(u && u.ready);
   }
-  function orderedUnits(subject, teacher) {
-    var tc = cleanTeacher(teacher);
-    var base = UNITS.filter(function (u) { return u.subject === subject; });
-    var byId = {};
-    base.forEach(function (u) { byId[u.id] = u; });
-    var out = tc.order[subject].map(function (id) { return byId[id]; }).filter(Boolean);
-    base.forEach(function (u) { if (out.indexOf(u) < 0) out.push(u); });
-    return out;
-  }
-  function isUnitOpen(u, teacher) {
-    return !!(u && u.ready && !cleanTeacher(teacher).hidden[u.id]);
-  }
-  function sessionCount(mode, teacher, u) {
-    var tc = cleanTeacher(teacher);
+  function sessionCount(mode) {
     if (mode === 'yatte') return 3;
-    if (mode === 'renshu') return tc.renshu;
-    return tc.tashikame || (u && u.tashikame && u.tashikame.count) || 5;
+    if (mode === 'renshu') return 10;
+    return 5;
   }
   /* れんしゅうでまちがえた問題は、ほかの問題を3問はさんでから
      もう一度出す（すぐ出すと答えを写すだけになるため）。
@@ -662,109 +628,6 @@
     return s.index >= s.queue.length - 1 && !s.retryLater.length;
   }
   function passCount(total) { return Math.ceil(total * 0.8); } /* 5問→4問、10問→8問 */
-  var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  function b64Encode(str) { /* UTF-8文字列→Base64（ブラウザ・Node共通） */
-    var bytes = unescape(encodeURIComponent(str)), out = '';
-    for (var i = 0; i < bytes.length; i += 3) {
-      var a = bytes.charCodeAt(i), b = bytes.charCodeAt(i + 1), c = bytes.charCodeAt(i + 2);
-      out += B64[a >> 2] + B64[((a & 3) << 4) | (b >> 4)] +
-        (isNaN(b) ? '=' : B64[((b & 15) << 2) | (c >> 6)]) +
-        (isNaN(c) ? '=' : B64[c & 63]);
-    }
-    return out;
-  }
-  function b64Decode(s) {
-    var bytes = '', buf = 0, bits = 0;
-    for (var i = 0; i < s.length; i++) {
-      if (s[i] === '=') break;
-      var v = B64.indexOf(s[i]);
-      if (v < 0) throw new Error('b64');
-      buf = (buf << 6) | v; bits += 6;
-      if (bits >= 8) { bits -= 8; bytes += String.fromCharCode((buf >> bits) & 255); }
-    }
-    return decodeURIComponent(escape(bytes));
-  }
-  function teacherCodeEncode(teacher) {
-    var tc = cleanTeacher(teacher);
-    delete tc.pin;
-    return 'MG1.' + b64Encode(JSON.stringify(tc));
-  }
-  function teacherCodeDecode(code, keepPin) {
-    try {
-      var s = String(code || '').trim();
-      if (s.indexOf('MG1.') !== 0) return { error: 'format' };
-      var obj = JSON.parse(b64Decode(s.slice(4)));
-      var tc = cleanTeacher(obj);
-      tc.pin = /^[0-9]{4}$/.test(String(keepPin || '')) ? String(keepPin) : '0000';
-      return { teacher: tc };
-    } catch (e) { return { error: 'format' }; }
-  }
-  /* クラスの進み具合：1行1人「出席番号 あいことば」。画面内処理のみ。 */
-  function parseClass(text) {
-    var rows = [], errors = [], seen = {};
-    String(text || '').split(/\r?\n/).forEach(function (line, idx) {
-      var raw = line.trim();
-      if (!raw) return;
-      if (/出席番号|あいことば/.test(raw) && !/[0-9]/.test(raw.replace(/32/g, ''))) return;
-      var compact = raw.replace(/[\s　,、\t]/g, '').replace(/番/g, '');
-      var m = compact.match(/^([0-9]{1,2})(.+)$/);
-      if (!m) { errors.push({ line: idx + 1, msg: '出席番号とあいことばの形になっていません' }); return; }
-      var num = parseInt(m[1], 10);
-      if (num < 1 || num > 50) { errors.push({ line: idx + 1, msg: '出席番号は1〜50です' }); return; }
-      if (seen[num]) { errors.push({ line: idx + 1, msg: '出席番号' + num + 'が重なっています' }); return; }
-      var res = akDecodeFix(m[2], num);
-      if (res.error) {
-        errors.push({ line: idx + 1, msg: '出席番号' + num + 'のあいことばが開けません（番号か字のまちがい）' });
-        return;
-      }
-      if (res.fixed && res.fixed.length) {
-        var f = res.fixed[0];
-        errors.push({ line: idx + 1, msg: '出席番号' + num + 'は、' + (f.pos + 1) + '字目を' +
-          (f.from && f.to ? '「' + f.from + '」→「' + f.to + '」に直して' : f.to ? '補って' : '消して') +
-          '開きました（正しいあいことば：' + akGroups(res.normalized) + '）', fixed: true });
-      }
-      seen[num] = true;
-      rows.push({ num: num, state: res.st });
-    });
-    rows.sort(function (a, b) { return a.num - b.num; });
-    return { rows: rows, errors: errors };
-  }
-  var TASHIKAME_LABEL = ['未実施', '不合格', '合格', '満点'];
-  /* 一覧・CSV：あいことば（38字）に 入って いる クリア回数と、そこから 計算した カード数 */
-  function classCsv(rows) {
-    function cell(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
-    var head = ['出席番号', '集めたカード数（/' + g.MarugotoCardGame.CARDS.length + '）', '特別メダル数', 'さいごのチャレンジ全問正解', 'ひとり対戦の勝ち']
-      .concat(UNITS.map(function (u) {
-        return (u.subject === 'kokugo' ? '国語' : '算数') + u.order + ' ' + plainText(u.name) +
-          '（' + plainText(rpgOf(u.id).island) + '）クリア回数';
-      }));
-    var lines = [head.map(cell).join(',')];
-    (rows || []).forEach(function (r) {
-      var st = cleanState(r.state);
-      lines.push([r.num, ownedCards(st).length, clearedCount(st), st.perfect, st.wins]
-        .concat(UNITS.map(function (u) { return st.units[u.id].clears; })).map(cell).join(','));
-    });
-    return lines.join('\r\n');
-  }
-  /* 印刷プリント用の問題。答えは問題と同じ生成結果から取る（別ページ用）。 */
-  function makePrintQuestions(u, count, level, rng) {
-    var out = [], seen = {}, guard = 0;
-    while (out.length < count && guard++ < count * 60) {
-      var q = u.mondai.make(rng, level, 'tashikame', 0);
-      var key = q.text + '|' + (q.choices || []).join('|') + '|' + (q.trace ? q.trace.ch : '');
-      if (seen[key]) continue;
-      seen[key] = true;
-      out.push({
-        text: q.text, choices: q.choices || null,
-        answer: q.trace ? null : q.answer,
-        answerText: q.trace ? q.trace.ch : q.choices[q.answer],
-        explain: q.explain, visual: q.visual || null,
-        trace: q.trace ? { ch: q.trace.ch } : null
-      });
-    }
-    return out;
-  }
-
   g.Marugoto = {
     UNITS: UNITS, UNIT_ORDER: UNIT_ORDER, makeRng: makeRng,
     TRACE_SIZE: TRACE_SIZE, TRACE_N: TRACE_N, TRACE_RULE: TRACE_RULE,
@@ -778,13 +641,9 @@
     CLEAR_MAX: CLEAR_MAX, COUNTER_MAX: COUNTER_MAX, cardRec: cardRec, ownedCards: ownedCards,
     BC_LEN: BC_LEN, bcEncode: bcEncode, bcDecode: bcDecode, AK_LENS: AK_LENS,
     rubyHtml: rubyHtml, plainText: plainText, escText: escText,
-    defaultTeacher: defaultTeacher, cleanTeacher: cleanTeacher,
     orderedUnits: orderedUnits, isUnitOpen: isUnitOpen,
     sessionCount: sessionCount, passCount: passCount,
     scheduleRetry: scheduleRetry, advanceSession: advanceSession, isLastQuestion: isLastQuestion,
-    teacherCodeEncode: teacherCodeEncode, teacherCodeDecode: teacherCodeDecode,
-    parseClass: parseClass, classCsv: classCsv, makePrintQuestions: makePrintQuestions,
-    TASHIKAME_LABEL: TASHIKAME_LABEL,
     UI_TEXT: UI_TEXT
   };
 
@@ -792,32 +651,12 @@
   if (typeof document === 'undefined') return;
 
   var LS_KEY = 'ninen-marugoto-v1';
-  var LS_TEACHER = 'ninen-marugoto-teacher-v1';
   var store = loadStore();
-  var teacher = loadTeacher();
-  var teacherUnlocked = false;
-  function loadTeacher() {
-    try {
-      var raw = localStorage.getItem(LS_TEACHER);
-      if (raw) return cleanTeacher(JSON.parse(raw));
-    } catch (e) { /* 読めないときは初期設定 */ }
-    return defaultTeacher();
-  }
-  var LS_PINLOCK = 'ninen-marugoto-pinlock-v1';
-  var PIN_MAX_FAILS = 5;
-  function pinLock() {
-    try {
-      var o = JSON.parse(localStorage.getItem(LS_PINLOCK) || '{}');
-      return { fails: o.fails | 0, until: +o.until || 0 };
-    } catch (e) { return { fails: 0, until: 0 }; }
-  }
-  function savePinLock(o) {
-    try { localStorage.setItem(LS_PINLOCK, JSON.stringify(o)); } catch (e) { /* 保存できなくても続ける */ }
-  }
-  function saveTeacher() {
-    teacher = cleanTeacher(teacher);
-    try { localStorage.setItem(LS_TEACHER, JSON.stringify(teacher)); } catch (e) { /* 保存できなくても続ける */ }
-  }
+  /* むかしの 先生用の 設定は もう 使わないので、のこって いたら けす */
+  try {
+    localStorage.removeItem('ninen-marugoto-teacher-v1');
+    localStorage.removeItem('ninen-marugoto-pinlock-v1');
+  } catch (e) { /* けせなくても 続ける */ }
   function loadStore() {
     try {
       var raw = localStorage.getItem(LS_KEY);
@@ -1016,8 +855,8 @@
     return { passed: passed, total: us.length };
   }
   function recommended() {
-    var all = orderedUnits('kokugo', teacher).concat(orderedUnits('sansu', teacher))
-      .filter(function (u) { return isUnitOpen(u, teacher); });
+    var all = orderedUnits('kokugo').concat(orderedUnits('sansu'))
+      .filter(function (u) { return isUnitOpen(u); });
     return all.filter(function (u) { return !store.state.units[u.id].cleared; })[0] || all[0];
   }
   function viewHome() {
@@ -1051,7 +890,6 @@
       '<button class="sub-btn" id="btn-ak-show">' + icon('qrcode') + 'あいことばを 見る</button>' +
       '<button class="sub-btn" id="btn-ak-in">' + icon('key-variant') + 'あいことばを 入れる</button>' +
       '</div>' +
-      '<button class="teacher-btn" id="btn-teacher">先生の がめん</button>' +
       '</div></main>';
     bindTools();
     bindNumBox();
@@ -1064,7 +902,6 @@
     if (rec) document.getElementById('btn-rec').onclick = function () { location.hash = '#/unit/' + rec.id + '/wakaru'; };
     document.getElementById('btn-ak-show').onclick = showAikotoba;
     document.getElementById('btn-ak-in').onclick = function () { inputAikotoba(''); };
-    bindTeacherButton(document.getElementById('btn-teacher'));
   }
   /* しゅっせき ばんごう：まちがえて かわらないよう、見せるだけに して「かえる」で たしかめる */
   function numBox() {
@@ -1116,9 +953,9 @@
   };
   function viewRpgMap() {
     var counters = { kokugo: 0, sansu: 0 };
-    var us = orderedUnits('kokugo', teacher).concat(orderedUnits('sansu', teacher));
+    var us = orderedUnits('kokugo').concat(orderedUnits('sansu'));
     var islands = us.map(function (u) {
-      var st = store.state.units[u.id], open = isUnitOpen(u, teacher), rp = rpgOf(u.id);
+      var st = store.state.units[u.id], open = isUnitOpen(u), rp = rpgOf(u.id);
       var spot = MAP_SPOTS[u.subject][counters[u.subject]++];
       return '<button class="sea-island ' + u.subject + (open ? '' : ' not-ready') +
         (st.cleared ? ' cleared' : '') + '" data-unit="' + u.id + '"' + (open ? '' : ' disabled') +
@@ -1392,7 +1229,7 @@
   var battleMenu = { unit: null, level: 1 };
   function viewBattleMenu() {
     if (!deckReady()) { viewBattleLocked(); return; }
-    var open = UNITS.filter(function (u) { return isUnitOpen(u, teacher); });
+    var open = UNITS.filter(function (u) { return isUnitOpen(u); });
     if (!battleMenu.unit || !open.some(function (u) { return u.id === battleMenu.unit; })) {
       battleMenu.unit = open.length ? open[0].id : null;
     }
@@ -1402,7 +1239,7 @@
       '<main class="battle-menu">' +
       '<section class="bm-solo"><div class="bm-head">ひとりで たいせん：あいてを えらぼう</div>' +
       '<div class="bm-bosses">' + UNITS.map(function (u) {
-        var rp = rpgOf(u.id), ok = isUnitOpen(u, teacher);
+        var rp = rpgOf(u.id), ok = isUnitOpen(u);
         return '<button class="bm-boss' + (battleMenu.unit === u.id ? ' on' : '') + '" data-boss="' + u.id + '"' +
           (ok ? '' : ' disabled') + '>' + sprite('bosses', rp.index, 'bm-boss-img') +
           '<span>' + esc(rp.boss) + '</span></button>';
@@ -1508,7 +1345,6 @@
     location.hash = '#/play';
   }
   function sideName(p) { return SIDE_NAME[battle.kind][p]; }
-  function previewOn() { return cleanTeacher(teacher).flipPreview; }
   function handHtml(p) {
     var b = battle.b, myTurn = b.turn === p && !battle.intro && !CG.isOver(b);
     var active = myTurn && (battle.kind === 'friend' || p === 0);
@@ -1549,9 +1385,9 @@
           '<span class="bt-cell-mark m' + x.owner + '">' + (x.owner === 0 ? '○' : '△') + '</span></div>';
       } else {
         var can = selId !== null;
-        var n = can && previewOn() ? CG.flipsFor(b.board, pos, selId, b.turn).length : 0;
+        var n = can ? CG.flipsFor(b.board, pos, selId, b.turn).length : 0;
         cells += '<button class="bt-cell empty' + (can ? ' can' : '') + '" data-cell="' + pos + '"' + (can ? '' : ' disabled') + '>' +
-          (can && previewOn() && n ? '<span class="bt-preview">' + n + 'まい<br>かえせる</span>' : '') + '</button>';
+          (can && n ? '<span class="bt-preview">' + n + 'まい<br>かえせる</span>' : '') + '</button>';
       }
     }
     return '<div class="bt-board">' + cells + '</div>';
@@ -3189,7 +3025,7 @@
   /* ---- 問題ランナー（やってみる／れんしゅう／たしかめ共通） ---- */
   var session = null;
   function viewBossIntro(u) {
-    var rp = rpgOf(u.id), count = sessionCount('tashikame', teacher, u);
+    var rp = rpgOf(u.id), count = sessionCount('tashikame');
     var cleared = store.state.units[u.id].cleared;
     app.innerHTML = unitShell(u, 'tashikame',
       '<div class="boss-intro">' +
@@ -3211,7 +3047,7 @@
     document.getElementById('btn-boss-start').onclick = function () { startSession(u, 'tashikame'); };
   }
   function startSession(u, mode) {
-    var count = sessionCount(mode, teacher, u);
+    var count = sessionCount(mode);
     var rng = makeRng((Date.now() % 100000) + u.order * 7919);
     var level = mode === 'tashikame' ? bossLevel(store.state.units[u.id].level)
       : store.state.units[u.id].level;
@@ -3222,7 +3058,7 @@
     for (var i = 0; i < count; i++) queue.push(u.mondai.make(rng, level, mode, group));
     session = {
       unit: u, mode: mode, queue: queue, index: 0, total: count,
-      correct: 0, wrongOnce: {}, retryLater: [], answered: 0, timer: null,
+      correct: 0, wrongOnce: {}, retryLater: [], answered: 0,
       wasCleared: store.state.units[u.id].cleared
     };
     viewQuestion();
@@ -3646,8 +3482,6 @@
         sprite('bosses', rpgOf(u.id).index, 'boss-chip-img') + esc(rpgOf(u.id).boss) + '</span>' : '') +
       (s.index + 1) + '／' + s.queue.length + ' もんだい' +
       (q._retried ? '<span class="retry-chip">もう いちど ちょうせん</span>' : '') +
-      (teacher.timeLimit && s.mode !== 'yatte'
-        ? '<span class="q-timer" id="q-timer">のこり ' + teacher.timeSec + 'びょう</span>' : '') +
       '<span class="q-dots">' + s.queue.map(function (_, i) {
         return '<span class="dot' + (i < s.index ? ' done' : i === s.index ? ' on' : '') + '"></span>';
       }).join('') + '</span></div>' +
@@ -3689,30 +3523,6 @@
       s.lost = true;
       return first ? ' <span class="boss-lost-note">この チャレンジは まけ。さいごまで といて みよう' +
         '（8わり できたら「ごうかく」）。</span>' : '';
-    }
-    if (s.timer) { clearInterval(s.timer); s.timer = null; }
-    if (teacher.timeLimit && s.mode !== 'yatte') {
-      var remain = teacher.timeSec;
-      s.timer = setInterval(function () {
-        remain--;
-        var tel = document.getElementById('q-timer');
-        if (tel) tel.textContent = 'のこり ' + Math.max(0, remain) + 'びょう';
-        if (remain <= 0) {
-          clearInterval(s.timer); s.timer = null;
-          if (done) return;
-          done = true; beep(false);
-          app.querySelectorAll('.choice').forEach(function (el, i) {
-            el.disabled = true;
-            if (i === q.answer) el.classList.add('correct');
-          });
-          var ansText = q.trace ? q.trace.ch : q.choices[q.answer];
-          fb.innerHTML = '<div class="ng-box"><span><strong>じかんぎれです。答えは「' +
-            esc(ansText) + '」です。</strong> ' + esc(q.explain) + lostNote() + '</span></div>';
-          if (s.mode === 'renshu' && !q._retried) { q._retried = true; scheduleRetry(s, q); }
-          nextBtn.disabled = false;
-          nextBtn.textContent = isLastQuestion(s) ? 'おしまい' : 'つぎへ';
-        }
-      }, 1000);
     }
     function recordKanji(ok) {
       var ch = q.trace ? q.trace.ch : (q.check && q.check.ch);
@@ -3782,7 +3592,6 @@
       };
     });
     nextBtn.onclick = function () {
-      if (s.timer) { clearInterval(s.timer); s.timer = null; }
       s.answered++;
       if (advanceSession(s)) viewQuestion(); else viewResult();
     };
@@ -3951,10 +3760,6 @@
       '<div class="result-sub">' + esc(sub) + '</div>' +
       (s.mode === 'renshu'
         ? '<div class="result-stars">' + starRow(sessionStars(s.correct, s.total)) + '</div>' : '') +
-      (teacher.showLinks && u.links && u.links.length && s.mode === 'tashikame' && bossWon
-        ? '<div class="deep-links">もっと れんしゅうは こちら：' + u.links.map(function (l) {
-            return '<a href="' + l.path + '">' + esc(l.name) + '</a>';
-          }).join('　') + '</div>' : '') +
       '<div class="result-btns">' +
       '<button class="sub-btn" id="btn-again">' + (s.mode === 'tashikame' ? 'もう いちど ちょうせん' : 'もう いちど') + '</button>' +
       '<button class="sub-btn" id="btn-to-map">ちずへ</button>' +
@@ -4096,523 +3901,8 @@
     };
   }
 
-  /* ================= 先生機能（段階5） =================
-     子ども画面とは配色を変え、大人向けの漢字表記でよい。
-     設定・進み具合はこの端末の中だけで処理し、サーバーへ送らない。 */
-  function bindTeacherButton(btn) {
-    if (!btn) return;
-    btn.title = '先生用（3秒長押し）';
-    var timer = null, fired = false;
-    function start(ev) {
-      fired = false;
-      btn.classList.add('holding');
-      timer = setTimeout(function () {
-        fired = true;
-        btn.classList.remove('holding');
-        askTeacherPin();
-      }, 3000);
-      ev.preventDefault();
-    }
-    function cancel() {
-      if (timer) clearTimeout(timer);
-      timer = null;
-      btn.classList.remove('holding');
-    }
-    btn.addEventListener('pointerdown', start);
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) {
-      btn.addEventListener(t, cancel);
-    });
-    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-    btn.addEventListener('click', function (e) { e.preventDefault(); });
-  }
-  function askTeacherPin() {
-    var wrap = modal('<h2 class="modal-title">先生の画面</h2>' +
-      '<p class="modal-text">4けたの数字を入れてください。</p>' +
-      '<div class="ak-form"><input id="teacher-pin" type="password" inputmode="numeric" ' +
-      'pattern="[0-9]*" maxlength="4" autocomplete="off" ' +
-      'style="font-size:34px;text-align:center;letter-spacing:10px;width:220px;padding:10px;border:2px solid #7a8a99;border-radius:14px">' +
-      '<div class="ak-error" id="teacher-pin-error"></div>' +
-      '<button class="main-btn" id="teacher-pin-submit">入る</button></div>');
-    var input = wrap.querySelector('#teacher-pin');
-    var errEl = wrap.querySelector('#teacher-pin-error');
-    input.focus();
-    function submit() {
-      var lock = pinLock();
-      if (lock.until > Date.now()) {
-        errEl.textContent = 'まちがいが続いたので、' + Math.ceil((lock.until - Date.now()) / 1000) +
-          '秒たってから入れてください。';
-        input.value = '';
-        return;
-      }
-      if (input.value === teacher.pin) {
-        savePinLock({ fails: 0, until: 0 });
-        teacherUnlocked = true;
-        wrap.remove();
-        location.hash = '#/teacher/units';
-        render();
-      } else {
-        /* 5回まちがえると 1分、そのあとは まちがえるたびに 長く 待つ（あてずっぽうを ふせぐ） */
-        lock.fails++;
-        if (lock.fails >= PIN_MAX_FAILS) {
-          lock.until = Date.now() + 60000 * Math.pow(2, Math.min(4, lock.fails - PIN_MAX_FAILS));
-        }
-        savePinLock(lock);
-        errEl.textContent = lock.until > Date.now()
-          ? 'まちがいが続いたので、しばらく入れません。'
-          : '数字がちがいます。';
-        input.value = '';
-        input.focus();
-      }
-    }
-    wrap.querySelector('#teacher-pin-submit').onclick = submit;
-    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
-  }
-  function teacherShell(tab, bodyHtml) {
-    var tabs = [
-      ['units', '単元の公開・順番'], ['settings', '問題数・制限時間'],
-      ['present', '提示モード'], ['class', 'クラスの進み具合'],
-      ['print', '印刷プリント'], ['help', '使い方・設定コード']
-    ];
-    return '<header class="topbar teacher-topbar">' +
-      '<div class="tb-left"><button class="back-btn" id="btn-teacher-home">子どもの画面へ</button></div>' +
-      '<div class="tb-title">先生の画面</div><div class="tb-right">' +
-      '<button class="sub-btn" id="btn-teacher-lock">鍵をかける</button></div></header>' +
-      '<nav class="teacher-tabs">' + tabs.map(function (t) {
-        return '<button class="teacher-tab' + (t[0] === tab ? ' on' : '') +
-          '" data-ttab="' + t[0] + '">' + t[1] + '</button>';
-      }).join('') + '</nav>' +
-      (teacher.pin === '0000'
-        ? '<div class="teacher-banner">先生の数字が初期値（0000）のままです。子どもが入れないよう、' +
-          '<a href="#/teacher/settings">問題数・制限時間</a>の下で数字を変えてください。</div>' : '') +
-      '<main class="teacher-main">' + bodyHtml + '</main>';
-  }
-  function bindTeacherShell() {
-    document.getElementById('btn-teacher-home').onclick = function () { location.hash = '#/'; };
-    document.getElementById('btn-teacher-lock').onclick = function () {
-      teacherUnlocked = false; location.hash = '#/';
-    };
-    app.querySelectorAll('[data-ttab]').forEach(function (el) {
-      el.onclick = function () {
-        var t = el.getAttribute('data-ttab');
-        location.hash = t === 'present' ? '#/teacher/present' : '#/teacher/' + t;
-      };
-    });
-  }
-  function unitLabel(u) {
-    return (u.subject === 'kokugo' ? '国' : '算') + u.order + ' ' + plainText(u.name);
-  }
-  function viewTeacher(tab) {
-    if (tab === 'settings') return viewTeacherSettings();
-    if (tab === 'class') return viewTeacherClass();
-    if (tab === 'print') return viewTeacherPrint();
-    if (tab === 'help') return viewTeacherHelp();
-    /* 単元の公開・順番 */
-    function subjectBlock(subject, label) {
-      var us = orderedUnits(subject, teacher);
-      return '<section class="teacher-card"><h2>' + label + '</h2>' +
-        '<p class="teacher-note">チェックを外した単元は、子どもの地図で薄く「じゅんびちゅう」になり、押せません。' +
-        '↑↓で地図の並び順を変えられます（あいことばの記録順は変わりません）。</p>' +
-        us.map(function (u, i) {
-          var open = !teacher.hidden[u.id];
-          return '<div class="teacher-unit-row' + (open ? '' : ' is-hidden') + '">' +
-            '<label class="teacher-unit-name"><input type="checkbox" data-open="' + u.id + '"' +
-            (open ? ' checked' : '') + '> ' + esc(unitLabel(u)) + '</label>' +
-            '<span class="teacher-unit-state">' + (open ? '公開' : '非公開') + '</span>' +
-            '<button class="teacher-mini" data-move="' + u.id + '|-1"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-            '<button class="teacher-mini" data-move="' + u.id + '|1"' + (i === us.length - 1 ? ' disabled' : '') + '>↓</button>' +
-            '</div>';
-        }).join('') +
-        '<button class="sub-btn" data-reset-order="' + subject + '">教科書順にもどす</button></section>';
-    }
-    app.innerHTML = teacherShell('units',
-      '<div class="teacher-cols">' + subjectBlock('kokugo', '国語（15単元）') +
-      subjectBlock('sansu', '算数（17単元）') + '</div>');
-    bindTeacherShell();
-    app.querySelectorAll('[data-open]').forEach(function (el) {
-      el.onchange = function () {
-        var id = el.getAttribute('data-open');
-        if (el.checked) delete teacher.hidden[id]; else teacher.hidden[id] = true;
-        saveTeacher(); viewTeacher('units');
-      };
-    });
-    app.querySelectorAll('[data-move]').forEach(function (el) {
-      el.onclick = function () {
-        var parts = el.getAttribute('data-move').split('|');
-        var u = unitById(parts[0]), dir = parseInt(parts[1], 10);
-        var ids = orderedUnits(u.subject, teacher).map(function (x) { return x.id; });
-        var i = ids.indexOf(u.id), j = i + dir;
-        if (j < 0 || j >= ids.length) return;
-        var tmp = ids[i]; ids[i] = ids[j]; ids[j] = tmp;
-        teacher.order[u.subject] = ids;
-        saveTeacher(); viewTeacher('units');
-      };
-    });
-    app.querySelectorAll('[data-reset-order]').forEach(function (el) {
-      el.onclick = function () {
-        teacher.order[el.getAttribute('data-reset-order')] = [];
-        saveTeacher(); viewTeacher('units');
-      };
-    });
-  }
-  function radioRow(name, value, options) {
-    return options.map(function (o) {
-      return '<label class="teacher-radio"><input type="radio" name="' + name + '" value="' + o[0] + '"' +
-        (String(value) === String(o[0]) ? ' checked' : '') + '> ' + o[1] + '</label>';
-    }).join('');
-  }
-  function viewTeacherSettings() {
-    app.innerHTML = teacherShell('settings',
-      '<section class="teacher-card"><h2>問題数・制限時間</h2>' +
-      '<div class="teacher-field"><span>れんしゅうの問題数</span>' +
-      radioRow('renshu', teacher.renshu, [[5, '5問'], [10, '10問'], [15, '15問']]) + '</div>' +
-      '<div class="teacher-field"><span>最後のチャレンジの問題数</span>' +
-      radioRow('tashikame', teacher.tashikame, [[5, '5問（全問正解でクリア）'], [10, '10問（全問正解でクリア）']]) + '</div>' +
-      '<div class="teacher-field"><span>制限時間（1問ごと）</span>' +
-      '<label class="teacher-radio"><input type="checkbox" id="tc-timelimit"' +
-      (teacher.timeLimit ? ' checked' : '') + '> あり</label>' +
-      '<label>秒数 <input type="number" id="tc-timesec" min="10" max="180" step="5" value="' +
-      teacher.timeSec + '"> 秒</label></div>' +
-      '<div class="teacher-field"><span>深掘り練習へのリンク</span>' +
-      '<label class="teacher-radio"><input type="checkbox" id="tc-links"' +
-      (teacher.showLinks ? ' checked' : '') + '> 島クリア時に表示する</label></div>' +
-      '<div class="teacher-field"><span>カード対戦の「何枚かえせるか」表示</span>' +
-      '<label class="teacher-radio"><input type="checkbox" id="tc-preview"' +
-      (cleanTeacher(teacher).flipPreview ? ' checked' : '') + '> 置く前に表示する</label></div>' +
-      '<p class="teacher-note" id="tc-saved">設定はこの端末に自動で保存されます。</p></section>' +
-      '<section class="teacher-card"><h2>先生の数字（4けた）の変更</h2>' +
-      '<div class="teacher-field"><span>今の数字</span>' +
-      '<input type="password" id="pin-now" inputmode="numeric" maxlength="4"></div>' +
-      '<div class="teacher-field"><span>新しい数字</span>' +
-      '<input type="password" id="pin-new" inputmode="numeric" maxlength="4"></div>' +
-      '<div class="teacher-field"><span>新しい数字（確認）</span>' +
-      '<input type="password" id="pin-new2" inputmode="numeric" maxlength="4"></div>' +
-      '<button class="main-btn" id="btn-pin-change">数字を変更する</button>' +
-      '<p class="teacher-note" id="pin-msg"></p></section>');
-    bindTeacherShell();
-    function saved() {
-      saveTeacher();
-      document.getElementById('tc-saved').textContent = '保存しました（' +
-        new Date().toLocaleTimeString('ja-JP') + '）。子どもの画面にすぐ反映されます。';
-    }
-    app.querySelectorAll('input[name="renshu"]').forEach(function (el) {
-      el.onchange = function () { teacher.renshu = parseInt(el.value, 10); saved(); };
-    });
-    app.querySelectorAll('input[name="tashikame"]').forEach(function (el) {
-      el.onchange = function () { teacher.tashikame = parseInt(el.value, 10); saved(); };
-    });
-    document.getElementById('tc-timelimit').onchange = function (e) {
-      teacher.timeLimit = e.target.checked; saved();
-    };
-    document.getElementById('tc-timesec').onchange = function (e) {
-      teacher.timeSec = parseInt(e.target.value, 10) || 30; saved();
-      e.target.value = teacher.timeSec;
-    };
-    document.getElementById('tc-links').onchange = function (e) {
-      teacher.showLinks = e.target.checked; saved();
-    };
-    document.getElementById('tc-preview').onchange = function (e) {
-      teacher.flipPreview = e.target.checked; saved();
-    };
-    document.getElementById('btn-pin-change').onclick = function () {
-      var now = document.getElementById('pin-now').value;
-      var n1 = document.getElementById('pin-new').value;
-      var n2 = document.getElementById('pin-new2').value;
-      var msg = document.getElementById('pin-msg');
-      if (now !== teacher.pin) { msg.textContent = '今の数字がちがいます。'; return; }
-      if (!/^[0-9]{4}$/.test(n1)) { msg.textContent = '新しい数字は4けたの数字にしてください。'; return; }
-      if (n1 !== n2) { msg.textContent = '新しい数字と確認が合いません。'; return; }
-      teacher.pin = n1; saveTeacher();
-      msg.textContent = '数字を変更しました。次回から新しい数字で入ってください。';
-    };
-  }
-  /* ---- 提示モード（テレビ表示） ---- */
-  var present = null;
-  function viewPresent() {
-    if (!present) {
-      present = { unitId: 'sansu-02', level: 1, q: null, showAnswer: false, count: 0 };
-    }
-    var u = unitById(present.unitId);
-    if (!present.q) {
-      var rng = makeRng((Date.now() % 100000) + present.count * 104729 + u.order * 7919);
-      present.q = u.mondai.make(rng, present.level, 'renshu', 0);
-      present.showAnswer = false;
-    }
-    var q = present.q;
-    autoRuby = u.id !== 'kokugo-10'; /* かん字の 読みが 答えに なるので */
-    app.innerHTML = teacherShell('present',
-      '<div class="present-controls">' +
-      '<label>単元 <select id="pr-unit">' + UNITS.map(function (x) {
-        return '<option value="' + x.id + '"' + (x.id === u.id ? ' selected' : '') + '>' +
-          escText(unitLabel(x)) + '</option>';
-      }).join('') + '</select></label>' +
-      '<label>レベル <select id="pr-level">' + [0, 1, 2, 3].map(function (l) {
-        return '<option value="' + l + '"' + (l === present.level ? ' selected' : '') + '>' + l + '</option>';
-      }).join('') + '</select></label>' +
-      '<span class="teacher-note">' + (present.count + 1) + '問目</span></div>' +
-      '<div class="present-stage">' +
-      '<div class="present-q">' + esc(q.text) + '</div>' +
-      '<div class="present-visual">' + visualHtml(q.visual) + '</div>' +
-      (q.trace
-        ? '<div class="present-trace">□に入る漢字を考えましょう</div>'
-        : '<div class="present-choices">' + q.choices.map(function (c, i) {
-            return '<div class="present-choice' +
-              (present.showAnswer && i === q.answer ? ' is-answer' : '') + '">' +
-              '①②③④'[i] + ' ' + esc(c) + '</div>';
-          }).join('') + '</div>') +
-      (present.showAnswer
-        ? '<div class="present-answer">答え：' +
-          esc(q.trace ? q.trace.ch : q.choices[q.answer]) +
-          '<span class="present-explain">' + esc(q.explain) + '</span></div>'
-        : '<div class="present-answer is-hidden">答えはまだ出ていません</div>') +
-      '</div>' +
-      '<div class="present-nav">' +
-      (present.showAnswer
-        ? '<button class="main-btn" id="pr-next">次の問題</button>'
-        : '<button class="main-btn" id="pr-show">答えを見る</button>') +
-      '</div>');
-    autoRuby = false;
-    fitPresent();
-    bindTeacherShell();
-    document.getElementById('pr-unit').onchange = function (e) {
-      present.unitId = e.target.value; present.q = null; present.count = 0; viewPresent();
-    };
-    document.getElementById('pr-level').onchange = function (e) {
-      present.level = parseInt(e.target.value, 10); present.q = null; viewPresent();
-    };
-    var show = document.getElementById('pr-show');
-    if (show) show.onclick = function () { present.showAnswer = true; viewPresent(); };
-    var next = document.getElementById('pr-next');
-    if (next) next.onclick = function () {
-      present.count++; present.q = null; present.showAnswer = false; viewPresent();
-    };
-  }
-  /* 提示モード：問題が 長くて 入りきらない ときは、ぜんたいを 小さく して 画面に おさめる */
-  function fitPresent() {
-    var el = app.querySelector('.present-stage');
-    if (!el) return;
-    var z = 1;
-    el.style.zoom = '';
-    while (el.scrollHeight > el.clientHeight + 1 && z > 0.55) {
-      z = Math.round((z - 0.05) * 100) / 100;
-      el.style.zoom = z;
-    }
-  }
-  /* ---- クラスの進み具合 ---- */
-  var classRows = [];
-  function viewTeacherClass() {
-    app.innerHTML = teacherShell('class',
-      '<section class="teacher-card"><h2>クラスの進み具合</h2>' +
-      '<p class="teacher-note">子どものあいことばを、1行に1人「出席番号 あいことば」の形で貼り付けてください。' +
-      'この画面の中だけで処理し、サーバーには送りません。実名は入れないでください。</p>' +
-      '<textarea id="class-input" class="teacher-textarea" rows="8" ' +
-      'placeholder="1 ま○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○&#10;2 ま○○○ …"></textarea>' +
-      '<div class="teacher-actions"><button class="main-btn" id="btn-class-make">一覧を作る</button>' +
-      '<button class="sub-btn" id="btn-class-sample">見本で試す（27人分）</button>' +
-      '<button class="sub-btn" id="btn-class-csv" disabled>CSVを保存</button></div>' +
-      '<div id="class-result"></div></section>');
-    bindTeacherShell();
-    document.getElementById('btn-class-sample').onclick = function () {
-      var lines = [];
-      for (var n = 1; n <= 27; n++) {
-        var st = newState(n);
-        st.seed = 1000 + n * 7919;
-        UNIT_ORDER.forEach(function (id, i) {
-          var c = Math.max(0, ((n * 3 + i * 5) % 9) - 3);
-          st.units[id] = { level: 0, tashikame: 0, clears: c, cleared: c > 0 };
-        });
-        st.perfect = Math.min(31, n);
-        st.wins = (n * 7) % 32;
-        lines.push(n + ' ' + akGroups(akEncode(st, n)));
-      }
-      document.getElementById('class-input').value = lines.join('\n');
-    };
-    document.getElementById('btn-class-make').onclick = function () {
-      var res = parseClass(document.getElementById('class-input').value);
-      classRows = res.rows;
-      var html = '';
-      if (res.errors.length) {
-        html += '<div class="teacher-errors">' + res.errors.map(function (e) {
-          return '<div>' + e.line + '行目：' + esc(e.msg) + '</div>';
-        }).join('') + '</div>';
-      }
-      if (!res.rows.length) {
-        html += '<p class="teacher-note">読み取れるあいことばがありませんでした。</p>';
-      } else {
-        html += '<p class="teacher-note">' + res.rows.length + '人分を表示しています。' +
-          '数字は、さいごのチャレンジ（全問正解）でその島をクリアした回数です（－は未クリア、15回まで記録）。' +
-          'カードは集めたカードの数（' + CG.CARDS.length + '枚中）、メダルは特別メダル（クリアした島の数）です。' +
-          'れんしゅうのレベルは、それぞれの端末の中だけに保存されます。</p>' +
-          '<div class="class-table-wrap"><table class="class-table"><thead><tr><th>番号</th><th>カード</th><th>メダル</th>' +
-          UNITS.map(function (u) {
-            return '<th title="' + escText(unitLabel(u)) + '">' +
-              (u.subject === 'kokugo' ? '国' : '算') + u.order + '</th>';
-          }).join('') + '</tr></thead><tbody>' +
-          res.rows.map(function (r) {
-            return '<tr><th>' + r.num + '</th><td>' + ownedCards(r.state).length + '/' + CG.CARDS.length + '</td><td>' +
-              clearedCount(r.state) + '</td>' +
-              UNITS.map(function (u) {
-                var c = r.state.units[u.id].clears;
-                return '<td class="ct-' + (c === 0 ? 0 : c === 1 ? 2 : 3) + '" title="' + escText(unitLabel(u)) +
-                  '（' + esc(rpgOf(u.id).island) + '）クリア' + c + '回">' + (c ? c : '－') + '</td>';
-              }).join('') + '</tr>';
-          }).join('') +
-          '</tbody><tfoot><tr><th>クリアした人</th><td></td><td></td>' + UNITS.map(function (u) {
-            var c = res.rows.filter(function (r) { return r.state.units[u.id].clears > 0; }).length;
-            return '<td>' + c + '</td>';
-          }).join('') + '</tr></tfoot></table></div>' +
-          '<p class="teacher-note">単元名は、表の見出し（国1・算1など）にマウスを合わせると表示されます。</p>';
-      }
-      document.getElementById('class-result').innerHTML = html;
-      document.getElementById('btn-class-csv').disabled = !res.rows.length;
-    };
-    document.getElementById('btn-class-csv').onclick = function () {
-      var blob = new Blob(['\ufeff' + classCsv(classRows)], { type: 'text/csv;charset=utf-8' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'marugoto-class-progress.csv';
-      a.click();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    };
-  }
-  /* ---- 印刷プリント ---- */
-  var printData = null;
-  function viewTeacherPrint() {
-    app.innerHTML = teacherShell('print',
-      '<section class="teacher-card no-print"><h2>印刷用のたしかめプリント（A4）</h2>' +
-      '<div class="teacher-field"><span>単元</span><select id="pt-unit">' +
-      UNITS.map(function (u) {
-        return '<option value="' + u.id + '">' + escText(unitLabel(u)) + '</option>';
-      }).join('') + '</select></div>' +
-      '<div class="teacher-field"><span>問題数</span>' +
-      radioRow('pt-count', 5, [[5, '5問'], [10, '10問']]) + '</div>' +
-      '<div class="teacher-field"><span>レベル</span>' +
-      radioRow('pt-level', 1, [[0, '0'], [1, '1'], [2, '2'], [3, '3']]) + '</div>' +
-      '<div class="teacher-actions"><button class="main-btn" id="btn-print-make">プリントを作る</button>' +
-      '<button class="sub-btn" id="btn-print-do" disabled>印刷する</button></div>' +
-      '<p class="teacher-note">問題ページと答えページ（別ページ）が出ます。答えページは先生用です。</p></section>' +
-      '<div id="print-preview"></div>');
-    bindTeacherShell();
-    document.getElementById('btn-print-make').onclick = function () {
-      var u = unitById(document.getElementById('pt-unit').value);
-      var count = parseInt(app.querySelector('input[name="pt-count"]:checked').value, 10);
-      var level = parseInt(app.querySelector('input[name="pt-level"]:checked').value, 10);
-      var rng = makeRng((Date.now() % 100000) + u.order * 31337);
-      printData = { unit: u, level: level, questions: makePrintQuestions(u, count, level, rng) };
-      document.getElementById('print-preview').innerHTML = printSheetHtml(printData);
-      document.getElementById('btn-print-do').disabled = false;
-    };
-    document.getElementById('btn-print-do').onclick = function () { window.print(); };
-  }
-  function printSheetHtml(data) {
-    var u = data.unit;
-    autoRuby = u.id !== 'kokugo-10';
-    var qHtml = data.questions.map(function (q, i) {
-      return '<div class="print-q"><div class="print-q-head">（' + (i + 1) + '）' + esc(q.text) + '</div>' +
-        (q.visual ? '<div class="print-visual">' + visualHtml(q.visual) + '</div>' : '') +
-        (q.trace
-          ? '<div class="print-trace-box"></div>'
-          : '<div class="print-choices">' + q.choices.map(function (c, j) {
-              return '<span>' + '①②③④'[j] + ' ' + esc(c) + '</span>';
-            }).join('') + '</div>') +
-        '</div>';
-    }).join('');
-    var aHtml = data.questions.map(function (q, i) {
-      return '<div class="print-a">（' + (i + 1) + '）<strong>' + esc(q.answerText) + '</strong>' +
-        '<span class="print-explain">' + esc(q.explain) + '</span></div>';
-    }).join('');
-    return '<div class="print-area">' +
-      '<section class="print-page"><h1>たしかめプリント</h1>' +
-      '<div class="print-meta">' + esc(unitLabel(u)) + '　レベル' + data.level +
-      '　　出席番号（　　）　名前（　　　　　　　　　）</div>' + qHtml + '</section>' +
-      '<section class="print-page print-answers"><h1>答え（先生用）</h1>' +
-      '<div class="print-meta">' + esc(unitLabel(u)) + '　レベル' + data.level + '</div>' +
-      aHtml + '</section></div>';
-  }
-  /* ---- 設定リンク（#s=MG1...）：子どもの 端末で ひらくと、先生の 設定を 入れる ---- */
-  function teacherSummary(tc) {
-    var open = UNITS.filter(function (u) { return isUnitOpen(u, tc); }).length;
-    return '公開している単元 ' + open + '／' + UNITS.length + '、れんしゅう ' + tc.renshu + '問、さいごの チャレンジ ' +
-      tc.tashikame + '問、制限時間 ' + (tc.timeLimit ? tc.timeSec + '秒' : 'なし');
-  }
-  function teacherLinkUrl() {
-    return location.href.split('#')[0] + '#s=' + encodeURIComponent(teacherCodeEncode(teacher));
-  }
-  function confirmTeacherLink(code) {
-    var res = teacherCodeDecode(code, teacher.pin);
-    if (res.error) { modal('<p class="modal-text">先生の 設定リンクが 正しく ありません。</p>'); return; }
-    var wrap = modal('<h2 class="modal-title">先生の せってい</h2>' +
-      '<p class="modal-text">この たんまつに 先生の せっていを 入れますか？<br>' +
-      '<small>' + escText(teacherSummary(res.teacher)) + '</small><br>' +
-      '（子どもの きろくは かわりません）</p>' +
-      '<button class="main-btn" id="btn-tlink-ok">入れる</button>');
-    wrap.querySelector('.modal-close').textContent = 'やめる';
-    wrap.querySelector('#btn-tlink-ok').onclick = function () {
-      teacher = res.teacher;
-      saveTeacher();
-      wrap.remove();
-      render();
-      modal('<p class="modal-text">先生の せっていを 入れました。</p>');
-    };
-  }
-  /* ---- 使い方・設定コード ---- */
-  function viewTeacherHelp() {
-    app.innerHTML = teacherShell('help',
-      '<section class="teacher-card"><h2>使い方</h2><ul class="teacher-list">' +
-      '<li>先生の画面へは、ホーム右下の「先生の画面」を3秒長押しして、4けたの数字を入れます（初期値 0000。最初に変えてください）。5回まちがえると、しばらく入れなくなります。</li>' +
-      '<li>子どもの端末に設定を入れるときは、下の「設定リンク」のQRコードを読ませます。</li>' +
-      '<li>単元の公開・順番、問題数、制限時間は、この端末のブラウザに保存され、子どもの画面にすぐ反映されます。</li>' +
-      '<li>提示モードはテレビ表示用です。答えは「答えを見る」を押すまで出ません。</li>' +
-      '<li>クラスの進み具合は、あいことばを貼り付けて一覧にします。実名は使わず、出席番号だけにしてください。</li>' +
-      '<li>印刷プリントは問題ページと答えページが分かれています。</li>' +
-      '<li>数字を忘れたときは、READMEの初期化手順（先生設定だけを消す方法）を見てください。子どもの記録は消えません。</li>' +
-      '</ul></section>' +
-      '<section class="teacher-card"><h2>設定コード（他の端末へ写す）</h2>' +
-      '<p class="teacher-note">公開・順番・問題数・制限時間などの設定だけを写します。先生の数字は含みません。</p>' +
-      '<textarea id="tc-code" class="teacher-textarea" rows="4">' + escText(teacherCodeEncode(teacher)) + '</textarea>' +
-      '<div class="teacher-actions"><button class="sub-btn" id="btn-code-copy">設定コードをコピー</button>' +
-      '<button class="main-btn" id="btn-code-apply">貼り付けた設定コードを反映</button></div>' +
-      '<p class="teacher-note" id="tc-code-msg"></p></section>' +
-      '<section class="teacher-card"><h2>設定リンク（子どもの端末へまとめて写す）</h2>' +
-      '<p class="teacher-note">子どもの端末でこのQRコードを読むか、リンクを開くと、確認のあと設定が入ります。' +
-      '先生の画面に入る必要はありません。先生の数字と子どもの記録は写りません。</p>' +
-      '<div class="tlink-row"><div class="ak-qr" id="tlink-qr"></div>' +
-      '<textarea id="tlink-url" class="teacher-textarea" rows="4" readonly></textarea></div></section>');
-    bindTeacherShell();
-    (function () {
-      var url = teacherLinkUrl();
-      document.getElementById('tlink-url').value = url;
-      try {
-        var qr = g.qrcode(0, 'M');
-        qr.addData(url); qr.make();
-        document.getElementById('tlink-qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
-      } catch (e) { document.getElementById('tlink-qr').textContent = ''; }
-    })();
-    document.getElementById('btn-code-copy').onclick = function () {
-      var ta = document.getElementById('tc-code');
-      ta.value = teacherCodeEncode(teacher);
-      ta.select();
-      var msg = document.getElementById('tc-code-msg');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(ta.value).then(function () {
-          msg.textContent = 'コピーしました。';
-        }, function () { msg.textContent = 'コピーできませんでした。手で選んでコピーしてください。'; });
-      } else {
-        msg.textContent = '手で選んでコピーしてください。';
-      }
-    };
-    document.getElementById('btn-code-apply').onclick = function () {
-      var res = teacherCodeDecode(document.getElementById('tc-code').value, teacher.pin);
-      var msg = document.getElementById('tc-code-msg');
-      if (res.error) { msg.textContent = '設定コードが正しくありません。'; return; }
-      teacher = res.teacher;
-      saveTeacher();
-      msg.textContent = '設定を反映しました。';
-    };
-  }
-
   /* ---- 遷移 ---- */
   function render() {
-    if (session && session.timer) { clearInterval(session.timer); session.timer = null; }
     document.querySelectorAll('.modal-wrap').forEach(function (el) { el.remove(); });
     var hash = location.hash || '#/';
     if (hash.indexOf('#k=') === 0) {
@@ -4632,24 +3922,8 @@
       viewFriendSetup(akGroups(bcFromAscii(traw) || traw));
       return;
     }
-    if (hash.indexOf('#s=') === 0) {
-      var scode = decodeURIComponent(hash.slice(3));
-      history.replaceState(null, '', location.pathname + location.search + '#/');
-      viewHome();
-      confirmTeacherLink(scode);
-      return;
-    }
     var parts = hash.replace(/^#\//, '').split('/');
-    /* 先生の 画面は 大人むけ なので ルビを つけない（提示・印刷は その単元に あわせて つける） */
-    autoRuby = parts[0] !== 'teacher';
-    /* 先生の 画面では ルビを かくす（大きく 見せる・印刷する 所は のぞく：CSS） */
-    document.body.classList.toggle('teacher-view', parts[0] === 'teacher');
-    if (parts[0] === 'teacher') {
-      /* 数字の 入力は「先生の がめん」の 長おしからだけ（URLを 打っても 出さない） */
-      if (!teacherUnlocked) { history.replaceState(null, '', location.pathname + location.search + '#/'); viewHome(); return; }
-      if (parts[1] === 'present') { viewPresent(); return; }
-      viewTeacher(parts[1] || 'units'); return;
-    }
+    autoRuby = true;
     if (parts[0] !== 'play') battle = null;
     if (parts[0] === 'map') { viewRpgMap(); return; }
     if (parts[0] === 'medals') { viewMedals(); return; }
@@ -4659,7 +3933,7 @@
     if (parts[0] === 'play') { viewPlay(); return; }
     if (parts[0] === 'unit') {
       var u = unitById(parts[1]);
-      if (u && !isUnitOpen(u, teacher)) { viewRpgMap(); return; }
+      if (u && !isUnitOpen(u)) { viewRpgMap(); return; }
       if (u) {
         autoRuby = u.id !== 'kokugo-10'; /* かん字の 学習では 読みを 自分で 考える */
         var mode = parts[2] || 'wakaru';

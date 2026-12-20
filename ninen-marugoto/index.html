@@ -20,10 +20,6 @@
   button { font-family: inherit; cursor: pointer; }
   ruby rt { font-size: 0.45em; color: #666; }
   body.no-furigana ruby rt { display: none; }
-  body.teacher-view #app ruby { display: inline; }
-  body.teacher-view #app ruby rt { display: none; }
-  body.teacher-view #app .present-stage ruby, body.teacher-view #app .print-page ruby,
-  body.teacher-view #app .present-stage ruby rt, body.teacher-view #app .print-page ruby rt { display: revert; }
   .ic { width: 28px; height: 28px; vertical-align: middle; }
 
   /* 上部バー */
@@ -90,10 +86,6 @@
     display: inline-flex; align-items: center; gap: 8px;
     min-height: 64px; padding: 10px 20px; font-size: 20px; font-weight: bold;
     background: #fff; border: 2px solid #b8a86a; border-radius: 16px;
-  }
-  .teacher-btn {
-    min-height: 48px; padding: 8px 16px; font-size: 16px; color: #555;
-    background: transparent; border: 2px dashed #bbb; border-radius: 12px;
   }
 
   /* 単元の地図 */
@@ -868,8 +860,6 @@
   .result-msg { font-size: 44px; font-weight: bold; }
   .result-sub { font-size: 28px; }
   .result-stars .star { width: 52px; height: 52px; }
-  .deep-links { font-size: 20px; }
-  .deep-links a { color: #1565c0; font-weight: bold; }
   .result-btns { display: flex; gap: 16px; margin-top: 10px; }
 
   /* モーダル・あいことば */
@@ -1095,110 +1085,6 @@
   .ak-key:active { background: #ffe9a8; }
   .ak-key-wide { grid-column: span 3; font-size: 21px; background: #fff3c4; }
 
-  /* ===== 先生機能（段階5）：子ども画面と配色を変える ===== */
-  .teacher-btn.holding { background: #dfe8ee; border-color: #5b7a8c; color: #23404f; }
-  .q-timer { font-weight: bold; color: #b45309; background: #fff3c4;
-    border: 2px solid #e0a800; border-radius: 12px; padding: 2px 14px; }
-  .teacher-topbar { background: #e3edf2; border-bottom-color: #5b7a8c; }
-  .teacher-tabs { display: flex; gap: 8px; padding: 10px 16px 0; flex: none; flex-wrap: wrap; }
-  .teacher-tab { min-height: 48px; padding: 8px 20px; font-size: 19px; font-weight: bold;
-    background: #fff; border: 3px solid #9db8c6; border-bottom: none; border-radius: 14px 14px 0 0; color: #456; }
-  .teacher-tab.on { background: #dcebf2; color: #17384a; border-color: #5b7a8c; }
-  .teacher-main { background: #eef4f7; border-top: 3px solid #5b7a8c; overflow-y: auto; }
-  .teacher-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
-  .teacher-card { background: #fff; border: 3px solid #b9cdd8; border-radius: 20px;
-    padding: 18px 24px; margin-bottom: 18px; }
-  .teacher-card h2 { font-size: 26px; margin-bottom: 12px; color: #17384a; }
-  .teacher-note { font-size: 17px; color: #456; line-height: 1.6; margin: 10px 0; }
-  .teacher-banner {
-    background: #fff3cd; border-bottom: 3px solid #e0a800; color: #6b4a00;
-    font-size: 18px; font-weight: bold; padding: 10px 24px; text-align: center;
-  }
-  .teacher-banner a { color: #1565c0; }
-  .tlink-row { display: flex; gap: 20px; align-items: center; }
-  .tlink-row .ak-qr svg { width: 240px; height: 240px; }
-  .tlink-row textarea { flex: 1; }
-  .teacher-unit-row { display: flex; align-items: center; gap: 10px;
-    padding: 6px 8px; border-bottom: 1px solid #e2ecf1; font-size: 20px; }
-  .teacher-unit-row.is-hidden { opacity: 0.5; }
-  .teacher-unit-name { flex: 1; display: flex; align-items: center; gap: 10px; cursor: pointer; }
-  .teacher-unit-name input { width: 26px; height: 26px; }
-  .teacher-unit-state { font-size: 15px; color: #678; min-width: 52px; text-align: center; }
-  .teacher-mini { width: 44px; height: 44px; font-size: 20px; font-weight: bold;
-    background: #eef4f7; border: 2px solid #9db8c6; border-radius: 12px; }
-  .teacher-mini:disabled { opacity: 0.35; cursor: default; }
-  .teacher-field { display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
-    font-size: 20px; padding: 10px 0; border-bottom: 1px solid #e2ecf1; }
-  .teacher-field > span { min-width: 220px; font-weight: bold; color: #23404f; }
-  .teacher-field input[type="number"], .teacher-field input[type="password"],
-  .teacher-field select, .present-controls select {
-    font-size: 20px; font-family: inherit; padding: 8px 12px;
-    border: 2px solid #9db8c6; border-radius: 12px; background: #fff; }
-  .teacher-radio { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-  .teacher-radio input { width: 24px; height: 24px; }
-  .teacher-textarea { width: 100%; font-size: 18px; font-family: inherit; line-height: 1.6;
-    border: 2px solid #9db8c6; border-radius: 14px; padding: 12px; }
-  .teacher-actions { display: flex; gap: 14px; flex-wrap: wrap; margin: 14px 0; }
-  .teacher-list { font-size: 19px; line-height: 1.8; padding-left: 26px; }
-  .teacher-errors { background: #fdecea; border: 2px solid #c0392b; border-radius: 14px;
-    padding: 12px 18px; font-size: 18px; line-height: 1.6; margin: 12px 0; }
-  .class-table-wrap { overflow-x: auto; }
-  .class-table { border-collapse: collapse; font-size: 17px; background: #fff; }
-  .class-table th, .class-table td { border: 1px solid #c4d6e0; padding: 5px 7px; text-align: center; white-space: nowrap; }
-  .class-table thead th { background: #dcebf2; }
-  .class-table tfoot td, .class-table tfoot th { background: #f2f7fa; font-weight: bold; }
-  .class-table td small { color: #789; margin-left: 2px; }
-  .class-table td.ct-3 { background: #d9f2d9; font-weight: bold; }
-  .class-table td.ct-2 { background: #eef7e6; }
-  .class-table td.ct-1 { background: #fff2e0; }
-  .class-table td.ct-0 { color: #aaa; }
-
-  /* 提示モード：スクロールなしで大きく見せる */
-  .teacher-main:has(.present-stage) { overflow: hidden; display: flex; flex-direction: column; }
-  .present-controls { display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
-    font-size: 20px; font-weight: bold; color: #23404f; }
-  .present-stage { flex: 1; min-height: 0; display: flex; flex-direction: column;
-    align-items: center; justify-content: safe center; gap: 8px; text-align: center; overflow: hidden; }
-  .present-q { font-size: 42px; font-weight: bold; line-height: 1.4; max-width: 1200px; }
-  .present-visual { zoom: 0.82; width: 100%; display: flex; justify-content: center; }
-  .present-choices { display: grid; grid-template-columns: repeat(2, minmax(320px, 520px)); gap: 14px; }
-  .present-choice { font-size: 34px; font-weight: bold; background: #fff;
-    border: 4px solid #9db8c6; border-radius: 22px; padding: 10px 24px; }
-  .present-choice.is-answer { background: #d9f2d9; border-color: #3a9d3a; }
-  .present-trace { font-size: 36px; font-weight: bold; color: #456; }
-  .present-answer { font-size: 34px; font-weight: bold; color: #1e6b1e;
-    background: #e6f6e6; border: 3px solid #3a9d3a; border-radius: 20px; padding: 12px 30px; }
-  .present-answer.is-hidden { color: #89a; background: transparent; border-color: transparent; font-size: 26px; }
-  .present-explain { display: block; font-size: 26px; color: #345; margin-top: 6px; }
-  .present-nav { display: flex; justify-content: center; padding-top: 8px; }
-
-  /* 印刷プリント */
-  .print-area { display: flex; flex-direction: column; gap: 24px; }
-  .print-page { background: #fff; border: 2px solid #b9cdd8; border-radius: 12px;
-    padding: 28px 36px; }
-  .print-page h1 { font-size: 30px; text-align: center; margin-bottom: 10px; }
-  .print-meta { font-size: 19px; border-bottom: 2px solid #999; padding-bottom: 10px; margin-bottom: 16px; }
-  .print-q { margin-bottom: 26px; page-break-inside: avoid; }
-  .print-q-head { font-size: 24px; font-weight: bold; line-height: 1.55; }
-  .print-visual { display: flex; justify-content: center; margin: 10px 0; }
-  .print-choices { display: flex; flex-wrap: wrap; gap: 12px 44px; font-size: 23px; margin-top: 10px; }
-  .print-trace-box { width: 150px; height: 150px; border: 3px solid #999; border-radius: 10px; margin-top: 12px;
-    background: linear-gradient(to right, transparent calc(50% - 1px), #ddd 50%, transparent calc(50% + 1px)),
-      linear-gradient(to bottom, transparent calc(50% - 1px), #ddd 50%, transparent calc(50% + 1px)); }
-  .print-a { font-size: 23px; line-height: 1.7; margin-bottom: 12px; }
-  .print-explain { color: #444; margin-left: 18px; font-size: 20px; }
-  @media print {
-    body { overflow: visible; background: #fff; }
-    #stage { position: static; width: auto; height: auto; transform: none !important; }
-    #app { height: auto; }
-    .topbar, .teacher-tabs, .no-print, .modal-wrap { display: none !important; }
-    .teacher-main { overflow: visible; background: #fff; border: none; padding: 0; }
-    .print-area { gap: 0; }
-    .print-page { border: none; border-radius: 0; padding: 0; page-break-after: always; }
-    .print-page:last-child { page-break-after: auto; }
-    @page { size: A4; margin: 16mm; }
-  }
-
   /* ===== ドット絵の世界（2026-12-20） =====
      画像は全てドット絵素材。拡大してもぼやけないよう pixelated で表示し、
      画面の枠・ボタンも昔のゲームのウィンドウ風に四角くする。
@@ -1224,8 +1110,7 @@
     box-shadow: 0 4px 0 #10265c; background: #fffbe8;
   }
   .tool.on { background: #ffd23f; }
-  .teacher-btn { color: #dceaff; border-color: #8fb8ec; border-radius: 4px; }
-  main.learn, .teacher-main { border-radius: 0; }
+  main.learn { border-radius: 0; }
   .learn { background: #fff8dc; border-top: 4px solid #10265c; }
   .mode-tabs { background: transparent; }
   .mode-tab {
@@ -1244,7 +1129,7 @@
   .main-btn:active, .rpg-main-btn:active, .sub-btn:active, .back-btn:active {
     transform: translateY(3px); box-shadow: 0 2px 0 #10265c;
   }
-  .medal-card, .teacher-card {
+  .medal-card {
     border-radius: 6px; border: 4px solid #10265c;
     box-shadow: 0 6px 0 rgba(8,22,56,.5); background: #fffbe8;
   }

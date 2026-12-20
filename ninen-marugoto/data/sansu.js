@@ -5292,8 +5292,7 @@
         { id: 'kuriagari-wasure', when: '答えが10小さい', hint: 'くり上がりの10をわすれていないかな。' },
         { id: 'kurisagari-wasure', when: '答えが10大きい', hint: 'くり下がりで十のくらいが1つへることをわすれていないかな。' }
       ],
-      tashikame: { count: 5, goukaku: 4 },
-      links: [{ name: 'ひっさんモンスター', path: '../hissan-monster/' }]
+      tashikame: { count: 5, goukaku: 4 }
     },
     { id: 'sansu-03', subject: 'sansu', order: 3, name: '時こくと 時間', ready: true,
       youryou: ['算C⑵ア（ア）', '算C⑵イ（ア）'],
@@ -5362,8 +5361,7 @@
         { id: 'kurisagari-herashi-wasure', when: 'かりたくらいをへらしわすれる', hint: 'かりたくらいは1つへります。' },
         { id: 'kurai-zure', when: 'くらいがずれる', hint: 'くらいをそろえて書きましょう。' }
       ],
-      tashikame: { count: 5, goukaku: 4 },
-      links: [{ name: 'ひっさんモンスター', path: '../hissan-monster/' }] },
+      tashikame: { count: 5, goukaku: 4 } },
     { id: 'sansu-06', subject: 'sansu', order: 6, name: '100を こえる 数', ready: true,
       youryou: ['算A⑴ア（イ）', '算A⑴ア（ウ）'],
       learn: '1000までの 数、くらい取り、10・100の まとまり、大小',
@@ -5408,8 +5406,7 @@
         { id: 'tani-henkan', when: 'L・dL・mLの換算で0の数をまちがえる', hint: '1Lは10dL、1dLは100mLです。' },
         { id: 'tani-majiri', when: 'たんいをそろえずに計算する', hint: 'たんいをそろえてdLどうしで計算しましょう。' }
       ],
-      tashikame: { count: 5, goukaku: 4 },
-      links: [{ name: 'かさ はかせ', path: '../mizu-kasa/' }] },
+      tashikame: { count: 5, goukaku: 4 } },
     { id: 'sansu-08', subject: 'sansu', order: 8, name: 'たし算と ひき算の ひっ算(2)', ready: true,
       youryou: ['算A⑵ア（イ）'],
       learn: '3けたに なる ひっ算、百の くらいへの くり上がり',
@@ -5431,8 +5428,7 @@
         { id: 'kurisagari-herashi-wasure', when: 'かりたくらいをへらしわすれる', hint: 'かりたくらいは1つへります。' },
         { id: 'kurai-zure', when: 'くらいがずれる', hint: 'くらいをそろえて書きましょう。' }
       ],
-      tashikame: { count: 5, goukaku: 4 },
-      links: [{ name: 'ひっさんモンスター', path: '../hissan-monster/' }] },
+      tashikame: { count: 5, goukaku: 4 } },
     { id: 'sansu-09', subject: 'sansu', order: 9, name: 'しきと 計算', ready: true,
       youryou: ['算A⑵ア（ウ）', '算A⑵ア（エ）'],
       learn: '（　）を つかった しき、たし算の きまり、たし算と ひき算の かんけい',
@@ -5672,7 +5668,6 @@
   UNITS.forEach(function (u) {
     if (!u.tashikame) u.tashikame = { count: 5, goukaku: 4 };
     if (!u.machigai) u.machigai = [];
-    if (!u.links) u.links = [];
   });
   g.MarugotoSansu = UNITS;
   /* 国語の 数の 選択肢でも 使う */

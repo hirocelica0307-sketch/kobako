@@ -5842,8 +5842,7 @@
       machigai: [
         { id: 'chigau-nakama', when: 'ちがうなかまを選ぶ', hint: 'えらんだ ことばは、なんの なかまかな。' }
       ],
-      tashikame: { count: 5, goukaku: 4 },
-      links: [{ name: 'なかまに なる ことば', path: '../nakama-ni-naru/' }, { name: 'ことばの なかま', path: '../kotoba-nakama/' }]
+      tashikame: { count: 5, goukaku: 4 }
     },
     { id: 'kokugo-04', subject: 'kokugo', order: 4, name: 'はんたい・にた いみの ことば', ready: true,
       youryou: ['国知⑴オ'], learn: '反対語、似た意味、様子のことば、人がすることをあらわすことば',
@@ -5893,8 +5892,7 @@
         { id: 'mod-as-pred', when: 'かざることばを述語にする', hint: 'かざる ことばは じゅつ語では ありません。文の おわりを 見ます。' },
         { id: 'place-as-subj', when: '場所・時を主語にする', hint: 'ばしょや 時は しゅごでは ありません。' }
       ],
-      tashikame: { count: 5, goukaku: 4 },
-      links: [{ name: 'ことばにんじゃ道場', path: '../shugo-ninja/' }] },
+      tashikame: { count: 5, goukaku: 4 } },
     { id: 'kokugo-06', subject: 'kokugo', order: 6, name: 'ていねいな ことば', ready: true,
       youryou: ['国知⑴キ'], learn: '丁寧な言葉と普通の言葉、敬体',
       kyoukasho: { name: '新しい国語 二', page: null },
@@ -6003,8 +6001,7 @@
         { id: 'shiritori-head', when: 'はじめの音でつなげる', hint: '前の ことばの さいごの 音から はじまる ことばを さがします。' },
         { id: 'literal-imi', when: 'ことわざ・かんようくを言葉のままの意味でとる', hint: 'ことばの ままの いみでは ありません。' }
       ],
-      tashikame: { count: 5, goukaku: 4 },
-      links: [{ name: 'むかしばなし', path: '../mukashi-banashi/' }] },
+      tashikame: { count: 5, goukaku: 4 } },
     { id: 'kokugo-10', subject: 'kokugo', order: 10, name: 'かん字（2年の 160字）', ready: true,
       youryou: ['国知⑴エ', '国知⑶ウ', '国知⑴ア'], learn: '読み・書き・送りがな・熟語（10字ずつ16のまとまり）',
       kyoukasho: { name: '新しい国語 二', page: null, note: 'かん字の書き方／かん字をつかおう' },
@@ -6029,8 +6026,7 @@
         { id: 'kanji-okurigana', when: '送りがなをまちがえる', hint: 'かん字の あとに つく おくりがなを 思い出しましょう。' },
         { id: 'kanji-onkun', when: '音読みと訓読みを取りちがえる', hint: '音の 読み方は かたかな、ことばの 読み方は ひらがなで 書きます。' }
       ],
-      tashikame: { count: 5, goukaku: 4 },
-      links: [{ name: 'かん字プリントを つくる', path: '../kanji-purinto/' }] },
+      tashikame: { count: 5, goukaku: 4 } },
     { id: 'kokugo-11', subject: 'kokugo', order: 11, name: '話す・聞く メモ', ready: true,
       youryou: ['国A⑴ア', '国A⑴イ', '国A⑴ウ', '国A⑴エ', '国A⑴オ', '国A⑵ア', '国A⑵イ'],
       learn: '話題・順序・声の大きさ、集中して聞く、話をつなぐ',
@@ -6188,7 +6184,6 @@
   UNITS.forEach(function (u) {
     if (!u.tashikame) u.tashikame = { count: 5, goukaku: 4 };
     if (!u.machigai) u.machigai = [];
-    if (!u.links) u.links = [];
   });
   g.MarugotoKokugo = UNITS;
   g.MarugotoNakamaCats = CATS;

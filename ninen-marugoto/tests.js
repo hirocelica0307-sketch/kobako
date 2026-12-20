@@ -93,7 +93,6 @@ UNITS.forEach(u => {
     ...((Array.isArray(w.visual && w.visual.legend) ? w.visual.legend : []).map(l => l.label)),
     ...((Array.isArray(w.visual && w.visual.cols) ? w.visual.cols : []).flat())));
   (u.machigai || []).forEach(m => childStrings.push(m.hint));
-  (u.links || []).forEach(l => childStrings.push(l.name));
 });
 childStrings.push(...M.UI_TEXT);
 M.RPG.forEach(r => childStrings.push(r[0], r[1], M.rpgOf(M.UNIT_ORDER[M.RPG.indexOf(r)]).medal));
@@ -3029,106 +3028,34 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     /\.question \.hs-line \{ margin-left: 0; \}/.test(html));
 }
 
-/* ---------- 先生機能（段階5） ---------- */
+/* ---------- 先生機能は とりはずした（ほかの アプリへの リンクも 出さない） ---------- */
 {
-  const def = M.defaultTeacher();
-  t('先生：初期設定（数字0000・れんしゅう10問・たしかめ5問・制限時間なし）',
-    def.pin === '0000' && def.renshu === 10 && def.tashikame === 5 && def.timeLimit === false);
-  t('先生：不正な設定は初期値・範囲内に戻る',
-    M.cleanTeacher({ pin: 'abcd', renshu: 7, tashikame: 3, timeSec: 9999 }).pin === '0000' &&
-    M.cleanTeacher({ renshu: 7 }).renshu === 10 &&
-    M.cleanTeacher({ timeSec: 9999 }).timeSec === 180 &&
-    M.cleanTeacher(null).pin === '0000');
-  /* 公開・非公開と順番 */
-  const tc = M.cleanTeacher({ hidden: { 'sansu-02': true, 'no-such': true },
-    order: { sansu: ['sansu-03', 'sansu-01', 'sansu-03', 'kokugo-01'], kokugo: [] } });
-  const ordered = M.orderedUnits('sansu', tc);
-  t('先生：順番設定が地図の並びに反映される（重なり・他教科は除く）',
-    ordered[0].id === 'sansu-03' && ordered[1].id === 'sansu-01' &&
-    ordered.length === 17 && new Set(ordered.map(u => u.id)).size === 17);
-  t('先生：非公開単元は開けず、公開単元は開ける',
-    !M.isUnitOpen(UNITS.find(u => u.id === 'sansu-02'), tc) &&
-    M.isUnitOpen(UNITS.find(u => u.id === 'sansu-01'), tc) &&
-    !('no-such' in tc.hidden));
-  t('先生：順番を変えてもあいことばの記録順は変わらない',
-    M.UNIT_ORDER[15] === 'sansu-01' && M.UNIT_ORDER.length === 32);
-  /* 問題数・合格ライン */
-  t('先生：問題数設定（やってみる3・れんしゅう5/10/15・たしかめ5/10）',
-    M.sessionCount('yatte', { renshu: 15 }) === 3 &&
-    M.sessionCount('renshu', { renshu: 5 }) === 5 &&
-    M.sessionCount('renshu', { renshu: 15 }) === 15 &&
-    M.sessionCount('tashikame', { tashikame: 10 }) === 10);
-  t('先生：合格ラインは8割（5問→4問、10問→8問）',
-    M.passCount(5) === 4 && M.passCount(10) === 8);
-  /* 設定コード（数字は含めない） */
-  const code = M.teacherCodeEncode({ pin: '9876', hidden: { 'kokugo-01': true },
-    order: { sansu: ['sansu-02'] }, renshu: 15, tashikame: 10, timeLimit: true, timeSec: 45 });
-  const back = M.teacherCodeDecode(code, '1234');
-  t('先生：設定コードが往復し、数字は含まれない',
-    !back.error && back.teacher.pin === '1234' && back.teacher.renshu === 15 &&
-    back.teacher.tashikame === 10 && back.teacher.timeLimit === true &&
-    back.teacher.timeSec === 45 && back.teacher.hidden['kokugo-01'] === true &&
-    back.teacher.order.sansu[0] === 'sansu-02' && !code.includes('9876'));
-  t('先生：まちがった設定コードは受け付けない',
-    !!M.teacherCodeDecode('MG1.@@@', '0000').error &&
-    !!M.teacherCodeDecode('hello', '0000').error);
-  /* クラスの進み具合：27人分 */
-  const lines = [];
-  for (let n = 1; n <= 27; n++) {
-    const st = M.newState(n);
-    M.UNIT_ORDER.forEach((id, i) => {
-      const clears = (n * 2 + i) % 5;
-      st.units[id] = { level: 0, tashikame: 0, clears, cleared: clears > 0 };
-    });
-    st.wins = n;
-    lines.push(n + ' ' + M.akGroups(M.akEncode(st, n)));
-  }
-  const parsed = M.parseClass(lines.join('\n'));
-  t('先生：27人分のあいことばで一覧が作れる',
-    parsed.rows.length === 27 && parsed.errors.length === 0 &&
-    parsed.rows[0].num === 1 && parsed.rows[26].num === 27 &&
-    parsed.rows[0].state.units['kokugo-01'].clears === 2 && parsed.rows[26].state.wins === 27);
-  const bad = M.parseClass('1 ' + M.akEncode(M.newState(2), 2) + '\n' +
-    '1 ' + M.akEncode(M.newState(1), 1) + '\nへんな行\n99 ' + M.akEncode(M.newState(1), 1));
-  t('先生：開けない・重なる・範囲外の行はエラーとして分ける',
-    bad.rows.length === 1 && bad.errors.length === 3, J(bad.errors));
-  const csv = M.classCsv(parsed.rows);
-  const csvLines = csv.split('\r\n');
-  const row1 = csvLines[1].split(',').map(x => x.replace(/"/g, ''));
-  t('先生：CSVは見出し＋27行、集めたカード数・メダル数・2つの回数＋32単元のクリア回数',
-    csvLines.length === 28 && csvLines[0].split(',').length === 37 &&
-    csvLines[1].startsWith('"1"') && csv.includes('集めたカード数（/320）') &&
-    csv.includes('特別メダル数') && csv.includes('クリア回数') &&
-    +row1[1] === M.ownedCards(parsed.rows[0].state).length && +row1[1] > 0 && +row1[4] === 1, csvLines[1]);
-  /* 印刷プリント：問題と答えの一致（全単元） */
-  let printNg = 0;
-  UNITS.forEach(u => {
-    const qs = M.makePrintQuestions(u, 5, 1, M.makeRng(777 + u.order));
-    if (qs.length !== 5) printNg++;
-    const seen = new Set(qs.map(q => q.text + '|' + (q.choices || []).join('|')));
-    if (seen.size !== 5) printNg++;
-    qs.forEach(q => {
-      if (q.trace) { if (q.answerText !== q.trace.ch) printNg++; }
-      else if (!q.choices || q.choices[q.answer] !== q.answerText) printNg++;
-      if (!q.text || !q.explain) printNg++;
-    });
-  });
-  t('先生：印刷プリントは全32単元で5問そろい、答えが問題と一致する', printNg === 0, printNg);
-  const qs10 = M.makePrintQuestions(UNITS[0], 10, 3, M.makeRng(5));
-  t('先生：印刷プリント10問も作れる', qs10.length === 10);
-  /* 画面の作り（長押し・提示・印刷） */
   const appSrc2 = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   const html2 = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-  t('先生：入るのは3秒長押し＋4けた数字（クリックだけでは入らない）',
-    appSrc2.includes('}, 3000);') && appSrc2.includes("input.value === teacher.pin") &&
-    appSrc2.includes("btn.addEventListener('click'"));
-  t('先生：提示モードは答えを押すまで出さない',
-    appSrc2.includes('答えを見る') && appSrc2.includes('present.showAnswer'));
-  t('先生：印刷は答えが別ページ（page-break）でA4',
-    html2.includes('@media print') && html2.includes('page-break-after: always') &&
-    html2.includes('size: A4'));
-  t('先生：読み上げ機能は入っていない',
-    !/speechSynthesis/.test(appSrc2));
+  const dataSrc2 = ['data/kokugo.js', 'data/sansu.js'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('');
+  t('先生機能：先生の がめん・数字・設定コード・提示・印刷・クラス一覧は 入っていない',
+    !/teacher|先生の がめん|askTeacherPin|#s=|viewPresent|printSheetHtml|parseClass|classCsv/.test(appSrc2.replace(/localStorage\.removeItem\('ninen-marugoto-teacher-v1'\)/, '')) &&
+    !/teacher|present-|print-|@media print/.test(html2) &&
+    M.defaultTeacher === undefined && M.parseClass === undefined && M.makePrintQuestions === undefined);
+  t('先生機能：のこって いた 先生の 設定は けす（この 端末に のこさない）',
+    appSrc2.includes("localStorage.removeItem('ninen-marugoto-teacher-v1')") &&
+    appSrc2.includes("localStorage.removeItem('ninen-marugoto-pinlock-v1')"));
+  t('リンク：ほかの アプリへ うつる リンクは 1つも ない',
+    !/<a\s|href=|window\.open|location\.assign|location\.href\s*=[^=]/.test(appSrc2) &&
+    !/<a\s|href=/.test(html2.replace(/<link [^>]*>/g, '')) &&
+    !/links:|path: '\.\.\//.test(dataSrc2) && UNITS.every(u => u.links === undefined));
+  t('単元：32単元 ぜんぶ ひらいて いて、地図の ならびは きまった 順',
+    UNITS.every(u => M.isUnitOpen(u)) &&
+    M.orderedUnits('sansu').map(u => u.id).join() === UNITS.filter(u => u.subject === 'sansu').map(u => u.id).join() &&
+    M.orderedUnits('kokugo').length === 15 && M.orderedUnits('sansu').length === 17);
+  t('問題数：やってみる3・れんしゅう10・さいごの チャレンジ5',
+    M.sessionCount('yatte') === 3 && M.sessionCount('renshu') === 10 && M.sessionCount('tashikame') === 5);
+  t('合格ラインは8割（5問→4問、10問→8問）',
+    M.passCount(5) === 4 && M.passCount(10) === 8);
+  t('あいことばの 記録順は 32単元の ままで かわらない',
+    M.UNIT_ORDER[15] === 'sansu-01' && M.UNIT_ORDER.length === 32);
+  t('時間の 制限は ない', !/q-timer|timeLimit/.test(appSrc2));
+  t('読み上げ機能は入っていない', !/speechSynthesis/.test(appSrc2));
 }
 
 
@@ -3305,22 +3232,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('あいことば：QRコード用の 英数字に して もどせる',
     M.akFromAscii(M.akToAscii(code5)) === code5 && /^M[0-9a-v]{37}$/.test(M.akToAscii(code5)) &&
     M.akFromAscii('xyz') === null);
-  const oneOff = Array.from(code5); oneOff[10] = oneOff[10] === 'す' ? 'せ' : 'す';
-  const pc = M.parseClass(st5.num + ' ' + oneOff.join(''));
-  t('先生の一覧：1字まちがいは なおして 入れ、なおした ことを 知らせる',
-    pc.rows.length === 1 && pc.errors.length === 1 && pc.errors[0].fixed === true, J(pc.errors));
-
   const appSrcC = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-  t('先生の画面：URLだけでは 数字の 入力を 出さない（長おしから だけ）',
-    !/if \(!teacherUnlocked\) \{[^}]*askTeacherPin/.test(appSrcC));
-  t('先生の画面：数字を 5回 まちがえると しばらく 入れない', /PIN_MAX_FAILS = 5/.test(appSrcC) &&
-    appSrcC.includes('lock.until > Date.now()'));
-  t('先生の画面：数字が 0000 の ままだと 知らせる', appSrcC.includes("teacher.pin === '0000'"));
-  t('設定リンク：#s= で ひらくと、たしかめてから 先生の 設定を 入れる',
-    appSrcC.includes("hash.indexOf('#s=') === 0") && appSrcC.includes('confirmTeacherLink(scode)'));
-  const link = M.teacherCodeDecode(M.teacherCodeEncode({ pin: '1234', renshu: 5, hidden: { 'sansu-01': true } }), '9876');
-  t('設定リンク：先生の 数字は 写らず、その 端末の 数字の まま',
-    !link.error && link.teacher.pin === '9876' && link.teacher.renshu === 5 && link.teacher.hidden['sansu-01']);
   t('しゅっせき ばんごう：かえる ときは たしかめの 画面を 出す',
     appSrcC.includes('function changeNumber') && !appSrcC.includes("getElementById('num-select').onchange"));
   t('あいことば：入れる 前に いまの きろくと くらべて たしかめる',
@@ -3415,7 +3327,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
 {
   const cssD = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   const appD = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
-  /* 子どもが さわる ボタンは 64px 以上（先生用の 長おしボタンだけは のぞく） */
+  /* 子どもが さわる ボタンは 64px 以上 */
   const small = [];
   cssD.replace(/([^{}]+)\{([^{}]*)\}/g, (all, sel, body) => {
     const m = /min-height:\s*(\d+)px/.exec(body);
@@ -3439,8 +3351,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   const missU = sansuNames.filter(n => !flat.includes('「' + n + '」'));
   t('README：算数17単元を ぜんぶ のせる', missU.length === 0, missU);
   t('README：リポジトリの 外の ファイル（~/…）を 参照しない', !/~\/workspace/.test(readmeF));
-  t('README：あいことばの 直し方・先生の 数字の ロック・設定リンクを 書く',
-    /写しまちがい/.test(readmeF) && /5回続けて/.test(readmeF) && /#s=/.test(readmeF));
+  t('README：あいことばの 直し方を 書き、先生機能・ほかの アプリへの リンクは のせない',
+    /写しまちがい/.test(readmeF) && !/#s=|5回続けて|先生機能の使い方/.test(readmeF) && /先生機能はない/.test(readmeF));
   t('COVERAGE：分数は 1/2・1/3・1/4・1/8', /算17 分数 \| 1\/2・1\/3・1\/4・1\/8/.test(covF));
   const appF = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   t('コード：どちらも 同じに なる 三項演算子を のこさない',
@@ -3909,9 +3821,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     !/bt-area center[^']*turned/.test(appC));
   t('画面：じぶん（○・青）と あいて（△・赤）は 色と しるしで わかる',
     htmlC.includes('.bt-cell.own0') && htmlC.includes('.bt-cell.own1') && appC.includes("'○' : '△'"));
-  t('画面：「何まい かえせるか」は 先生の 設定で けせる',
-    M.cleanTeacher({}).flipPreview === true && M.cleanTeacher({ flipPreview: false }).flipPreview === false &&
-    appC.includes('tc-preview') && appC.includes('previewOn()'));
+  t('画面：「何まい かえせるか」は いつも 出す',
+    appC.includes('CG.flipsFor(b.board, pos, selId, b.turn).length') && appC.includes('bt-preview'));
   t('画面：光の 動きは 動きを へらす 設定で とまり、ばんめんでは 出さない',
     /prefers-reduced-motion: reduce\)\s*\{\s*\.card-fx/.test(htmlC) && appC.includes("cls: 'board-card', fx: false"));
   t('画面：光は 数字の まると 名前の 帯を よけた 絵の 所だけ',
@@ -3943,8 +3854,8 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     appC.includes('function viewBattleLocked') && appC.includes('if (!deckReady()) { viewBattleLocked(); return; }') &&
     (appC.match(/if \(!deckReady\(\)\)/g) || []).length >= 4 && !appC.includes('LOAN_ORDER'));
   t('画面：ぜんぶ あつめた しまは「ぜんぶ あつめたよ」', appC.includes('この しまの カードは ぜんぶ あつめたよ'));
-  t('先生：クラスの 進み具合に 集めた カード数（/320）が 出る（300の 書きこみが ない）',
-    appC.includes("'/' + CG.CARDS.length") && !/\/300|300枚/.test(appC));
+  t('画面：カードの 数は 320まい（300の 書きこみが ない）',
+    appC.includes('CG.CARDS.length') && !/\/300|300枚/.test(appC));
 }
 
 /* ---------- 結果 ---------- */
