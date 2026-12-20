@@ -190,6 +190,7 @@ const ATELIER_CARDS = {
     { grade: 'high', file: 'muse-fukuroushoujou', name: 'ふくろうの 表彰状（カラー）' },
     { grade: 'low', file: 'muse-manekinekoshoujou', name: 'まねきねこの しょうじょう（線画）' },
     { grade: 'low', file: 'muse-tentoumushishoujou', name: 'てんとうむしの しょうじょう（カラー）' },
+    { grade: 'high', file: 'muse-christmasshoujou', name: 'クリスマスツリーの 表彰状（線画）' },
   ],
   bingo: [
     { grade: 'high', file: 'muse-fuyubingo', name: 'わくわく冬休みビンゴ' },
