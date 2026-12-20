@@ -3897,8 +3897,6 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('たいせん：カードが 5まい そろうまでは たいせん できない（カードを かさない）',
     appC.includes('function viewBattleLocked') && appC.includes('if (!deckReady()) { viewBattleLocked(); return; }') &&
     (appC.match(/if \(!deckReady\(\)\)/g) || []).length >= 4 && !appC.includes('LOAN_ORDER'));
-  t('画面：カードの 版が 上がったら 1回だけ お知らせ（カードが ない 子には 出さない）',
-    appC.includes('function cardNews(got)') && appC.includes('store.cardVer = CG.version') && appC.includes('cardNews(got);'));
   t('画面：ぜんぶ あつめた しまは「ぜんぶ あつめたよ」', appC.includes('この しまの カードは ぜんぶ あつめたよ'));
   t('先生：クラスの 進み具合に 集めた カード数（/320）が 出る（300の 書きこみが ない）',
     appC.includes("'/' + CG.CARDS.length") && !/\/300|300枚/.test(appC));

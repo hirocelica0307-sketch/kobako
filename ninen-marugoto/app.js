@@ -498,9 +498,6 @@
     'A は 10の こと。', 'ノーマル', 'レア', 'スーパーレア', 'レジェンド',
     'さんすうの モンスター', 'こくごの モンスター', 'えとの モンスター', 'にじいろの どうぐ',
     'この なかには カードが ないよ。', '「しゅるい」や「しま」を「ぜんぶ」に してみよう。',
-    'カードが 新しく なったよ！', 'はこの しまと ピザの しまにも カードが できたよ。',
-    'どうぐの カードの 多くが、しまの モンスターに かわったよ。カードの 数字も かわったよ。',
-    'もって いた カードは なくならないよ。デッキを たしかめてね。',
     'どの むきも 同じくらいの つよさの カード', '1つの むきだけが とても つよい カード',
     'むかいあう 2つの むきが つよい カード', 'となりあう 2つの むきが つよい カード',
     'レジェンドは 1まいまで だよ', 'スーパーレアは 1まいまで だよ', 'レアは 2まいまで だよ',
@@ -835,16 +832,13 @@
           kanjiGroup: Math.min(16, Math.max(0, s.kanjiGroup | 0)),
           kanjiStats: s.kanjiStats || {},
           /* デッキは この たんまつだけに おく（あいことばには 入らない） */
-          /* 見た カードの 版（お知らせを 1回だけ 出すため。ない ときは 版1） */
-          cardVer: s.cardVer | 0,
           deck: Array.isArray(s.deck) ? s.deck.filter(function (id) {
             return typeof id === 'number' && id >= 1 && id <= g.MarugotoCardGame.CARDS.length;
           }).slice(0, 5) : []
         };
       }
     } catch (e) { /* 保存が読めないときは最初から */ }
-    return { state: newState(1), furigana: true, sound: false, practice: {}, kanjiGroup: 0, kanjiStats: {}, deck: [],
-      cardVer: g.MarugotoCardGame.version };
+    return { state: newState(1), furigana: true, sound: false, practice: {}, kanjiGroup: 0, kanjiStats: {}, deck: [] };
   }
   function saveStore() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) { /* 保存できなくても続ける */ }
@@ -1025,20 +1019,6 @@
       .filter(function (u) { return isUnitOpen(u, teacher); });
     return all.filter(function (u) { return !store.state.units[u.id].cleared; })[0] || all[0];
   }
-  /* カードの 版が 上がった ことを 1回だけ 知らせる（版2：320まいに ふえ、絵・名前・数字が かわった）。
-     カードを まだ もって いない 子には 出さない。 */
-  function cardNews(got) {
-    if ((store.cardVer | 0) >= CG.version) return;
-    store.cardVer = CG.version;
-    saveStore();
-    if (!got) return;
-    modal('<h2 class="modal-title">' + esc('カードが 新しく なったよ！') + '</h2>' +
-      '<div class="bubble card-news">' + [
-        'カードが ' + CG.CARDS.length + 'まいに ふえたよ。はこの しまと ピザの しまにも カードが できたよ。',
-        'どうぐの カードの 多くが、しまの モンスターに かわったよ。カードの 数字も かわったよ。',
-        'もって いた カードは なくならないよ。デッキを たしかめてね。'
-      ].map(esc).join('<br>') + '</div>');
-  }
   function viewHome() {
     var rec = recommended();
     var gold = clearedCount(store.state), got = ownedCards(store.state).length;
@@ -1084,7 +1064,6 @@
     document.getElementById('btn-ak-show').onclick = showAikotoba;
     document.getElementById('btn-ak-in').onclick = function () { inputAikotoba(''); };
     bindTeacherButton(document.getElementById('btn-teacher'));
-    cardNews(got);
   }
   /* しゅっせき ばんごう：まちがえて かわらないよう、見せるだけに して「かえる」で たしかめる */
   function numBox() {
