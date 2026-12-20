@@ -232,7 +232,8 @@
           machigai: makeMachigai(q.choices, ans, [
             [need, 'それは ' + a + 'を きりの よい 数に する 分です。□は のこりの 分ですよ。']
           ]),
-          visual: { type: 'sakuranbo', a: a, b: b, split: [need, null] }
+          visual: { type: 'sakuranbo', a: a, b: b, split: [need, null] },
+          tool: { type: 'numjump', start: a }
         };
       } else {
         a = rng.range(31, 95); var o2 = a % 10;
@@ -248,7 +249,8 @@
           machigai: makeMachigai(q.choices, ans, [
             [o2, 'それは 先に ひく 分です。□は あとから ひく のこりの 分ですよ。']
           ]),
-          visual: { type: 'sakuranbo', a: a, b: b, split: [o2, null], sub: true }
+          visual: { type: 'sakuranbo', a: a, b: b, split: [o2, null], sub: true },
+          tool: { type: 'numjump', start: a }
         };
       }
     }
@@ -266,7 +268,8 @@
         machigai: makeMachigai(q.choices, ans, [
           [ans - 10, '10の まとまりを 1つ わすれて いないかな。'],
           [ans + 10, '10の まとまりが 1つ 多く なって いないかな。']
-        ])
+        ]),
+        tool: { type: 'numjump', start: base }
       };
     }
     /* 計算・文章題 */
@@ -303,7 +306,8 @@
         hint: add ? 'あわせる ので たし算です。' + a + '＋' + b + 'を 計算しましょう。'
                   : 'のこりを きく ので ひき算です。' + a + '－' + b + 'を 計算しましょう。',
         explain: (add ? a + '＋' + b : a + '－' + b) + '＝' + ans + 'で、答えは ' + ans + w.unit + 'です。',
-        machigai: remapMachigai(machi, w.unit)
+        machigai: remapMachigai(machi, w.unit),
+        tool: { type: 'numjump', start: a }
       };
     }
     return {
@@ -314,7 +318,8 @@
                 : (carry ? 'まず ' + (a % 10) + 'を ひいて きりの よい 数に してから、のこりを ひきましょう。'
                          : '十の くらいと 一の くらいに 分けて 計算して みましょう。'),
       explain: a + (add ? '＋' : '－') + b + '＝' + ans + 'です。',
-      machigai: machi
+      machigai: machi,
+      tool: { type: 'numjump', start: a }
     };
   }
   function makeMachigai(choices, ans, pairs) {
@@ -417,6 +422,56 @@
     var m = {};
     for (var i = 0; i + 1 < arguments.length; i += 2) m[arguments[i]] = arguments[i + 1];
     return m;
+  }
+  /* 考える どうぐ（画面の 右に 出す。tashikame では 出さない）を 問題に つける */
+  function withTool(make, pick) {
+    return function (rng, level, mode, group) {
+      var q = make(rng, level, mode, group);
+      var t = q && q.check ? pick(q.check, q) : null;
+      if (t) q.tool = t;
+      return q;
+    };
+  }
+  /* かけ算：図の ない 問題に、●を ならべる どうぐ（読み方・きまりを ことばで えらぶ 問題には 出さない） */
+  function kakeTool(c, q) {
+    if (q.visual && q.visual.type !== 'blocks') return null;
+    if (/^(yomi|yomi-expr|rule)$/.test(c.form || '')) return null;
+    var a = c.a || c.n, b = c.b || c.m;
+    if (!a || !b || a > 10 || b > 10) return null;
+    var fillA = /^fill-a/.test(c.form || '');
+    return { type: 'array', a: fillA ? 1 : a, b: c.form === 'fill-a' ? b : 1 };
+  }
+  /* かけ算の きまり：入れかえ・1ふえる・文章題で、●を ならべかえて たしかめる */
+  function kake13Tool(c) {
+    var a = c.a, b = c.b;
+    if (!a || !b || a > 10 || b > 10) return null;
+    if (c.kind === 'kake-exchange' || (c.kind === 'kake-increase' && c.form !== 'rule')) return { type: 'array', a: a, b: b };
+    if (c.kind === 'kake-word') return { type: 'array', a: a, b: 1 };
+    return null;
+  }
+  /* 大きい 数：100・10・1（1000・100・10・1）の ブロック */
+  function kazuTool(big) {
+    return function (c) {
+      var t = { type: 'placeblocks', big: big, n: 0 };
+      /* くらい取りの 表は 答えの 数字が そのまま 見えるので、ブロックで 自分で 作る */
+      if (c.kind === 'kazu-compose') { t.hideVisual = true; return t; }
+      if (c.kind === 'kazu-bundle') return t;
+      if (c.kind === 'kazu-shift' || c.kind === 'kazu-howmany') { t.n = c.n; t.hideVisual = true; return t; }
+      if (c.kind === 'kazu-calc' || c.kind === 'kazu-word') { t.n = c.a; return t; }
+      return null;
+    };
+  }
+  /* 長さ：ものさし（mm）・まきじゃく（cm）の 上で のばせる テープ */
+  function lenTool(c) {
+    if (c.kind === 'len-calc') return { type: 'nagasa', unit: 'mm', start: c.aMm };
+    if (/^len-(mm-cm|cmmm-mm|cm-mm)$/.test(c.kind)) return { type: 'nagasa', unit: 'mm', start: 0 };
+    return null;
+  }
+  function mTool(c) {
+    if (c.kind === 'm-calc' || c.kind === 'm-word') return { type: 'nagasa', unit: 'cm', start: c.aCm };
+    if (c.kind === 'm-fill') return { type: 'nagasa', unit: 'cm', start: c.cm };
+    if (c.kind === 'm-convert') return { type: 'nagasa', unit: 'cm', start: 0 };
+    return null;
   }
   function timeStr(h, m) { return h + '時' + (m === 0 ? '' : m + '分'); }
   function addMinutes(h, m, d) {
@@ -2054,7 +2109,9 @@
           [ans + 10, '十の くらいを たしかめましょう。' + a + '＋' + b + '＝' + s + 'です。'],
           [ans - 10, '十の くらいを たしかめましょう。' + a + '＋' + b + '＝' + s + 'です。']
         ]),
-        visual: { type: 'blocks', text: a + ' ＋ ' + b + ' ＝ ' + s },
+        /* □の ある しき（plus-b・a-plus・minus-a）に 答えの 入った しきを 見せない */
+        visual: sub3 <= 1 ? { type: 'blocks', text: a + ' ＋ ' + b + ' ＝ ' + s } : undefined,
+        tool: { type: 'numjump', start: f.form === 's-a' || f.form === 's-b' ? s : f.form === 'plus-b' ? b : a },
         check: { kind: 'shiki-relation', form: f.form, a: a, b: b, s: s }
       };
     }
@@ -2794,7 +2851,7 @@
           [b + 2, 'ふえるのは 1回分だけです。']
         ]),
         visual: { type: 'array', rows: b + 1, cols: a, extraRow: true,
-          caption: a + '×' + (b + 1) + '（赤い 1れつが ふえた分）' },
+          caption: a + '×' + b + 'と、ふえた 赤い 1れつ（' + a + 'こ）' },
         check: { kind: kindName, form: 'next-fill', a: a, b: b }
       };
     }
@@ -5276,7 +5333,7 @@
           body: '2つの 点を つなぐ まっすぐな 線を 直線と いいます。長さは cmは cm、mmは mmで 計算します。',
           visual: { type: 'blocks', text: '12cm5mm ＋ 8cm ＝ 20cm5mm' } }
       ],
-      mondai: { make: makeSansu04 },
+      mondai: { make: withTool(makeSansu04, lenTool) },
       machigai: [
         { id: 'hashi-yomu', when: 'はしの目もりをそのまま読む', hint: 'はじめの目もりの分をひきましょう。' },
         { id: 'tani-henkan', when: 'cmとmmの換算で10倍をわすれる', hint: '1cmは10mmです。' },
@@ -5322,7 +5379,7 @@
           body: '数直線は 右へ 行くほど 大きく なります。大小は 大きい くらいから くらべます。472は 427より 大きい 数です。',
           visual: { type: 'numberline', min: 0, step: 100, mark: 6, showMark: true } }
       ],
-      mondai: { make: makeSansu06 },
+      mondai: { make: withTool(makeSansu06, kazuTool(false)) },
       machigai: [
         { id: 'zero-wasure', when: '0を書かない', hint: '0はそのくらいに何もないことをあらわします。' },
         { id: 'kurai-yomi', when: 'くらいを読みまちがえる', hint: '右から一のくらい、十のくらい、百のくらいです。' },
@@ -5419,7 +5476,7 @@
           body: '3×4は「さんしじゅうに」と 読みます。3×4は、3を 4回 たした 数で、3＋3＋3＋3＝12です。九九は、声に 出して おぼえましょう。',
           visual: { type: 'blocks', text: '3×4＝3＋3＋3＋3＝12' } }
       ],
-      mondai: { make: makeSansu10 },
+      mondai: { make: withTool(makeSansu10, kakeTool) },
       machigai: [
         { id: 'junban-gyaku', when: '1つ分といくつ分の順を逆にする', hint: '1つ分×いくつ分のじゅんに書きましょう。' },
         { id: 'tashizan-ni-suru', when: 'かけ算をたし算にする', hint: '同じ数ずつのまとまりはかけ算です。' },
@@ -5443,7 +5500,7 @@
           visual: { type: 'kukutable', markA: 1, markB: 6, mark2A: 6, mark2B: 1, row: 1,
             caption: '1×6＝6、6×1＝6' } }
       ],
-      mondai: { make: makeSansu11 },
+      mondai: { make: withTool(makeSansu11, kakeTool) },
       machigai: [
         { id: 'dan-1zureru', when: '九九の答えが1つ分ずれる', hint: 'だんを声に出してたしかめましょう。' },
         { id: 'hyou-yomi', when: '九九のひょうの行と列を読みちがえる', hint: '左の数と上の数が交わるところを見ましょう。' },
@@ -5499,7 +5556,7 @@
           visual: { type: 'array', rows: 3, cols: 12, splitCol: 10,
             caption: '12×3＝10×3＋2×3＝36' } }
       ],
-      mondai: { make: makeSansu13 },
+      mondai: { make: withTool(makeSansu13, kake13Tool) },
       machigai: [
         { id: 'hyou-yomi', when: '九九のひょうの行と列を読みちがえる', hint: '左の数と上の数が交わるところを見ましょう。' },
         { id: 'fueru-1', when: 'かける数が1ふえると答えも1ふえると思う', hint: '答えはかけられる数の分だけふえます。' },
@@ -5521,7 +5578,7 @@
           body: '長さの 計算は mは m、cmは cmで します。1m80cm＋50cmは 2m30cmです。1mは りょう手を ひろげた 長さに 近いです。',
           visual: { type: 'obi', parts: [{ cm: 180, label: '1m80cm' }, { cm: 50, label: '50cm' }], total: '2m30cm' } }
       ],
-      mondai: { make: makeSansu14 },
+      mondai: { make: withTool(makeSansu14, mTool) },
       machigai: [
         { id: 'memori-yomi', when: 'まきじゃくの目もりを読みちがえる', hint: '1mの目もりから数えましょう。小さい目もり1つは10cmです。' },
         { id: 'tani-henkan', when: 'mとcmの換算で0の数をまちがえる', hint: '1mは100cmです。' },
@@ -5543,7 +5600,7 @@
           body: '数直線は 右へ 行くほど 大きく なります。大小は 千の くらいから くらべます。4720は 4270より 大きい 数です。',
           visual: { type: 'numberline', min: 0, step: 1000, mark: 7, showMark: true } }
       ],
-      mondai: { make: makeSansu15 },
+      mondai: { make: withTool(makeSansu15, kazuTool(true)) },
       machigai: [
         { id: 'zero-wasure', when: '0を書かない', hint: '0はそのくらいに何もないことをあらわします。' },
         { id: 'kurai-yomi', when: 'くらいを読みまちがえる', hint: '右から一のくらい、十のくらい、百のくらい、千のくらいです。' },

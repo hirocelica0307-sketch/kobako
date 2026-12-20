@@ -256,9 +256,9 @@
   .question .junjo.vertical { gap: 2px; }
   .question .junjo.vertical .jj-card { font-size: 22px; padding: 5px 20px; }
   .question .junjo.vertical .jj-arrow { font-size: 18px; }
-  .question:has(> .visual.junjo.vertical) { gap: 6px; }
-  .question:has(> .visual.junjo.vertical) .q-text { font-size: 27px; }
-  .question:has(> .visual.junjo) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
+  :is(.question, .q-main):has(> .visual.junjo.vertical) { gap: 6px; }
+  :is(.question, .q-main):has(> .visual.junjo.vertical) .q-text { font-size: 27px; }
+  :is(.question, .q-main):has(> .visual.junjo) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
   /* 2つをならべてくらべる図：国8 */
   .visual.kurabete { gap: 14px; }
   .kb-head { display: flex; align-items: center; justify-content: center; gap: 18px; }
@@ -310,7 +310,7 @@
   .question .kb-chip { font-size: 25px; padding: 8px 18px; }
   .question .kb-col { min-width: 230px; padding: 9px 12px; }
   .question .kb-col .kb-chip { font-size: 23px; padding: 6px 14px; }
-  .question:has(> .visual.kurabete) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
+  :is(.question, .q-main):has(> .visual.kurabete) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
   /* ことばあそびの図：国9 */
   .visual.kotobaasobi.chain {
     flex-direction: row; align-items: center; justify-content: center;
@@ -342,8 +342,8 @@
   }
   .question .ka-word { font-size: 32px; padding: 10px 22px; }
   .question .ka-tile { width: 62px; height: 62px; font-size: 34px; }
-  .question:has(> .visual.kotobaasobi) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
-  .question:has(> .visual.blocks) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
+  :is(.question, .q-main):has(> .visual.kotobaasobi) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
+  :is(.question, .q-main):has(> .visual.blocks) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
   .question .visual.blocks { font-size: 27px; padding: 14px 28px; max-width: 980px; line-height: 1.5; }
   /* 本のたな：国15（わかる画面では本が1さつずつ並ぶ） */
   .visual.shelf { gap: 0; }
@@ -370,7 +370,7 @@
   .question .shelf-label { font-size: 23px; margin-bottom: 6px; }
   .question .shelf-spine { width: 50px; font-size: 19px; letter-spacing: 0; }
   .question .shelf-books .shelf-spine { height: 140px !important; }
-  .question:has(> .visual.shelf) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
+  :is(.question, .q-main):has(> .visual.shelf) .choice { min-height: 64px; font-size: 25px; padding: 7px 16px; }
   /* メモカード・チェックリスト：国11・国12 */
   .visual.memo { gap: 12px; }
   .memo-title { font-size: 26px; font-weight: bold; color: #8a6d1f; }
@@ -414,22 +414,22 @@
   .question .memo-title { font-size: 23px; }
   .question .memo-box { width: 38px; height: 38px; font-size: 27px; }
   /* メモ図と選択肢を横に並べて、長い順番の選択肢も1366x768に収める */
-  .question:has(> .visual.memo) {
+  :is(.question, .q-main):has(> .visual.memo) {
     display: grid; grid-template-columns: auto auto;
     justify-content: center; align-items: center; column-gap: 36px; row-gap: 6px;
   }
-  .question:has(> .visual.memo) > .q-progress,
-  .question:has(> .visual.memo) > .q-text,
-  .question:has(> .visual.memo) > .q-feedback {
+  :is(.question, .q-main):has(> .visual.memo) > .q-progress,
+  :is(.question, .q-main):has(> .visual.memo) > .q-text,
+  :is(.question, .q-main):has(> .visual.memo) > .q-feedback {
     grid-column: 1 / -1; justify-self: center;
   }
-  .question:has(> .visual.memo) > .q-nav { grid-column: 1 / -1; }
-  .question:has(> .visual.memo) .q-choices {
+  :is(.question, .q-main):has(> .visual.memo) > .q-nav { grid-column: 1 / -1; }
+  :is(.question, .q-main):has(> .visual.memo) .q-choices {
     grid-template-columns: minmax(440px, 640px); gap: 8px;
   }
-  .question:has(> .visual.memo) .q-text { font-size: 29px; }
-  .question:has(> .visual.memo) .choice { min-height: 64px; font-size: 23px; padding: 6px 16px; line-height: 1.35; }
-  .question:has(> .visual.memo) .q-feedback { min-height: 44px; }
+  :is(.question, .q-main):has(> .visual.memo) .q-text { font-size: 29px; }
+  :is(.question, .q-main):has(> .visual.memo) .choice { min-height: 64px; font-size: 23px; padding: 6px 16px; line-height: 1.35; }
+  :is(.question, .q-main):has(> .visual.memo) .q-feedback { min-height: 44px; }
   /* 本文カード：国13・国14（問題画面は本文と選択肢を横に並べる） */
   .visual.yomu {
     width: 680px; max-width: 1284px; align-items: stretch; text-align: left;
@@ -448,49 +448,49 @@
   .yomu-legend { display: flex; gap: 14px; justify-content: center; margin-top: 10px; font-size: 21px; }
   .wakaru .visual.yomu { width: 620px; }
   .wakaru .yomu-para { font-size: 24px; }
-  .question:has(> .visual.yomu) {
+  :is(.question, .q-main):has(> .visual.yomu) {
     display: grid; grid-template-columns: auto auto;
     justify-content: center; align-items: center; column-gap: 32px; row-gap: 6px;
   }
-  .question:has(> .visual.yomu) > .q-progress,
-  .question:has(> .visual.yomu) > .q-text,
-  .question:has(> .visual.yomu) > .q-feedback {
+  :is(.question, .q-main):has(> .visual.yomu) > .q-progress,
+  :is(.question, .q-main):has(> .visual.yomu) > .q-text,
+  :is(.question, .q-main):has(> .visual.yomu) > .q-feedback {
     grid-column: 1 / -1; justify-self: center;
   }
-  .question:has(> .visual.yomu) > .q-nav { grid-column: 1 / -1; }
-  .question:has(> .visual.yomu) .q-choices {
+  :is(.question, .q-main):has(> .visual.yomu) > .q-nav { grid-column: 1 / -1; }
+  :is(.question, .q-main):has(> .visual.yomu) .q-choices {
     grid-template-columns: minmax(400px, 520px); gap: 8px;
   }
-  .question:has(> .visual.yomu) .q-text { font-size: 28px; }
+  :is(.question, .q-main):has(> .visual.yomu) .q-text { font-size: 28px; }
   .question .visual.yomu { width: 700px; padding: 12px 24px; }
   .question .yomu-title { font-size: 25px; margin-bottom: 4px; }
   .question .yomu-para { font-size: 22px; line-height: 1.48; margin: 4px 0; }
-  .question:has(> .visual.yomu) .choice {
+  :is(.question, .q-main):has(> .visual.yomu) .choice {
     min-height: 64px; font-size: 23px; padding: 6px 16px; line-height: 1.35;
   }
-  .question:has(> .visual.yomu) .q-feedback { min-height: 44px; }
-  .question:has(> .visual.yomu) .ok-box,
-  .question:has(> .visual.yomu) .ng-box,
-  .question:has(> .visual.yomu) .hint-box { font-size: 21px; padding: 8px 18px; }
+  :is(.question, .q-main):has(> .visual.yomu) .q-feedback { min-height: 44px; }
+  :is(.question, .q-main):has(> .visual.yomu) .ok-box,
+  :is(.question, .q-main):has(> .visual.yomu) .ng-box,
+  :is(.question, .q-main):has(> .visual.yomu) .hint-box { font-size: 21px; padding: 8px 18px; }
   /* 原こう用紙：国12（たて書き、右の行から） */
   .visual.genkou svg { height: 372px; width: auto; }
   .wakaru .visual.genkou svg { height: 284px; }
   .question .visual.genkou svg { height: 330px; }
-  .question:has(> .visual.genkou) {
+  :is(.question, .q-main):has(> .visual.genkou) {
     display: grid; grid-template-columns: auto auto;
     justify-content: center; align-items: center; column-gap: 40px;
   }
-  .question:has(> .visual.genkou) > .q-progress,
-  .question:has(> .visual.genkou) > .q-text,
-  .question:has(> .visual.genkou) > .q-feedback {
+  :is(.question, .q-main):has(> .visual.genkou) > .q-progress,
+  :is(.question, .q-main):has(> .visual.genkou) > .q-text,
+  :is(.question, .q-main):has(> .visual.genkou) > .q-feedback {
     grid-column: 1 / -1; justify-self: center;
   }
-  .question:has(> .visual.genkou) > .q-nav { grid-column: 1 / -1; }
-  .question:has(> .visual.genkou) .q-choices {
+  :is(.question, .q-main):has(> .visual.genkou) > .q-nav { grid-column: 1 / -1; }
+  :is(.question, .q-main):has(> .visual.genkou) .q-choices {
     grid-template-columns: minmax(300px, 560px);
   }
-  .question:has(> .visual.genkou) .choice { min-height: 64px; font-size: 25px; }
-  .question:has(> .visual.genkou) .q-text { font-size: 29px; }
+  :is(.question, .q-main):has(> .visual.genkou) .choice { min-height: 64px; font-size: 25px; }
+  :is(.question, .q-main):has(> .visual.genkou) .q-text { font-size: 29px; }
   /* 正解時の小さな演出（れんしゅうの邪魔をしない範囲） */
   .choice.correct { animation: choice-pop 0.35s ease; }
   @keyframes choice-pop { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
@@ -664,76 +664,76 @@
   .question .dg-op { font-size: 28px; }
   .question .dg-paren { font-size: 34px; }
   /* 図が大きい問題は、図と選択肢を横に並べて1366×768に収める */
-  .question:has(> .visual.kukutable), .question:has(> .visual.array),
-  .question:has(> .visual.dotgroups), .question:has(> .visual.shape),
-  .question:has(> .visual.box), .question:has(> .visual.net),
-  .question:has(> .visual.tiling),
-  .question:has(> .visual.hyou), .question:has(> .visual.classify),
-  .question:has(> .visual.bunsu) {
+  :is(.question, .q-main):has(> .visual.kukutable), :is(.question, .q-main):has(> .visual.array),
+  :is(.question, .q-main):has(> .visual.dotgroups), :is(.question, .q-main):has(> .visual.shape),
+  :is(.question, .q-main):has(> .visual.box), :is(.question, .q-main):has(> .visual.net),
+  :is(.question, .q-main):has(> .visual.tiling),
+  :is(.question, .q-main):has(> .visual.hyou), :is(.question, .q-main):has(> .visual.classify),
+  :is(.question, .q-main):has(> .visual.bunsu) {
     display: grid; grid-template-columns: auto auto;
     justify-content: center; align-items: center; column-gap: 40px;
   }
-  .question:has(> .visual.kukutable) > .q-progress,
-  .question:has(> .visual.array) > .q-progress,
-  .question:has(> .visual.dotgroups) > .q-progress,
-  .question:has(> .visual.shape) > .q-progress,
-  .question:has(> .visual.box) > .q-progress,
-  .question:has(> .visual.net) > .q-progress,
-  .question:has(> .visual.tiling) > .q-progress,
-  .question:has(> .visual.kukutable) > .q-text,
-  .question:has(> .visual.array) > .q-text,
-  .question:has(> .visual.dotgroups) > .q-text,
-  .question:has(> .visual.shape) > .q-text,
-  .question:has(> .visual.box) > .q-text,
-  .question:has(> .visual.net) > .q-text,
-  .question:has(> .visual.tiling) > .q-text,
-  .question:has(> .visual.kukutable) > .q-feedback,
-  .question:has(> .visual.array) > .q-feedback,
-  .question:has(> .visual.dotgroups) > .q-feedback,
-  .question:has(> .visual.shape) > .q-feedback,
-  .question:has(> .visual.box) > .q-feedback,
-  .question:has(> .visual.net) > .q-feedback,
-  .question:has(> .visual.tiling) > .q-feedback,
-  .question:has(> .visual.hyou) > .q-feedback,
-  .question:has(> .visual.classify) > .q-feedback,
-  .question:has(> .visual.bunsu) > .q-feedback {
+  :is(.question, .q-main):has(> .visual.kukutable) > .q-progress,
+  :is(.question, .q-main):has(> .visual.array) > .q-progress,
+  :is(.question, .q-main):has(> .visual.dotgroups) > .q-progress,
+  :is(.question, .q-main):has(> .visual.shape) > .q-progress,
+  :is(.question, .q-main):has(> .visual.box) > .q-progress,
+  :is(.question, .q-main):has(> .visual.net) > .q-progress,
+  :is(.question, .q-main):has(> .visual.tiling) > .q-progress,
+  :is(.question, .q-main):has(> .visual.kukutable) > .q-text,
+  :is(.question, .q-main):has(> .visual.array) > .q-text,
+  :is(.question, .q-main):has(> .visual.dotgroups) > .q-text,
+  :is(.question, .q-main):has(> .visual.shape) > .q-text,
+  :is(.question, .q-main):has(> .visual.box) > .q-text,
+  :is(.question, .q-main):has(> .visual.net) > .q-text,
+  :is(.question, .q-main):has(> .visual.tiling) > .q-text,
+  :is(.question, .q-main):has(> .visual.kukutable) > .q-feedback,
+  :is(.question, .q-main):has(> .visual.array) > .q-feedback,
+  :is(.question, .q-main):has(> .visual.dotgroups) > .q-feedback,
+  :is(.question, .q-main):has(> .visual.shape) > .q-feedback,
+  :is(.question, .q-main):has(> .visual.box) > .q-feedback,
+  :is(.question, .q-main):has(> .visual.net) > .q-feedback,
+  :is(.question, .q-main):has(> .visual.tiling) > .q-feedback,
+  :is(.question, .q-main):has(> .visual.hyou) > .q-feedback,
+  :is(.question, .q-main):has(> .visual.classify) > .q-feedback,
+  :is(.question, .q-main):has(> .visual.bunsu) > .q-feedback {
     grid-column: 1 / -1; justify-self: center;
   }
-  .question:has(> .visual.kukutable) > .q-nav,
-  .question:has(> .visual.array) > .q-nav,
-  .question:has(> .visual.dotgroups) > .q-nav,
-  .question:has(> .visual.shape) > .q-nav,
-  .question:has(> .visual.box) > .q-nav,
-  .question:has(> .visual.net) > .q-nav,
-  .question:has(> .visual.tiling) > .q-nav,
-  .question:has(> .visual.hyou) > .q-nav,
-  .question:has(> .visual.classify) > .q-nav,
-  .question:has(> .visual.bunsu) > .q-nav { grid-column: 1 / -1; }
-  .question:has(> .visual.kukutable) .q-choices,
-  .question:has(> .visual.array) .q-choices,
-  .question:has(> .visual.dotgroups) .q-choices,
-  .question:has(> .visual.shape) .q-choices,
-  .question:has(> .visual.box) .q-choices,
-  .question:has(> .visual.net) .q-choices,
-  .question:has(> .visual.tiling) .q-choices,
-  .question:has(> .visual.hyou) .q-choices,
-  .question:has(> .visual.classify) .q-choices,
-  .question:has(> .visual.bunsu) .q-choices {
+  :is(.question, .q-main):has(> .visual.kukutable) > .q-nav,
+  :is(.question, .q-main):has(> .visual.array) > .q-nav,
+  :is(.question, .q-main):has(> .visual.dotgroups) > .q-nav,
+  :is(.question, .q-main):has(> .visual.shape) > .q-nav,
+  :is(.question, .q-main):has(> .visual.box) > .q-nav,
+  :is(.question, .q-main):has(> .visual.net) > .q-nav,
+  :is(.question, .q-main):has(> .visual.tiling) > .q-nav,
+  :is(.question, .q-main):has(> .visual.hyou) > .q-nav,
+  :is(.question, .q-main):has(> .visual.classify) > .q-nav,
+  :is(.question, .q-main):has(> .visual.bunsu) > .q-nav { grid-column: 1 / -1; }
+  :is(.question, .q-main):has(> .visual.kukutable) .q-choices,
+  :is(.question, .q-main):has(> .visual.array) .q-choices,
+  :is(.question, .q-main):has(> .visual.dotgroups) .q-choices,
+  :is(.question, .q-main):has(> .visual.shape) .q-choices,
+  :is(.question, .q-main):has(> .visual.box) .q-choices,
+  :is(.question, .q-main):has(> .visual.net) .q-choices,
+  :is(.question, .q-main):has(> .visual.tiling) .q-choices,
+  :is(.question, .q-main):has(> .visual.hyou) .q-choices,
+  :is(.question, .q-main):has(> .visual.classify) .q-choices,
+  :is(.question, .q-main):has(> .visual.bunsu) .q-choices {
     grid-template-columns: minmax(300px, 560px);
   }
-  .question:has(> .visual.kukutable) .choice,
-  .question:has(> .visual.array) .choice,
-  .question:has(> .visual.dotgroups) .choice { min-height: 64px; font-size: 28px; }
-  .question:has(> .visual.shape) .choice, .question:has(> .visual.box) .choice,
-  .question:has(> .visual.net) .choice, .question:has(> .visual.tiling) .choice,
-  .question:has(> .visual.hyou) .choice, .question:has(> .visual.classify) .choice,
-  .question:has(> .visual.bunsu) .choice {
+  :is(.question, .q-main):has(> .visual.kukutable) .choice,
+  :is(.question, .q-main):has(> .visual.array) .choice,
+  :is(.question, .q-main):has(> .visual.dotgroups) .choice { min-height: 64px; font-size: 28px; }
+  :is(.question, .q-main):has(> .visual.shape) .choice, :is(.question, .q-main):has(> .visual.box) .choice,
+  :is(.question, .q-main):has(> .visual.net) .choice, :is(.question, .q-main):has(> .visual.tiling) .choice,
+  :is(.question, .q-main):has(> .visual.hyou) .choice, :is(.question, .q-main):has(> .visual.classify) .choice,
+  :is(.question, .q-main):has(> .visual.bunsu) .choice {
     min-height: 64px; font-size: 25px;
   }
-  .question:has(> .visual.shape) .q-text, .question:has(> .visual.box) .q-text,
-  .question:has(> .visual.net) .q-text, .question:has(> .visual.tiling) .q-text,
-  .question:has(> .visual.hyou) .q-text, .question:has(> .visual.classify) .q-text,
-  .question:has(> .visual.bunsu) .q-text {
+  :is(.question, .q-main):has(> .visual.shape) .q-text, :is(.question, .q-main):has(> .visual.box) .q-text,
+  :is(.question, .q-main):has(> .visual.net) .q-text, :is(.question, .q-main):has(> .visual.tiling) .q-text,
+  :is(.question, .q-main):has(> .visual.hyou) .q-text, :is(.question, .q-main):has(> .visual.classify) .q-text,
+  :is(.question, .q-main):has(> .visual.bunsu) .q-text {
     font-size: 29px;
   }
   .question .visual.numberline svg { width: 700px; }
@@ -749,7 +749,7 @@
   .question .visual.hyou svg, .question .visual.classify svg,
   .question .visual.bunsu svg { width: 600px; }
   .wakaru .visual.classify svg, .wakaru .visual.bunsu svg { width: 560px; }
-  .question:has(> .visual.classify) .choice { min-height: 64px; font-size: 22px; }
+  :is(.question, .q-main):has(> .visual.classify) .choice { min-height: 64px; font-size: 22px; }
   .visual.hissan { background: #fff; border: 3px solid #d8c690; border-radius: 18px; padding: 10px 26px 14px; }
   .hs-row { display: flex; align-items: flex-end; }
   .hs-op { width: 44px; text-align: center; font-size: 44px; font-weight: bold; line-height: 1.15; }
@@ -800,17 +800,17 @@
   .hint-box { background: #fff8d6; border: 2px dashed #e0a800; }
   .fb-star { width: 44px; height: 44px; }
   .q-nav { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: center; }
-  /* 考える どうぐ（うごかせる 時計）：問題の 右に ならべる */
-  .question:has(> .tool-panel) {
-    display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto auto 1fr auto;
-    column-gap: 28px; justify-items: center; align-items: start;
+  /* 考える どうぐ（時計・●の ならび・数の ブロック・テープ・数直線）：問題の 右に ならべる */
+  .question.with-tool {
+    display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr) auto;
+    column-gap: 24px; align-items: start;
   }
-  .question:has(> .tool-panel) > * { grid-column: 1; }
-  .question:has(> .tool-panel) > .tool-panel { grid-column: 2; grid-row: 1 / 5; }
-  .question:has(> .tool-panel) > .q-nav { grid-column: 1 / -1; grid-row: 5; }
-  .question:has(> .tool-panel) .q-text { font-size: 30px; }
-  .question:has(> .tool-panel) .q-choices { grid-template-columns: repeat(2, minmax(220px, 330px)); }
-  .question:has(> .tool-panel) .q-feedback { max-width: 760px; }
+  .q-main { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; min-height: 0; }
+  .question.with-tool > .tool-panel { grid-column: 2; grid-row: 1; }
+  .question.with-tool > .q-nav { grid-column: 1 / -1; grid-row: 2; }
+  .question.with-tool .q-text { font-size: 30px; }
+  .question.with-tool .q-choices { grid-template-columns: repeat(2, minmax(220px, 330px)); }
+  .question.with-tool .q-feedback { max-width: 760px; }
   .tool-panel {
     background: #fff8e6; border: 3px solid #f0c060; border-radius: 20px; padding: 8px 14px 12px;
     display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -825,6 +825,40 @@
   }
   .ct-reset { min-width: 200px; font-size: 19px; }
   .ct-btn:active, .ct-reset:active { transform: translateY(1px); }
+  .ct-btns.n6 { grid-template-columns: repeat(3, 106px); }
+  .tl-foot { display: flex; gap: 8px; }
+  .tl-foot .ct-reset { min-width: 150px; padding: 0 12px; font-size: 17px; white-space: nowrap; }
+  /* ●を ならべる（かけ算） */
+  .at-svg { width: 330px; height: 210px; }
+  .at-ctls { display: flex; gap: 10px; }
+  .at-ctl { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .at-lab { font-size: 18px; font-weight: bold; }
+  .at-row { display: flex; align-items: center; gap: 4px; }
+  .at-row .ct-btn { width: 64px; font-size: 30px; }
+  .at-val { width: 36px; text-align: center; font-size: 30px; font-weight: bold; color: #1565c0; }
+  /* 数の ブロック */
+  .pb-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 10px; }
+  .pb-num { font-size: 40px; font-weight: bold; letter-spacing: 2px; min-height: 48px; line-height: 48px; }
+  .pb-foot { display: flex; align-items: center; gap: 8px; width: 100%; }
+  .pb-foot .ct-reset { min-width: 0; padding: 0 12px; font-size: 17px; flex: none; }
+  .pb-cols { display: grid; gap: 6px; }
+  .pb-cols.n3 { grid-template-columns: repeat(3, 100px); }
+  .pb-cols.n4 { grid-template-columns: repeat(4, 80px); }
+  .pb-col { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .pb-head { width: 100%; text-align: center; font-size: 18px; font-weight: bold; border-radius: 8px; color: #fff; }
+  .pb-c1000 .pb-head { background: #7c3aed; } .pb-d.pb-c1000 { color: #7c3aed; }
+  .pb-c100 .pb-head { background: #2563eb; } .pb-d.pb-c100 { color: #2563eb; }
+  .pb-c10 .pb-head { background: #059669; } .pb-d.pb-c10 { color: #059669; }
+  .pb-c1 .pb-head { background: #d97706; } .pb-d.pb-c1 { color: #d97706; }
+  .pb-svg { width: 76px; height: 122px; }
+  .pb-cnt { font-size: 18px; font-weight: bold; }
+  .pb-col .ct-btn { width: 100%; font-size: 28px; }
+  .pb-msg { flex: 1; font-size: 16px; line-height: 1.3; color: #b45309; text-align: center; }
+  /* のばせる テープ・数直線 */
+  .ng-svg { width: 340px; height: 120px; touch-action: none; user-select: none; cursor: pointer; }
+  .nj-svg { width: 340px; height: 136px; }
+  .ng-sub, .nj-sub { font-size: 18px; min-height: 24px; color: #475569; }
+  .nj-trail { font-size: 17px; color: #334155; min-height: 24px; }
 
   .result { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
   .result-img { width: 140px; height: 140px; object-fit: contain; }
@@ -917,8 +951,8 @@
     box-shadow: 0 2px 10px rgba(0,0,0,0.08); cursor: crosshair;
   }
   .trace-btns { display: flex; flex-direction: column; gap: 16px; }
-  .question:has(> .trace-wrap) { gap: 6px; }
-  .question:has(> .trace-wrap) .q-text { font-size: 29px; }
+  :is(.question, .q-main):has(> .trace-wrap) { gap: 6px; }
+  :is(.question, .q-main):has(> .trace-wrap) .q-text { font-size: 29px; }
   .wakaru-visuals .scene-img { max-height: 248px; }
 
   /* ===== RPG（島・ボス・勇者・メダル） ===== */

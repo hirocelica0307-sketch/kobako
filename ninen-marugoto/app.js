@@ -3005,6 +3005,302 @@
         });
         draw();
       }
+    },
+    /* かけ算：「1つ分の 数」×「いくつ分」の ●を ならべる。1れつ ふえる ごとの 数も 見える */
+    array: {
+      html: function () {
+        function ctl(k, label) {
+          return '<div class="at-ctl"><div class="at-lab">' + rubyHtml(label) + '</div><div class="at-row">' +
+            '<button type="button" class="ct-btn at-b" data-k="' + k + '" data-d="-1" aria-label="へらす">－</button>' +
+            '<span class="at-val" data-v="' + k + '"></span>' +
+            '<button type="button" class="ct-btn at-b" data-k="' + k + '" data-d="1" aria-label="ふやす">＋</button></div></div>';
+        }
+        return '<div class="tool-panel array-tool">' +
+          '<div class="tool-title">●を ならべて みよう</div>' +
+          '<div class="ct-moved at-expr" aria-live="polite"></div>' +
+          '<svg class="at-svg" viewBox="0 0 330 210" role="img" aria-label="●の ならび"></svg>' +
+          '<div class="at-ctls">' + ctl('a', '1つ{分|ぶん}の 数') + ctl('b', 'いくつ{分|ぶん}') + '</div>' +
+          '<div class="tl-foot"><button type="button" class="ct-reset at-swap">' + rubyHtml('入れかえる') + '</button>' +
+          '<button type="button" class="ct-reset tl-reset">はじめに もどす</button></div>' +
+          '</div>';
+      },
+      bind: function (el, tool) {
+        var MAX = 10, a = tool.a, b = tool.b;
+        function draw() {
+          var cell = 20, out = '';
+          for (var r = 0; r < b; r++) {
+            var y = 11 + r * cell + (r >= 5 ? 6 : 0);
+            for (var c = 0; c < a; c++) {
+              var x = 11 + c * cell + (c >= 5 ? 6 : 0);
+              out += '<circle cx="' + x + '" cy="' + y + '" r="8" fill="' + (r === b - 1 && b > 1 ? '#f08c00' : '#3b82f6') + '"/>';
+            }
+            out += '<text x="' + (11 + a * cell + (a > 5 ? 6 : 0) + 4) + '" y="' + (y + 6) +
+              '" font-size="17" font-weight="bold" fill="' + (r === b - 1 ? '#b45309' : '#64748b') + '">' + (a * (r + 1)) + '</text>';
+          }
+          el.querySelector('.at-svg').innerHTML = out;
+          el.querySelector('.at-expr').innerHTML = rubyHtml(a + 'こずつ ' + b + (b === 10 ? 'こ' : 'つ') + '{分|ぶん}（' + a + ' × ' + b + '）');
+          el.querySelector('[data-v="a"]').textContent = a;
+          el.querySelector('[data-v="b"]').textContent = b;
+        }
+        el.querySelectorAll('.at-b').forEach(function (btn) {
+          btn.onclick = function () {
+            var d = parseInt(btn.getAttribute('data-d'), 10);
+            if (btn.getAttribute('data-k') === 'a') a = Math.max(1, Math.min(MAX, a + d));
+            else b = Math.max(1, Math.min(MAX, b + d));
+            draw();
+          };
+        });
+        el.querySelector('.at-swap').onclick = function () { var t = a; a = b; b = t; draw(); };
+        el.querySelector('.tl-reset').onclick = function () { a = tool.a; b = tool.b; draw(); };
+        draw();
+      }
+    },
+    /* 大きい 数：1000・100・10・1 の ブロックを ふやしたり へらしたり する。10こ あつまると くり上がる */
+    placeblocks: {
+      places: function (tool) { return tool.big ? [1000, 100, 10, 1] : [100, 10, 1]; },
+      html: function (tool) {
+        var ps = TOOLS.placeblocks.places(tool), cols = '';
+        ps.forEach(function (p, i) {
+          cols += '<div class="pb-col pb-c' + p + '">' +
+            '<div class="pb-head">' + p + '</div>' +
+            '<svg class="pb-svg" viewBox="0 0 76 122" role="img" aria-label="' + p + 'の ブロック"></svg>' +
+            '<div class="pb-cnt" data-i="' + i + '"></div>' +
+            '<button type="button" class="ct-btn pb-b" data-i="' + i + '" data-d="1" aria-label="' + p + 'を ふやす">＋</button>' +
+            '<button type="button" class="ct-btn pb-b" data-i="' + i + '" data-d="-1" aria-label="' + p + 'を へらす">－</button>' +
+            '</div>';
+        });
+        return '<div class="tool-panel placeblocks-tool">' +
+          '<div class="pb-top"><div class="tool-title">' + rubyHtml('数の ブロック') + '</div>' +
+          '<div class="pb-num" aria-live="polite"></div></div>' +
+          '<div class="pb-cols n' + ps.length + '">' + cols + '</div>' +
+          '<div class="pb-foot"><div class="pb-msg" aria-live="polite"></div>' +
+          '<button type="button" class="ct-reset tl-reset">はじめに もどす</button></div>' +
+          '</div>';
+      },
+      bind: function (el, tool) {
+        var ps = TOOLS.placeblocks.places(tool), top = ps[0];
+        var MAXV = top * 10 + top - 1, v = Math.max(0, Math.min(MAXV, tool.n || 0));
+        function counts(val) {
+          return ps.map(function (p, i) { return i === 0 ? Math.floor(val / p) : Math.floor(val / p) % 10; });
+        }
+        function blockSvg(p, n) {
+          var out = '', k, x, y;
+          if (p === 1) {
+            for (k = 0; k < n; k++) {
+              x = 14 + (k % 2) * 26; y = 120 - Math.floor(k / 2) * 24;
+              out += '<rect x="' + x + '" y="' + (y - 20) + '" width="20" height="20" rx="3" fill="#fbbf24" stroke="#92400e" stroke-width="2"/>';
+            }
+          } else if (p === 10) {
+            for (k = 0; k < n; k++) {
+              x = 4 + (k % 5) * 14.5; y = k < 5 ? 120 : 59;
+              out += '<rect x="' + x + '" y="' + (y - 57) + '" width="11" height="56" rx="2" fill="#34d399" stroke="#065f46" stroke-width="1.6"/>';
+              for (var s = 1; s < 10; s++) {
+                out += '<line x1="' + x + '" x2="' + (x + 11) + '" y1="' + (y - 57 + s * 5.6).toFixed(1) + '" y2="' + (y - 57 + s * 5.6).toFixed(1) + '" stroke="#065f46" stroke-width="0.7"/>';
+              }
+            }
+          } else {
+            var big = p === 1000, size = 50, step = n > 1 ? Math.min(12, (122 - size - 10) / (n - 1)) : 0;
+            for (k = 0; k < n; k++) {
+              x = 6; y = 122 - size - k * step - 2;
+              if (big) {
+                out += '<polygon points="' + x + ',' + y + ' ' + (x + 10) + ',' + (y - 8) + ' ' + (x + size + 10) + ',' + (y - 8) + ' ' + (x + size) + ',' + y + '" fill="#c4b5fd" stroke="#4c1d95" stroke-width="1.6"/>';
+                out += '<polygon points="' + (x + size) + ',' + y + ' ' + (x + size + 10) + ',' + (y - 8) + ' ' + (x + size + 10) + ',' + (y + size - 8) + ' ' + (x + size) + ',' + (y + size) + '" fill="#a78bfa" stroke="#4c1d95" stroke-width="1.6"/>';
+              }
+              out += '<rect x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" fill="' + (big ? '#8b5cf6' : '#60a5fa') + '" stroke="' + (big ? '#4c1d95' : '#1e3a8a') + '" stroke-width="2"/>';
+              if (k === n - 1) {
+                for (var g = 1; g < 10; g++) {
+                  var gg = (x + g * size / 10).toFixed(1), hh = (y + g * size / 10).toFixed(1);
+                  out += '<line x1="' + gg + '" x2="' + gg + '" y1="' + y + '" y2="' + (y + size) + '" stroke="' + (big ? '#ddd6fe' : '#dbeafe') + '" stroke-width="0.8"/>' +
+                    '<line y1="' + hh + '" y2="' + hh + '" x1="' + x + '" x2="' + (x + size) + '" stroke="' + (big ? '#ddd6fe' : '#dbeafe') + '" stroke-width="0.8"/>';
+                }
+              }
+            }
+          }
+          return out;
+        }
+        function draw(msg) {
+          var cs = counts(v), digits = '';
+          String(v).split('').forEach(function (d, i, arr) {
+            var place = Math.pow(10, arr.length - 1 - i), idx = ps.indexOf(place);
+            if (idx < 0) idx = 0;
+            digits += '<span class="pb-d pb-c' + ps[idx] + '">' + d + '</span>';
+          });
+          el.querySelector('.pb-num').innerHTML = digits;
+          el.querySelectorAll('.pb-col').forEach(function (col, i) {
+            col.querySelector('.pb-svg').innerHTML = blockSvg(ps[i], cs[i]);
+            col.querySelector('.pb-cnt').textContent = cs[i] + 'こ';
+          });
+          el.querySelector('.pb-msg').innerHTML = msg ? rubyHtml(msg) : '';
+        }
+        el.querySelectorAll('.pb-b').forEach(function (btn) {
+          btn.onclick = function () {
+            var i = parseInt(btn.getAttribute('data-i'), 10), d = parseInt(btn.getAttribute('data-d'), 10);
+            var p = ps[i], nv = v + d * p, before = counts(v), msg = '';
+            if (nv < 0 || nv > MAXV) { draw(d > 0 ? 'これ いじょうは ふやせないよ' : 'これ いじょうは へらせないよ'); return; }
+            v = nv;
+            if (d > 0 && i > 0 && before[i] === 9) msg = p + 'が 10こ あつまって、' + (p * 10) + 'が 1こ に なったよ';
+            if (d < 0 && i > 0 && before[i] === 0) msg = (p * 10) + 'を 1こ くずして、' + p + 'が 10こ に したよ';
+            draw(msg);
+          };
+        });
+        el.querySelector('.tl-reset').onclick = function () { v = Math.max(0, Math.min(MAXV, tool.n || 0)); draw(); };
+        draw();
+      }
+    },
+    /* 長さ：ものさし（cm・mm）や まきじゃく（m・cm）の 上で テープを のばしたり ちぢめたり する */
+    nagasa: {
+      steps: function (tool) {
+        return tool.unit === 'cm'
+          ? [[-100, '1m'], [-10, '10cm'], [-1, '1cm'], [1, '1cm'], [10, '10cm'], [100, '1m']]
+          : [[-10, '1cm'], [-1, '1mm'], [1, '1mm'], [10, '1cm']];
+      },
+      fmt: function (unit, v) {
+        if (unit === 'cm') {
+          if (v < 100) return v + 'cm';
+          return Math.floor(v / 100) + 'm' + (v % 100 ? v % 100 + 'cm' : '') + '（' + v + 'cm）';
+        }
+        if (v < 10) return v + 'mm';
+        return Math.floor(v / 10) + 'cm' + (v % 10 ? v % 10 + 'mm' : '') + '（' + v + 'mm）';
+      },
+      html: function (tool) {
+        var btns = '';
+        TOOLS.nagasa.steps(tool).forEach(function (st) {
+          btns += '<button type="button" class="ct-btn ng-b" data-d="' + st[0] + '">' + st[1] + '<br>' +
+            (st[0] < 0 ? 'ちぢめる' : 'のばす') + '</button>';
+        });
+        return '<div class="tool-panel nagasa-tool">' +
+          '<div class="tool-title">' + (tool.unit === 'cm' ? 'のばせる まきじゃく' : 'のばせる テープと ものさし') + '</div>' +
+          '<div class="ct-moved ng-len" aria-live="polite"></div>' +
+          '<div class="ng-sub"></div>' +
+          '<svg class="ng-svg" viewBox="0 0 340 120" role="img" aria-label="' + (tool.unit === 'cm' ? 'まきじゃく' : 'ものさし') + '"></svg>' +
+          '<div class="ct-btns ng-btns n' + TOOLS.nagasa.steps(tool).length + '">' + btns + '</div>' +
+          '<button type="button" class="ct-reset tl-reset">はじめに もどす</button>' +
+          '</div>';
+      },
+      bind: function (el, tool) {
+        var unit = tool.unit === 'cm' ? 'cm' : 'mm';
+        var W = 100, MAX = unit === 'cm' ? 1000 : 500, X0 = 22, PX = 296 / W;
+        var v = Math.max(0, Math.min(MAX, tool.start || 0)), lo = 0;
+        var svg = el.querySelector('.ng-svg');
+        function fit() {
+          if (v < lo + 8 || v > lo + W - 8) lo = Math.max(0, Math.min(MAX - W, Math.round((v - W / 2) / 10) * 10));
+        }
+        function xOf(u) { return X0 + (u - lo) * PX; }
+        function draw() {
+          var out = '<rect x="4" y="52" width="332" height="60" rx="6" fill="' + (unit === 'cm' ? '#fde68a' : '#fef3c7') + '" stroke="#b45309" stroke-width="2"/>';
+          for (var u = lo; u <= lo + W; u++) {
+            var big = u % 10 === 0, mid = u % 5 === 0, x = xOf(u).toFixed(1);
+            out += '<line x1="' + x + '" x2="' + x + '" y1="52" y2="' + (52 + (big ? 26 : mid ? 17 : 10)) + '" stroke="#57301a" stroke-width="' + (big ? 2 : 1) + '"/>';
+            if (big) {
+              var lab = unit === 'cm' ? (u % 100 === 0 ? (u / 100) + 'm' : String(u % 100)) : String(u / 10);
+              var strong = unit === 'mm' || u % 100 === 0;
+              out += '<text x="' + x + '" y="' + (unit === 'cm' && u % 100 === 0 ? 104 : 100) + '" text-anchor="middle" font-size="' + (strong ? 17 : 13) +
+                '" font-weight="' + (strong ? 'bold' : 'normal') + '" fill="' + (unit === 'cm' && u % 100 === 0 ? '#b91c1c' : '#57301a') + '">' + lab + '</text>';
+            }
+          }
+          var x1 = Math.max(xOf(0), 0), x2 = xOf(v);
+          if (v > lo) {
+            out += '<rect x="' + x1.toFixed(1) + '" y="18" width="' + Math.max(0, x2 - x1).toFixed(1) + '" height="26" fill="#f472b6" stroke="#9d174d" stroke-width="2"/>';
+          }
+          out += '<line x1="' + x2.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y1="10" y2="58" stroke="#9d174d" stroke-width="3"/>' +
+            '<circle cx="' + x2.toFixed(1) + '" cy="10" r="8" fill="#9d174d"/>';
+          if (lo > 0) out += '<text x="6" y="36" font-size="16" fill="#9d174d">…</text>';
+          svg.innerHTML = out;
+          el.querySelector('.ng-len').innerHTML = rubyHtml(TOOLS.nagasa.fmt(unit, v));
+          var d = v - (tool.start || 0), sub = '';
+          if (tool.start && d) sub = 'はじめより ' + TOOLS.nagasa.fmt(unit, Math.abs(d)).replace(/（.*）/, '') + (d > 0 ? ' ながい' : ' みじかい');
+          el.querySelector('.ng-sub').innerHTML = sub ? rubyHtml(sub) : '&nbsp;';
+        }
+        el.querySelectorAll('.ng-b').forEach(function (btn) {
+          btn.onclick = function () {
+            v = Math.max(0, Math.min(MAX, v + parseInt(btn.getAttribute('data-d'), 10)));
+            fit(); draw();
+          };
+        });
+        el.querySelector('.tl-reset').onclick = function () { v = Math.max(0, Math.min(MAX, tool.start || 0)); lo = 0; fit(); draw(); };
+        /* ものさしの 上を さわって、テープの はしを うごかす（その あいだ ものさしは うごかない） */
+        var dragging = false;
+        function setAt(ev) {
+          var r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * 340;
+          v = Math.max(0, Math.min(MAX, Math.round(lo + (x - X0) / PX)));
+          v = Math.max(lo, Math.min(lo + W, v));
+          draw();
+        }
+        svg.addEventListener('pointerdown', function (ev) {
+          dragging = true; setAt(ev);
+          try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* なくても よい */ }
+          ev.preventDefault();
+        });
+        svg.addEventListener('pointermove', function (ev) { if (dragging) setAt(ev); });
+        ['pointerup', 'pointercancel'].forEach(function (k) {
+          svg.addEventListener(k, function () { if (dragging) { dragging = false; fit(); draw(); } });
+        });
+        fit(); draw();
+      }
+    },
+    /* たし算・ひき算：数直線の 上を 1や 10ずつ ジャンプする */
+    numjump: {
+      html: function () {
+        return '<div class="tool-panel numjump-tool">' +
+          '<div class="tool-title">' + rubyHtml('数直線で ジャンプ') + '</div>' +
+          '<div class="ct-moved nj-now" aria-live="polite"></div>' +
+          '<div class="nj-sub"></div>' +
+          '<svg class="nj-svg" viewBox="0 0 340 136" role="img" aria-label="数直線"></svg>' +
+          '<div class="nj-trail"></div>' +
+          '<div class="ct-btns">' +
+          '<button type="button" class="ct-btn nj-b" data-d="-10">10<br>もどる</button>' +
+          '<button type="button" class="ct-btn nj-b" data-d="-1">1<br>もどる</button>' +
+          '<button type="button" class="ct-btn nj-b" data-d="1">1<br>すすむ</button>' +
+          '<button type="button" class="ct-btn nj-b" data-d="10">10<br>すすむ</button>' +
+          '</div>' +
+          '<button type="button" class="ct-reset tl-reset">はじめに もどす</button>' +
+          '</div>';
+      },
+      bind: function (el, tool) {
+        var W = 20, X0 = 20, PX = 300 / W, MAX = 999;
+        var start = Math.max(0, Math.min(MAX, tool.start || 0)), path = [start], lo = 0;
+        function cur() { return path[path.length - 1]; }
+        function fit() {
+          var p = cur();
+          if (p < lo + 2 || p > lo + W - 2) lo = Math.max(0, Math.round((p - W / 2) / 5) * 5);
+        }
+        function xOf(n) { return X0 + (n - lo) * PX; }
+        function draw() {
+          var out = '<defs><clipPath id="nj-clip"><rect x="0" y="0" width="340" height="136"/></clipPath></defs>' +
+            '<line x1="6" x2="334" y1="96" y2="96" stroke="#334155" stroke-width="3"/>';
+          for (var n = lo; n <= lo + W; n++) {
+            var x = xOf(n).toFixed(1), big = n % 10 === 0, mid = n % 5 === 0;
+            out += '<line x1="' + x + '" x2="' + x + '" y1="' + (96 - (big ? 12 : mid ? 9 : 6)) + '" y2="' + (96 + (big ? 12 : mid ? 9 : 6)) + '" stroke="#334155" stroke-width="' + (big ? 2.5 : 1.4) + '"/>';
+            if (mid) out += '<text x="' + x + '" y="128" text-anchor="middle" font-size="' + (big ? 18 : 15) + '" font-weight="' + (big ? 'bold' : 'normal') + '" fill="#1e293b">' + n + '</text>';
+          }
+          out += '<g clip-path="url(#nj-clip)">';
+          var from = Math.max(1, path.length - 40);
+          for (var i = from; i < path.length; i++) {
+            var a = xOf(path[i - 1]), b = xOf(path[i]), d = Math.abs(path[i] - path[i - 1]);
+            var h = d >= 10 ? 62 : 26, mx = (a + b) / 2, fwd = path[i] > path[i - 1];
+            out += '<path d="M' + a.toFixed(1) + ',92 Q' + mx.toFixed(1) + ',' + (92 - h) + ' ' + b.toFixed(1) + ',92" fill="none" stroke="' + (fwd ? '#2563eb' : '#dc2626') + '" stroke-width="2.5"/>';
+            if (d >= 10) out += '<text x="' + mx.toFixed(1) + '" y="' + (92 - h / 2 - 8) + '" text-anchor="middle" font-size="15" font-weight="bold" fill="' + (fwd ? '#2563eb' : '#dc2626') + '">' + (fwd ? '＋' : '－') + d + '</text>';
+          }
+          out += '<circle cx="' + xOf(start).toFixed(1) + '" cy="96" r="7" fill="#16a34a"/>' +
+            '<circle cx="' + xOf(cur()).toFixed(1) + '" cy="96" r="9" fill="#f59e0b" stroke="#92400e" stroke-width="2"/></g>';
+          el.querySelector('.nj-svg').innerHTML = out;
+          var moved = cur() - start;
+          el.querySelector('.nj-now').innerHTML = 'いま ' + cur();
+          el.querySelector('.nj-sub').innerHTML = moved === 0 ? 'ボタンで ジャンプして みよう' :
+            start + 'から ' + Math.abs(moved) + (moved > 0 ? ' すすんだ' : ' もどった');
+          var shown = path.slice(-7).join(' → ');
+          el.querySelector('.nj-trail').textContent = path.length < 2 ? '' : (path.length > 7 ? '… → ' : '') + shown;
+        }
+        el.querySelectorAll('.nj-b').forEach(function (btn) {
+          btn.onclick = function () {
+            var nv = cur() + parseInt(btn.getAttribute('data-d'), 10);
+            if (nv < 0 || nv > MAX) return;
+            path.push(nv); fit(); draw();
+          };
+        });
+        el.querySelector('.tl-reset').onclick = function () { path = [start]; lo = 0; fit(); draw(); };
+        fit(); draw();
+      }
     }
   };
   function toolHtml(tool) { return TOOLS[tool.type] ? TOOLS[tool.type].html(tool) : ''; }
@@ -3014,7 +3310,7 @@
     var useTool = !!(q.tool && s.mode !== 'tashikame' && TOOLS[q.tool.type]);
     app.innerHTML = unitShell(u, s.mode,
       (s.mode === 'tashikame' ? '' : kanjiGroupBar(u)) +
-      '<div class="question">' +
+      '<div class="question' + (useTool ? ' with-tool' : '') + '">' + (useTool ? '<div class="q-main">' : '') +
       '<div class="q-progress">' +
       (s.mode === 'tashikame' ? '<span class="boss-chip">' +
         sprite('bosses', rpgOf(u.id).index, 'boss-chip-img') + esc(rpgOf(u.id).boss) + '</span>' : '') +
@@ -3026,10 +3322,9 @@
         return '<span class="dot' + (i < s.index ? ' done' : i === s.index ? ' on' : '') + '"></span>';
       }).join('') + '</span></div>' +
       '<div class="q-text">' + esc(q.text) + '</div>' +
-      /* うごかせる 時計：やってみる・れんしゅうで 右に 出す（さいごの チャレンジは 出さない）。
-         時計の 絵が ある 問題は、その 絵の かわりに うごかせる 時計を 出す */
-      (useTool && q.visual && q.visual.type === q.tool.type ? '' : visualHtml(q.visual)) +
-      (useTool ? toolHtml(q.tool) : '') +
+      /* 考える どうぐ（時計・●の ならび・数の ブロック・テープ・数直線）：やってみる・れんしゅうで
+         右に 出す（さいごの チャレンジは 出さない）。同じ 絵が ある 問題は、その 絵の かわりに どうぐを 出す */
+      (useTool && q.visual && (q.visual.type === q.tool.type || q.tool.hideVisual) ? '' : visualHtml(q.visual)) +
       (q.trace
         ? '<div class="trace-wrap"><canvas class="trace-canvas" id="trace-canvas" width="340" height="340"></canvas>' +
           '<div class="trace-btns"><button class="sub-btn" id="btn-trace-clear">けす</button>' +
@@ -3038,6 +3333,7 @@
             return '<button class="choice" data-i="' + i + '">' + esc(c) + '</button>';
           }).join('') + '</div>') +
       '<div class="q-feedback" id="q-feedback"></div>' +
+      (useTool ? '</div>' + toolHtml(q.tool) : '') +
       '<div class="q-nav">' +
       (s.mode !== 'tashikame' ? '<button class="hint-btn" id="btn-hint">' + icon('lightbulb-outline') + 'ヒント</button>' : '<span></span>') +
       '<button class="main-btn" id="btn-next-q" disabled>つぎへ</button>' +

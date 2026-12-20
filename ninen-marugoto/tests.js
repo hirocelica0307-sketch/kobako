@@ -3688,6 +3688,88 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     /useTool = !!\(q\.tool && s\.mode !== 'tashikame'/.test(appT));
 }
 
+/* ---------- 考える どうぐ 4つ（2026-12-20 要望：●の ならび・数の ブロック・テープ・数直線） ---------- */
+{
+  const appT = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  t('どうぐ：TOOLS に clock・array・placeblocks・nagasa・numjump が ある',
+    ['clock', 'array', 'placeblocks', 'nagasa', 'numjump'].every(k => new RegExp('\\n    ' + k + ': \\{').test(appT)));
+  const ng = [];
+  const cnt = {};
+  const firstNum = s => { const m = M.plainText(s).match(/\d+/); return m ? +m[0] : null; };
+  UNITS.filter(u => u.ready).forEach(u => {
+    for (let i = 0; i < 1500; i++) {
+      const q = u.mondai.make(M.makeRng(62000 + i * 7), i % 4, i % 3 ? 'renshu' : 'yatte', 0);
+      const c = q.check || {}, tl = q.tool;
+      const bad = why => ng.push(u.id + ' ' + (c.kind || '') + '/' + (c.form || '') + ' ' + why);
+      if (tl) cnt[u.id + ':' + tl.type] = (cnt[u.id + ':' + tl.type] || 0) + 1;
+      if (u.id === 'sansu-02') {
+        if (!tl || tl.type !== 'numjump' || tl.start !== firstNum(q.text)) bad('数直線の はじめが しきの 数と ちがう');
+      } else if (u.id === 'sansu-09') {
+        if (c.kind === 'shiki-relation') {
+          const want = c.form === 's-a' || c.form === 's-b' ? c.s : c.form === 'plus-b' ? c.b : c.a;
+          if (!tl || tl.type !== 'numjump' || tl.start !== want) bad('数直線が ない／はじめが ちがう');
+          if (!/^s-/.test(c.form) && q.visual) bad('□の ある しきに 答えの 入った 図');
+        } else if (tl) bad('ほかの 問題に どうぐ');
+      } else if (u.id === 'sansu-10' || u.id === 'sansu-11') {
+        const canHave = (!q.visual || q.visual.type === 'blocks') && !/^(yomi|yomi-expr|rule)$/.test(c.form || '');
+        if (/^(calc|fill-a|fill-b|sequence)$/.test(c.form || '') && !tl) bad('計算・□の 問題に ●の ならびが ない');
+        if (tl) {
+          if (!canHave) bad('図の ある 問題に ●の ならび');
+          if (tl.type !== 'array' || tl.a < 1 || tl.a > 10 || tl.b < 1 || tl.b > 10) bad('●の 数が はんいの 外');
+          if (c.form === 'fill-a' && (tl.a !== 1 || tl.b !== c.b)) bad('□×b は 1つ分を 1から');
+          if (c.form === 'calc' && (tl.a !== c.a || tl.b !== 1)) bad('a×b は a こずつ 1つ分から');
+        }
+      } else if (u.id === 'sansu-13') {
+        const need = c.a <= 10 && c.b <= 10 && (c.kind === 'kake-exchange' || (c.kind === 'kake-increase' && c.form !== 'rule') || c.kind === 'kake-word');
+        if (need !== !!tl) bad('入れかえ・1ふえる・文章題だけに ●の ならび');
+        if (tl && (tl.a !== c.a || tl.b !== (c.kind === 'kake-word' ? 1 : c.b))) bad('●の はじめが ちがう');
+      } else if (u.id === 'sansu-06' || u.id === 'sansu-15') {
+        const big = u.id === 'sansu-15', top = big ? 1000 : 100;
+        const kinds = ['kazu-compose', 'kazu-bundle', 'kazu-shift', 'kazu-howmany', 'kazu-calc', 'kazu-word'];
+        if (kinds.indexOf(c.kind) >= 0 !== !!tl) bad('ブロックの つけ方');
+        if (tl && (tl.type !== 'placeblocks' || tl.big !== big || tl.n < 0 || tl.n > top * 10 + top - 1)) bad('ブロックで あらわせない 数 ' + (tl && tl.n));
+        if (c.kind === 'kazu-compose' && tl && !tl.hideVisual) bad('くらい取りの 表で 答えが 見える');
+      } else if (u.id === 'sansu-04') {
+        if (/^len-(calc|mm-cm|cmmm-mm|cm-mm)$/.test(c.kind) !== !!tl) bad('テープの つけ方');
+        if (tl && (tl.type !== 'nagasa' || tl.unit !== 'mm' || tl.start < 0 || tl.start > 500 || (c.kind === 'len-calc' ? tl.start !== c.aMm : tl.start !== 0))) bad('テープの はじめが ちがう');
+      } else if (u.id === 'sansu-14') {
+        if (/^m-(calc|word|fill|convert)$/.test(c.kind) !== !!tl) bad('まきじゃくの つけ方');
+        if (tl && (tl.type !== 'nagasa' || tl.unit !== 'cm' || tl.start < 0 || tl.start > 1000)) bad('まきじゃくの はじめが ちがう');
+      } else if (u.id === 'sansu-03') {
+        if (tl && tl.type !== 'clock') bad('時計 いがいの どうぐ');
+      } else if (tl) bad('どうぐの ない 単元に どうぐ');
+    }
+  });
+  t('どうぐ：単元ごとに きまった 問題にだけ、正しい はじめの ようすで つく', ng.length === 0, [...new Set(ng)].slice(0, 6).join(' / '));
+  const needUnits = ['sansu-02:numjump', 'sansu-09:numjump', 'sansu-10:array', 'sansu-11:array', 'sansu-13:array',
+    'sansu-06:placeblocks', 'sansu-15:placeblocks', 'sansu-04:nagasa', 'sansu-14:nagasa', 'sansu-03:clock'];
+  t('どうぐ：かけ算・大きい 数・長さ・たし算ひき算・時こくに どうぐが 出る', needUnits.every(k => cnt[k] > 0),
+    needUnits.filter(k => !cnt[k]).join(' '));
+  t('どうぐ：問題の 右に まとめて 出す（q-main と ならべる）',
+    /'<div class="question' \+ \(useTool \? ' with-tool' : ''\)/.test(appT) && /\(useTool \? '<\/div>' \+ toolHtml\(q\.tool\) : ''\)/.test(appT));
+}
+
+/* ---------- □の 答えが 図や 図の 説明に 書いて ないか ---------- */
+{
+  const leak = [];
+  UNITS.filter(u => u.ready && u.subject === 'sansu').forEach(u => {
+    for (let i = 0; i < 1500; i++) {
+      ['renshu', 'tashikame'].forEach(mode => {
+        const q = u.mondai.make(M.makeRng(63000 + i * 11), i % 4, mode, 0);
+        if (!q.visual) return;
+        const txt = M.plainText(q.text);
+        if (txt.indexOf('□') < 0) return;
+        const num = M.plainText(q.choices[q.answer]).replace(/[^0-9]/g, '');
+        if (!num) return;
+        const strs = (JSON.stringify(q.visual).match(/"(text|caption)":"[^"]*"/g) || []).join(' ');
+        const re = new RegExp('(^|[^0-9])' + num + '([^0-9]|$)');
+        if (re.test(strs) && !re.test(txt)) leak.push(u.id + ' ' + ((q.check || {}).kind || '') + '/' + ((q.check || {}).form || '') + ' ' + txt.slice(0, 30));
+      });
+    }
+  });
+  t('図：□に 入る 答えが 図の 中の しきや 説明に 書いて いない', leak.length === 0, [...new Set(leak)].slice(0, 5).join(' / '));
+}
+
 /* ---------- 結果 ---------- */
 let fail = 0;
 rows.forEach(r => {
