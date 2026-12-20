@@ -1,4 +1,4 @@
-/* かんじプリント */
+/* 漢字プリ＆テスト作成支援 */
 :root {
   --bg: #f6f1ea;
   --card: #fff;
@@ -9,7 +9,11 @@
   --accent-soft: #fbeee6;
   --red: #d7261e;
   --ui: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
-  --kaku: "Klee One", "UD デジタル 教科書体 N", "UD Digi Kyokasho N", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  /* 教科書体：その 端末に 入って いる ものを さきに つかう（Windows＝UDデジタル教科書体、Mac＝游教科書体）。
+     ない 端末（Chromebook・iPad など）は Klee One（Google Fonts） */
+  --kaku: "UD Digi Kyokasho NK-R", "UD デジタル 教科書体 NK-R", "UD Digi Kyokasho NK", "UD デジタル 教科書体 NK",
+          "UD Digi Kyokasho N-R", "UD デジタル 教科書体 N-R", "YuKyokasho", "游教科書体", "Yu Kyokasho",
+          "Klee One", "Hiragino Mincho ProN", "Yu Mincho", serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--ui); font-weight: 500; }
@@ -84,6 +88,11 @@ input[type=text]:focus, textarea:focus { outline: none; border-color: var(--acce
 .kgrid.count { grid-template-columns: repeat(16, 1fr); }
 .row-btns { display: flex; gap: 6px; margin-top: 6px; }
 .row-btns .btn { font-size: 12px; padding: 5px 10px; }
+.row-btns .picked { align-self: center; margin-left: auto; font-size: 12px; color: var(--sub); }
+.auto-btn { margin-top: 10px; padding: 10px 14px; font-size: 15px; }
+.auto-btn:disabled { opacity: .45; cursor: default; }
+.per-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; }
+.per-row .seg { flex: 1; }
 
 .save-row { display: flex; gap: 6px; }
 .saved { list-style: none; padding: 0; margin: 8px 0 0; font-size: 13px; }
@@ -137,12 +146,13 @@ input[type=text]:focus, textarea:focus { outline: none; border-color: var(--acce
 .kbox.cross::before { left: 50%; top: 0; bottom: 0; border-left-width: .25mm; }
 .kbox.cross::after { top: 50%; left: 0; right: 0; border-top-width: .25mm; }
 .kbox .ansk { position: relative; z-index: 1; color: var(--red); line-height: 1; }
-.brk { position: relative; display: flex; justify-content: center; align-items: center; }
-.brk::before, .brk::after { content: ""; position: absolute; left: 0; right: 0; height: 2.4mm; border: .4mm solid #222; }
+.brk { position: relative; }
+.brk::before, .brk::after { content: ""; position: absolute; left: 0; right: 0; height: var(--pad, 2.4mm); border: .4mm solid #222; }
 .brk::before { top: 0; border-bottom: none; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
 .brk::after { bottom: 0; border-top: none; border-radius: 0 0 50% 50% / 0 0 100% 100%; }
-.brk .ansk { color: var(--red); writing-mode: vertical-rl; white-space: nowrap; line-height: 1; }
-.side-yomi { position: absolute; left: .6mm; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; white-space: nowrap; color: #333; line-height: 1; }
+.brk .ansk { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; color: var(--red); writing-mode: vertical-rl; line-height: 1; }
+.side-yomi { position: absolute; left: .6mm; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #333; line-height: 1; }
+.side-yomi span { writing-mode: vertical-rl; display: block; }
 .ybox { position: absolute; left: .8mm; top: 0; bottom: 0; border: .35mm solid #222; display: flex; align-items: center; justify-content: center; }
 .ybox .ansk { color: var(--red); writing-mode: vertical-rl; white-space: nowrap; line-height: 1; }
 .ymark { position: absolute; left: .1mm; top: 0; bottom: 0; border-left: .5mm solid #222; }
@@ -169,6 +179,30 @@ input[type=text]:focus, textarea:focus { outline: none; border-color: var(--acce
 .n-cell { position: absolute; display: flex; align-items: center; justify-content: center; color: #b4b4b4; line-height: 1; }
 .n-ruby { position: absolute; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; white-space: nowrap; color: #b4b4b4; line-height: 1; }
 .n-cell span { writing-mode: vertical-rl; }
+
+/* 白黒印刷：うすい 色・ほそい 点線は 印刷で 点々に なって 消えやすいので、黒〜こい グレーで すこし ふとく */
+.sheet.bw { color: #000; }
+.sheet.bw .t-head, .sheet.bw .t-qarea, .sheet.bw .practice { border-color: #000; }
+.sheet.bw .t-date, .sheet.bw .qn, .sheet.bw .side-yomi, .sheet.bw .p-label { color: #000; }
+.sheet.bw .t-namebox, .sheet.bw .q { border-color: #000; }
+.sheet.bw .q-row-sep { border-top: .4mm dashed #000; }
+.sheet.bw .kbox, .sheet.bw .brk::before, .sheet.bw .brk::after, .sheet.bw .ybox { border-color: #000; border-width: .45mm; }
+.sheet.bw .kbox.cross::before, .sheet.bw .kbox.cross::after { border-color: #555; }
+.sheet.bw .kbox.cross::before { border-left-width: .3mm; }
+.sheet.bw .kbox.cross::after { border-top-width: .3mm; }
+.sheet.bw .practice div { border-color: #333; border-right-width: .3mm; border-bottom-width: .3mm; }
+.sheet.bw .practice div::before, .sheet.bw .practice div::after { border-color: #6b6b6b; }
+.sheet.bw .practice div::before { border-left-width: .25mm; }
+.sheet.bw .practice div::after { border-top-width: .25mm; }
+.sheet.bw .n-head, .sheet.bw .n-head .n-title { color: #000; }
+.sheet.bw .n-head .n-name { border-bottom-color: #000; }
+/* お手本（なぞり字）の こさ。うすい グレーは 印刷・コピーで こまかい 点に なって 消えやすい */
+.sheet.tr-light .n-cell, .sheet.tr-light .n-ruby { color: #999; }
+.sheet.tr-dark .n-cell, .sheet.tr-dark .n-ruby { color: #5c5c5c; }
+.sheet.tr-darker .n-cell, .sheet.tr-darker .n-ruby { color: #333; }
+/* ふちどり：白い 字に 黒い ふち（線だけなので コピーしても 消えない）。小さい 読みがなは こい グレー */
+.sheet.tr-outline .n-cell { color: #fff; -webkit-text-stroke: .5mm #000; paint-order: stroke fill; }
+.sheet.tr-outline .n-ruby { color: #333; }
 
 /* 例文・単元 */
 .data-view { display: none; flex-direction: column; gap: 14px; }

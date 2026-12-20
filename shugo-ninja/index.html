@@ -145,6 +145,18 @@ p{margin:0}
 .map-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .map-head h1{font-family:var(--f-display);font-weight:400;font-size:clamp(28px,5vw,40px);color:var(--night)}
 .stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:22px 26px;padding:0 10px}
+/* とくべつ しゅぎょうの たび：よるの しゅぎょう */
+.journey{
+  margin-top:34px;background:var(--night);border-radius:28px;
+  padding:20px clamp(12px,2.5vw,24px) 28px;display:grid;gap:20px;
+}
+.journey-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff}
+.journey-head > div{min-width:0;flex:1 1 16em}
+.journey-head h2{font-family:var(--f-display);font-weight:400;font-size:clamp(26px,4.6vw,36px);color:var(--gold);line-height:1.3}
+.journey-head p{font-weight:700;font-size:16px;color:#E6E4F7}
+.journey .scroll{border-color:var(--gold);box-shadow:0 6px 0 rgba(0,0,0,.35)}
+.journey .scroll .seal{border-color:var(--gold);font-size:28px}
+.journey .scroll .seal small{font-size:9px;margin-top:-4px}
 .scroll{
   position:relative;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;
   background:var(--surface);border:3px solid var(--ink);border-radius:10px;padding:16px 18px 14px;
@@ -435,28 +447,100 @@ const STAGES=[
     {fix:'p',text:'つめたい。',opts:['こおりは','ストーブは','たき{火|び}は'],ans:0},
     {fix:'p',text:'どうぶつだ。',opts:['うさぎは','つくえは','バナナは'],ans:0},
     {fix:'s',text:'せんぷうきが',opts:['まわる。','およぐ。','ねむる。'],ans:0}
+  ]},
+  /* ---------- とくべつ しゅぎょうの たび（むずかしい 文） ---------- */
+  {id:8,no:1,special:true,name:'かざりが いっぱい',sub:'くわしく する ことばが たくさん ついた 長い 文',kind:'sent',steps:['p','s'],color:'#3B3770',items:[
+    S(['a:となりの','a:{家|いえ}の','a:{大|おお}きな','a:{白|しろ}い','s:{犬|いぬ}が','t:{夜|よる}おそく','h:わんわんと','p:ほえた。']),
+    S(['t:{夕方|ゆうがた}、','a:{学校|がっこう}の','a:うらに','y:ある','a:{古|ふる}い','a:さくらの','s:{木|き}が','h:{風|かぜ}で','h:ざわざわと','p:ゆれた。']),
+    S(['a:{青|あお}い','a:ぼうしを','y:かぶった','a:{小|ちい}さな','s:{男|おとこ}の{子|こ}が','d:{池|いけ}の','d:まわりを','h:{元気|げんき}よく','p:{走|はし}った。']),
+    S(['a:{夏休|なつやす}みに','a:おじいさんと','a:いっしょに','a:{山|やま}で','y:つかまえた','s:かぶとむしは','h:まだ','h:とても','p:{元気|げんき}だ。']),
+    S(['a:{雨|あめ}に','y:ぬれた','a:{黄色|きいろ}い','s:かさが','d:げんかんの','d:よこで','h:きらきらと','p:{光|ひか}った。']),
+    S(['s:ぼくは','t:{日曜日|にちようび}の','t:{朝|あさ}、','w:{兄|あに}と','d:{近|ちか}くの','d:{公園|こうえん}で','a:{長|なが}い','o:なわとびを','h:{百回|ひゃっかい}も','p:とんだ。']),
+    S(['t:{秋|あき}に','t:なると、','a:{山|やま}の','a:{木|き}の','s:はっぱが','x:{赤|あか}や','x:{黄色|きいろ}に','p:かわる。']),
+    S(['a:とても','a:{大|おお}きくて','a:まるい','s:お{月|つき}さまが','d:{山|やま}の','d:{上|うえ}に','h:ゆっくりと','p:のぼった。'])
+  ]},
+  {id:9,no:2,special:true,name:'にせものの '+SHUGO+'に 気をつけろ',sub:'「〜が」「〜は」でも '+SHUGO+'じゃない ことばが ある 文',kind:'sent',steps:['p','s'],color:'#3B3770',items:[
+    S(['t:きょうは','s:{雨|あめ}が','h:たくさん','p:ふった。']),
+    S(['z:{妹|いもうと}が','y:{書|か}いた','o:{手紙|てがみ}を','s:{母|はは}は','h:うれしそうに','p:{読|よ}んだ。']),
+    S(['z:おばあちゃんが','y:{作|つく}った','a:あまい','a:りんごの','s:ジャムは','x:パンに','h:よく','p:あう。']),
+    S(['s:{弟|おとうと}は','q:「おなかが すいた。」と','a:{大|おお}きな','h:{声|こえ}で','p:{言|い}った。']),
+    S(['z:ぼくが','y:すきな','s:{食|た}べものは','p:カレーだ。']),
+    S(['a:{今年|ことし}の','t:{夏|なつ}は','s:せみが','h:とても','h:よく','p:{鳴|な}いた。']),
+    S(['z:{犬|いぬ}が','y:ほえる','x:{声|こえ}に、','s:{赤|あか}ちゃんが','h:びっくりして','o:{目|め}を','p:さました。']),
+    S(['s:わたしも','q:「いっしょに {行|い}こう。」と','o:{友|とも}だちを','p:さそった。'])
+  ]},
+  {id:10,no:3,special:true,inverted:true,name:JUTSU+'は どこへ？',sub:'じゅんばんが いれかわって、'+JUTSU+'が さいごに ない 文',kind:'sent',steps:['p','s'],color:'#3B3770',items:[
+    S(['p:きれいだね、','a:この','s:{花|はな}は。']),
+    S(['p:{来|き}たよ、','s:{春|はる}が','h:とうとう。']),
+    S(['p:おいしかった、','a:お{母|かあ}さんの','s:カレーは。']),
+    S(['p:{走|はし}った、','s:ぼくは','t:きのう','d:うんどうじょうを。']),
+    S(['h:とても','p:{大|おお}きかった、','a:どうぶつえんの','s:ぞうは。']),
+    S(['p:{鳴|な}いた、','s:ふくろうが','t:{夜|よる}おそく','d:{森|もり}で。'])
+  ]},
+  {id:11,no:4,special:true,name:'なかま{分|わ}け マスター',sub:'長い 文で '+JUTSU+'・'+SHUGO+'・なかまを 見つける',kind:'sent',steps:['p','s','k'],color:'#3B3770',items:[
+    S(['z:{妹|いもうと}が','y:そだてた','s:ひまわりは','x:{兄|あに}よりも','p:{高|たか}い。'],'donna'),
+    S(['a:{夜空|よぞら}に','y:{光|ひか}る','a:あの','a:{明|あか}るい','s:{星|ほし}は','p:{金星|きんせい}だ。'],'nanda'),
+    S(['a:きのうの','t:{夜|よる}、','s:ぼくは','a:{星|ほし}の','o:{本|ほん}を','h:おそくまで','p:{読|よ}んだ。'],'dou'),
+    S(['a:{図工|ずこう}で','y:{作|つく}った','a:{紙|かみ}の','s:ひこうきは','h:とても','p:かるかった。'],'donna'),
+    S(['z:ぼくが','y:{生|う}まれた','s:{町|まち}は','a:{海|うみ}の','a:{近|ちか}くの','a:{小|ちい}さな','p:{町|まち}だ。'],'nanda'),
+    S(['t:{朝|あさ}から','a:{教室|きょうしつ}の','s:まどが','x:{風|かぜ}で','h:がたがたと','p:{鳴|な}った。'],'dou'),
+    S(['z:{先生|せんせい}が','y:{話|はな}した','a:むかしの','s:お{話|はなし}は','h:すこし','p:こわかった。'],'donna'),
+    S(['a:{学校|がっこう}で','a:いちばん','y:{古|ふる}い','s:{木|き}は','a:{門|もん}の','a:そばの','p:いちょうだ。'],'nanda'),
+    S(['t:{毎朝|まいあさ}、','s:{父|ちち}は','z:{弟|おとうと}が','y:すきな','a:たまごの','o:サンドイッチを','p:{作|つく}る。'],'dou')
+  ]},
+  {id:12,no:5,special:true,name:'むずかしい 文しょう',sub:'ややこしい 文が 4つ つづく 文しょう',kind:'pass',steps:['p','s'],color:'#3B3770',items:[
+    {title:'はじめての りょうり',sents:[
+      S(['t:{日曜日|にちようび}に、','s:わたしは','w:{母|はは}と','h:いっしょに','o:カレーを','p:{作|つく}った。']),
+      S(['z:{母|はは}が','y:{切|き}った','o:じゃがいもと','o:にんじんを、','s:わたしは','a:{大|おお}きな','d:なべに','p:{入|い}れた。']),
+      S(['t:しばらくすると、','a:カレーの','a:いい','s:においが','d:だいどころいっぱいに','h:ふわっと','p:ひろがった。']),
+      S(['s:{父|ちち}も','q:「とても おいしいね。」と','h:うれしそうに','p:{言|い}った。'])
+    ]},
+    {title:'{雪|ゆき}の 日',sents:[
+      S(['t:{朝|あさ}、','o:まどを','t:あけると、','s:{外|そと}は','a:いちめんの','p:{雪|ゆき}だった。']),
+      S(['a:{夜|よる}の','a:あいだに','y:ふった','x:{雪|ゆき}で、','a:にわの','s:{木|き}も','h:まっ{白|しろ}に','p:なった。']),
+      S(['s:ぼくは','q:「{雪|ゆき}だるまを {作|つく}ろう。」と','o:{弟|おとうと}を','p:さそった。']),
+      S(['a:{二人|ふたり}で','y:{作|つく}った','s:{雪|ゆき}だるまは、','a:ぼくの','x:せより','h:ずっと','p:{大|おお}きかった。'])
+    ]},
+    {title:'すいぞくかんの ペンギン',sents:[
+      S(['a:{遠足|えんそく}で','y:{行|い}った','d:すいぞくかんには、','a:たくさんの','s:ペンギンが','p:いた。']),
+      S(['a:かかりの','z:{人|ひと}が','y:なげた','o:{魚|さかな}を、','s:ペンギンたちは','h:じょうずに','p:{食|た}べた。']),
+      S(['s:{友|とも}だちは','q:「かわいいね。」と','h:{何回|なんかい}も','p:{言|い}った。']),
+      S(['a:{帰|かえ}りの','a:バスの','d:{中|なか}で、','s:わたしは','a:ペンギンの','o:{絵|え}を','p:かいた。'])
+    ]}
   ]}
 ];
 
 const PRAISE=['おみごと！','その ちょうし！','にんにん！ せいかい！','すごい！ さすが にんじゃ！','ばっちり！','かんぺき！'];
 const RANKS=[[0,'みならい にんじゃ'],[4,'げにん'],[9,'ちゅうにん'],[15,'じょうにん'],[21,'ことばにんじゃ マスター']];
 const MAXSTARS=21;
+const SPECIAL=STAGES.filter(st=>st.special);
+const MAXSP=SPECIAL.length*3;
+const LEGEND='でんせつの ことばにんじゃ';
 
 function starsOf(rate){return rate>=.9?3:rate>=.7?2:1}
 function totalStars(s){let t=0;for(let i=1;i<=7;i++){const r=s.stages[i];if(r)t+=r.bestStars||0}return t}
 function rankOf(stars){let r=RANKS[0][1];for(const [n,name] of RANKS) if(stars>=n) r=name;return r}
+function specialStars(s){let t=0;for(const st of SPECIAL){const r=s.stages[st.id];if(r)t+=r.bestStars||0}return t}
+function stageLabel(st){return st.special?'とくべつ その'+st.no:'その'+st.id}
 
-function wrongMsg(step,g){
+function wrongMsg(step,g,opt){
+  opt=opt||{};
   const w='「'+bare(g.t)+'」';
+  const look=opt.inverted?'この 文は じゅんばんが いれかわって いるよ。「、」の まえも 見てみよう。':'文の おわりの ほうを 見てみよう。';
+  const pw=opt.pw?'「'+opt.pw+'」':'';
+  if(g.r==='q') return `かぎ（「」）の 中は、人が 言った ことばだよ。ここは べつの 文だから、かぎの 外で ${step==='p'?JUTSU:SHUGO}を さがそう。`;
   if(step==='p'){
-    if(g.r==='s') return `${w}は「だれが・なにが」だから ${SHUGO}だよ。${JUTSU}は「どうする・どんなだ・なんだ」。文の おわりの ほうを 見てみよう。`;
-    return `${w}は ${JUTSU}じゃ ないよ。文の おわりの ほうを 見てみよう。`;
+    if(g.r==='s') return `${w}は「だれが・なにが」だから ${SHUGO}だよ。${JUTSU}は「どうする・どんなだ・なんだ」。${look}`;
+    if(g.r==='z') return `${w}は「だれが・なにが」の ことばだよ。${JUTSU}は「どうする・どんなだ・なんだ」。${look}`;
+    if(g.r==='y') return `${w}も うごきや ようすを あらわして いるけど、すぐ あとの ことばを くわしく して いるよ。文 ぜんたいの ${JUTSU}は べつに あるよ。${look}`;
+    return `${w}は ${JUTSU}じゃ ないよ。${look}`;
   }
-  const M={o:'「なにを」の ことば',t:'「いつ」の ことば',d:'「どこ」の ことば',a:'ほかの ことばを くわしく する ことば',h:'「どのように・どのくらい」の ことば',w:'「だれと」の ことば'};
-  if(M[g.r]) return `${w}は ${M[g.r]}だよ。「だれが・なにが」に あたる ことばを さがそう。`;
-  return `${w}は ${SHUGO}じゃ ないよ。「〜が」「〜は」「〜も」の ことばを さがそう。`;
+  if(g.r==='z') return `${w}は 文の とちゅうの ことばの ${SHUGO}だよ。${pw?pw+'のは だれ？ なに？':'文 ぜんたいの '+JUTSU+'の '+SHUGO+'を さがそう。'}`;
+  const M={o:'「なにを」の ことば',t:'「いつ」の ことば',d:'「どこ」の ことば',a:'ほかの ことばを くわしく する ことば',h:'「どのように・どのくらい」の ことば',w:'「だれと」の ことば',y:'あとの ことばを くわしく する ことば'};
+  if(M[g.r]) return `${w}は ${M[g.r]}だよ。${pw?pw+'のは だれ？ なに？':'「だれが・なにが」に あたる ことばを さがそう。'}`;
+  return `${w}は ${SHUGO}じゃ ないよ。${pw?pw+'のは だれ？ なに？':'「〜が」「〜は」「〜も」の ことばを さがそう。'}`;
 }
-G.NinjaLogic={RB,R,P,Y,bare,SHUGO,JUTSU,seg,S,KN,KD,STAGES,PRAISE,RANKS,MAXSTARS,starsOf,totalStars,rankOf,wrongMsg};
+G.NinjaLogic={RB,R,P,Y,bare,SHUGO,JUTSU,seg,S,KN,KD,STAGES,SPECIAL,PRAISE,RANKS,MAXSTARS,MAXSP,LEGEND,starsOf,totalStars,specialStars,rankOf,stageLabel,wrongMsg};
 })(typeof window!=='undefined'?window:globalThis);
 // ==/LOGIC==
 </script>
@@ -468,7 +552,7 @@ G.NinjaLogic={RB,R,P,Y,bare,SHUGO,JUTSU,seg,S,KN,KD,STAGES,PRAISE,RANKS,MAXSTARS
 const app=document.getElementById('app');
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const {R,P,Y,bare,SHUGO,JUTSU,KN,KD,STAGES,PRAISE,RANKS,MAXSTARS,starsOf,totalStars,rankOf,wrongMsg}=window.NinjaLogic;
+const {R,P,Y,bare,SHUGO,JUTSU,KN,KD,STAGES,SPECIAL,PRAISE,RANKS,MAXSTARS,MAXSP,LEGEND,starsOf,totalStars,specialStars,rankOf,stageLabel,wrongMsg}=window.NinjaLogic;
 
 /* ================= いまの ようす（ほぞん しない。ページを とじると もどる） ================= */
 let soundOn=true;
@@ -545,8 +629,9 @@ function vTitle(){
 function vMap(){
   const s=prog;
   const ts=totalStars(s);
-  let next=STAGES.find(st=>!(s.stages[st.id]&&s.stages[st.id].plays>0));
-  const cards=STAGES.map(st=>{
+  const sp=specialStars(s);
+  let next=STAGES.find(st=>!st.special&&!(s.stages[st.id]&&s.stages[st.id].plays>0));
+  const card=st=>{
     const r=s.stages[st.id];
     const played=r&&r.plays>0;
     let state='';
@@ -554,18 +639,27 @@ function vMap(){
     else state=played?`<span class="starrow" aria-label="ほし ${r.bestStars}こ">${[1,2,3].map(n=>starIMG(n<=r.bestStars)).join('')}</span>`:'<span class="chip-state">まだ</span>';
     if(next&&next.id===st.id) state+='<span class="chip-state next">つぎは ここ！</span>';
     return `<button class="scroll" data-act="stage" data-id="${st.id}">${played?`<img class="got" src="${IMG('scroll')}" alt="">`:''}
-      <span class="seal" style="background:${st.color}">${st.id}<small>その</small></span>
+      <span class="seal" style="background:${st.color}">${st.special?st.no:st.id}<small>${st.special?'とくべつ':'その'}</small></span>
       <span class="sn">${R(st.name)}</span>
       <span class="ss">${R(st.sub)}</span>
       <span class="st">${state}</span>
     </button>`;
-  }).join('');
+  };
+  const cards=STAGES.filter(st=>!st.special).map(card).join('');
+  const spCards=SPECIAL.map(card).join('');
   return `<header class="mapbar">
-      <div class="me"><img class="me-star" src="${IMG('star')}" alt="" width="52" height="52"><div class="me-text"><div class="me-name">${rankOf(ts)}</div><span class="scrolls">ほし ${ts} / ${MAXSTARS}</span></div></div>
+      <div class="me"><img class="me-star" src="${IMG('star')}" alt="" width="52" height="52"><div class="me-text"><div class="me-name">${sp>=MAXSP?LEGEND:rankOf(ts)}</div><span class="scrolls">ほし ${ts} / ${MAXSTARS}${sp?`・とくべつ ${sp} / ${MAXSP}`:''}</span></div></div>
       <div class="tools"><button class="iconbtn" data-act="sound" aria-pressed="${soundOn}">${ICON(soundOn?'speaker-high':'speaker-slash')}${soundOn?'おと あり':'おと なし'}</button><button class="iconbtn" data-act="totitle">${ICON('house')}はじめの 画面</button></div>
     </header>
     <div class="map-head">${charIMG('cat','normal',64)}<h1>しゅぎょうの ちず</h1></div>
-    <div class="stages">${cards}</div>`;
+    <div class="stages">${cards}</div>
+    <section class="journey" aria-labelledby="journeyTitle">
+      <div class="journey-head">${charIMG('p','normal',64)}${charIMG('s','normal',64)}
+        <div><h2 id="journeyTitle">とくべつ しゅぎょうの たび</h2>
+        <p>かんたんすぎた 人へ。長くて ややこしい 文に ちょうせんだ！</p></div>
+      </div>
+      <div class="stages">${spCards}</div>
+    </section>`;
 }
 
 /* ---------- play ---------- */
@@ -582,7 +676,7 @@ function instr(){
       :{who:'s',mood:'normal',text:`${JUTSU}「${bare(it.text)}」に あう ${SHUGO}を えらんで、文を つくろう！`};
   }
   const step=curStep();
-  if(step==='p') return {who:'p',mood:'normal',text:`まず ${JUTSU}を さがそう。「どうする・どんなだ・なんだ」に あたる ことばは どれかな？`};
+  if(step==='p') return {who:'p',mood:'normal',text:`まず ${JUTSU}を さがそう。「どうする・どんなだ・なんだ」に あたる ことばは どれかな？${st.inverted?' この 文は じゅんばんが いれかわって いるよ。':''}`};
   if(step==='k') return {who:'p',mood:'normal',text:`${JUTSU}「${bare(predOf(curSentence()).t)}」は、どの なかまかな？`};
   return {who:'s',mood:'normal',text:`つぎは ${SHUGO}。「${bare(predOf(curSentence()).t)}」のは だれ？ なに？`};
 }
@@ -595,8 +689,11 @@ function hint(){
       :`「${bare(it.text)}」のは だれ？ なに？ ほんとうに そう なるかな？ つなげて よんでみよう。`;
   }
   const step=curStep();
+  if(step==='p'&&st.inverted) return `この 文は、ふつうの じゅんばんに もどすと わかりやすいよ。「、」の まえの ことばを 文の さいごに おいて よんでみよう！`;
+  if(step==='p'&&st.special) return `「、」で きれて いても、文は まだ つづいて いるよ。「。」の まえの ことばが ${JUTSU}だよ。とちゅうの うごきの ことばに だまされないで！`;
   if(step==='p') return `${JUTSU}は、文の いちばん おわりに あることが おおいよ。「。」の まえを 見てみよう！`;
   if(step==='k') return 'うごきなら「どうする」、ようすなら「どんなだ」、「〜だ」で なにかを あらわすなら「なんだ」だよ。';
+  if(st.special) return `「${bare(predOf(curSentence()).t)}」のは だれ？ なに？ と きいてみよう。とちゅうの ことばの ${SHUGO}や、「きょうは」「夏は」のような「いつ」の ことばに だまされないで！`;
   return `「${bare(predOf(curSentence()).t)}」のは だれ？ なに？ と きいてみよう。「〜が」「〜は」「〜も」が ついた ことばが ヒントだよ。`;
 }
 
@@ -646,7 +743,7 @@ function vPlay(){
   const readBtn=canSpeak?`<button class="iconbtn" data-act="read">${ICON('speaker-high')}よむ</button>`:'';
   return `<header class="playbar">
       <button class="iconbtn" data-act="quit">${ICON('x-circle')}やめる</button>
-      <div class="ptitle"><small>その${st.id}</small>${R(st.name)}</div>
+      <div class="ptitle"><small>${stageLabel(st)}</small>${R(st.name)}</div>
       <div class="pips" aria-label="${idx+1} / ${total}">${pips}</div>
     </header>
     ${quit}
@@ -750,13 +847,14 @@ function tapSeg(i){
     resetPart();play.fx={i,c:'pop'};
     const nxt=curStep();
     if(nxt==='s') play.msg={who:'s',mood:'happy',text:`せいかい！ ${JUTSU}は「${pw}」だね。つぎは ${SHUGO}。「${pw}」のは だれ？ なに？`};
+    else if(step==='s') play.msg={who:'p',mood:'happy',text:`せいかい！ ${SHUGO}は「${bare(g.t)}」だね。では、${JUTSU}「${pw}」は どの なかまかな？`};
     else play.msg={who:'p',mood:'happy',text:`せいかい！ ${JUTSU}は「${pw}」だね。では、「${pw}」は どの なかまかな？`};
     render();return;
   }
-  if(play.miss.includes(i)){play.msg={who:step,mood:'oops',text:wrongMsg(step,g)};play.fx={i,c:'shake'};render();return}
+  if(play.miss.includes(i)){play.msg={who:step,mood:'oops',text:wrongMsg(step,g,{inverted:play.st.inverted,pw:step==='s'?bare(predOf(sent).t):''})};play.fx={i,c:'shake'};render();return}
   play.misses++;play.miss.push(i);
   SFX.ng();
-  let text=wrongMsg(step,g);
+  let text=wrongMsg(step,g,{inverted:play.st.inverted,pw:step==='s'?bare(predOf(sent).t):''});
   if(play.misses>=2){play.reveal=true;text+=' ひかって いる ところを 見てね。'}
   play.msg={who:step,mood:'oops',text:'おしい！ '+text};
   play.fx={i,c:'shake'};
@@ -830,13 +928,14 @@ function readCurrent(){
 
 function finishStage(){
   const s=prog,st=play.st;
-  const before=totalStars(s);
+  const before=totalStars(s),spBefore=specialStars(s);
   const rate=play.parts?play.first/play.parts:1;
   const stars=starsOf(rate);
   const rec=s.stages[st.id]||(s.stages[st.id]={plays:0,bestStars:0});
   rec.plays++;rec.bestStars=Math.max(rec.bestStars,stars);
-  const after=totalStars(s);
-  result={st,stars,ok:play.first,n:play.parts,rankUp:rankOf(after)!==rankOf(before)?rankOf(after):null};
+  const after=totalStars(s),spAfter=specialStars(s);
+  const rankUp=spAfter>=MAXSP&&spBefore<MAXSP?LEGEND:rankOf(after)!==rankOf(before)?rankOf(after):null;
+  result={st,stars,ok:play.first,n:play.parts,rankUp};
   play=null;view='result';SFX.clear();render();window.scrollTo(0,0);
 }
 
@@ -908,7 +1007,7 @@ function vResult(){
     <div class="bigstars" aria-label="ほし ${r.stars}こ">${[1,2,3].map(n=>starIMG(n<=r.stars)).join('')}</div>
     <p class="score">いっかいで せいかい <b>${r.ok}</b> / ${r.n}</p>
     <p style="font-weight:700;font-size:19px">${msg}</p>
-    <div class="reward"><img src="${IMG('scroll')}" alt=""><span>「その${r.st.id} ${R(r.st.name)}」の まきものを 手に 入れた！</span></div>
+    <div class="reward"><img src="${IMG('scroll')}" alt=""><span>「${stageLabel(r.st)} ${R(r.st.name)}」の まきものを 手に 入れた！</span></div>
     ${r.rankUp?`<p class="rankup">ランクアップ！ きみは「${r.rankUp}」に なった！</p>`:''}
     <div class="actions"><button class="btn sub" data-act="again">もういちど</button><button class="btn go" data-act="tomap">ちずに もどる</button></div>
   </main>`;

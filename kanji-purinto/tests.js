@@ -1,4 +1,4 @@
-/* かんじプリントの しくみの たしかめ（node tests.js で 動きます） */
+/* 漢字プリ＆テスト作成支援の しくみの たしかめ（node tests.js で 動きます） */
 'use strict';
 const K = require('./logic.js');
 
@@ -110,6 +110,75 @@ const L3 = K.layoutNote('一二三四五六七八九十一二三四五(あいう
 t('ながい ことばは つぎの 行へ（読みも わける）', L3.pages[0].length === 2 && L3.pages[0][0].cells.length === 12 && L3.pages[0][1].cells.length === 3 &&
   L3.pages[0][0].rubies[0].reading === 'あいうえおかきくけこさし' && L3.pages[0][1].rubies[0].reading === 'すせそ', J(L3.pages[0].map(c => c.rubies)));
 t('なにも 入れなければ マス目だけ 1まい', (r => r.pages.length === 1 && r.pages[0].length === 0)(K.layoutNote('', 84)));
+
+/* ---------- アプリの 例文（data.js） ---------- */
+const APP = K.parseBank(require('./data.js'));
+const appOk = APP.filter(p => !p.error);
+t('アプリの 例文は ぜんぶ よめる', APP.every(p => !p.error), APP.filter(p => p.error).map(p => p.lineNo + ' ' + p.error).join(' / '));
+t('アプリの 例文は 450文 いじょう', appOk.length >= 450, appOk.length);
+const outside = appOk.filter(p => [...(p.before + p.after)].some(c => K.isKanji(c) && !K.KANJI1.includes(c)));
+t('[ ] の ほかは 1年の 漢字だけ', outside.length === 0, outside.map(p => p.line).join(' / '));
+t('[ ] の 中は 1・2年の 漢字だけ', appOk.every(p => p.target.kanji.every(c => K.KANJI1.includes(c) || K.KANJI2.includes(c))));
+const lacking = [...K.KANJI2].filter(c => appOk.filter(p => p.target.kanji.includes(c)).length < 3);
+t('2年の 160字 すべてに 3文 いじょう', lacking.length === 0, lacking.join(''));
+const noSolo = [...K.KANJI2].filter(c => !appOk.some(p => p.target.kanji.every(k => k === c || K.KANJI1.includes(k))));
+t('どの 字も、その 字だけ えらんで 出せる 文が ある', noSolo.length === 0, noSolo.join(''));
+
+/* ---------- 同じ 漢字の 別の 文に 入れかえ ---------- */
+const rHaru = K.rangeOf([], 'kanji', ['春', '夏']);
+const pkH = K.pickQuestions(appOk, rHaru, { yomi: 0, kaki: 2 }, 5);
+const iHaru = pkH.questions.findIndex(q => K.parseSentence(q.line).target.kanji.includes('春'));
+const sw = K.swapSameKanji(pkH.questions, iHaru, appOk, rHaru, 11);
+t('⇄ は 同じ 漢字が 入った 別の 文に なる', sw && sw.line !== pkH.questions[iHaru].line && K.parseSentence(sw.line).target.kanji.includes('春') && sw.kind === 'kaki', J(sw));
+const onlyOne = K.parseBank('[春](はる)が 来る\n[夏](なつ)が 来る');
+t('同じ 漢字の 文が もう ない → null', K.swapSameKanji([{ line: '[春](はる)が 来る', kind: 'kaki' }], 0, onlyOne, rHaru, 1) === null);
+const seenH = new Set(); let cur = { line: pkH.questions[iHaru].line, kind: 'kaki' };
+for (let i = 0; i < 20; i++) { seenH.add(cur.line); const n = K.swapSameKanji([cur], 0, appOk, rHaru, i); if (n) cur = { line: n.line, kind: 'kaki' }; }
+t('なんども おすと いろいろな 文が 出る', seenH.size >= 3, seenH.size);
+
+/* ---------- 自分の 文と アプリの 文を まとめる ---------- */
+const mine = K.parseBank('[春](はる)に なると 花が さく\n[春](はる)の 名前');
+const merged = K.mergeBanks(mine, appOk, ['[春](はる)休み']);
+t('同じ 文は 1つ・「出さない」は のぞく', merged.filter(p => p.line === '[春](はる)に なると 花が さく').length === 1 && !merged.some(p => p.line === '[春](はる)休み') && merged.length === appOk.length + 1 - 1, merged.length);
+
+/* ---------- ノートの ことばを 自動で ---------- */
+const nw = K.noteWords(appOk, ['春', '新', '電'], 2);
+t('1字に 2つずつ', nw.length === 6, J(nw));
+t('はじめは その 字 だけの ことば', nw[0] === '春(はる)', J(nw));
+t('送りがな・熟語も 入る（読みは 1字ずつ）', nw.includes('新(あたら)しい') && nw.includes('電(でん)車(しゃ)'), J(nw));
+const wr = K.parseWord('電(でん)車(しゃ)');
+t('ノートでも 読みが 1字ずつ そろう', J(wr.rubies) === J([{ start: 0, len: 1, reading: 'でん' }, { start: 1, len: 1, reading: 'しゃ' }]));
+
+/* ---------- 読みがなの ばしょ（書く □・（ ）に あわせる） ---------- */
+const sp = s => K.parseSentence(s).target.spans.map(x => `${x.start}:${x.len}:${x.reading}${x.kana ? '*' : ''}`).join(' ');
+t('「・」で 1字ずつの 読み', sp('[電車](でん・しゃ)に のる') === '0:1:でん 1:1:しゃ');
+t('全角の ｜ でも 区切れる', sp('[電車](でん｜しゃ)') === '0:1:でん 1:1:しゃ');
+t('送りがなは その 字の となりに そのまま', sp('[近く](ちかく)') === '0:1:ちか 1:1:く*');
+t('とちゅうの かなも 目じるしに', sp('[組み立てる](くみたてる)') === '0:1:く 1:1:み* 2:1:た 3:1:て* 4:1:る*' && sp('[組み立てる](くみ・たてる)') === sp('[組み立てる](くみたてる)'));
+t('区切れない 熟語（今日）は 2字に まとめて', sp('[今日](きょう)は 雨') === '0:2:きょう');
+t('区切りの 数が ちがう → エラー', /数/.test(K.parseSentence('[電車](でん・しゃ・い)').error || ''));
+t('区切りと 送りがなが あわない → エラー', !!K.parseSentence('[夏休み](なつ・やすむ)').error);
+t('「・」は 読みから のぞく', K.parseSentence('[電車](でん・しゃ)').target.reading === 'でんしゃ');
+const multi = appOk.filter(p => p.target.kanji.length > 1 && p.target.spans.some(x => !x.kana && x.len > 1)).map(p => p.target.text);
+t('アプリの 熟語は 1字ずつ 読みが ある（熟字訓の 今日・明日・時計 だけ まとめる）', new Set(multi).size <= 3 && multi.every(w => ['今日', '明日', '時計'].includes(w)), [...new Set(multi)].join(' '));
+
+/* ---------- 書く らんの 大きさ ---------- */
+const gA = K.testGeometry(10);
+const okuriP = K.parseSentence('[近く](ちかく)の 川'), boxP = K.parseSentence('[春](はる)に なる');
+const cO = K.charSize(okuriP, 'kaki', gA), cB = K.charSize(boxP, 'kaki', gA);
+t('（ ）の 1字ぶんは □と 同じ 大きさ', K.BOX * cO >= 11 && K.BOX * cB >= 11, `（ ）${(K.BOX * cO).toFixed(1)}mm・□${(K.BOX * cB).toFixed(1)}mm`);
+t('10問 A4 で □は 1.2cm いじょう（ふつうの 文）', K.BOX * K.charSize(K.parseSentence('[夏](なつ)休みに 海へ 行く'), 'kaki', gA) >= 12);
+const nwAll = K.noteWords(appOk, [...K.KANJI2], 3);
+const badWords = nwAll.filter(w => { const r = K.parseWord(w); return r.error || !r.rubies.length; });
+t('160字の ことばが ぜんぶ ノートに 入る（読みがな つき）', nwAll.length >= 160 * 2 && badWords.length === 0, badWords.join(' '));
+const wo = K.parseWord('新しい(あたらしい)');
+t('送りがなの ことばは 漢字の となりだけに 読みがな', J(wo.rubies) === J([{ start: 0, len: 1, reading: 'あたら' }]), J(wo.rubies));
+
+/* ---------- 古い ファイルが ブラウザに のこらない ように（?v=） ---------- */
+const html = require('fs').readFileSync(require('path').join(__dirname, 'index.html'), 'utf8');
+const assets = [...html.matchAll(/(?:src|href)="((?:style\.css|logic\.js|data\.js|app\.js)[^"]*)"/g)].map(m => m[1]);
+const vers = new Set(assets.map(a => (a.match(/\?v=(\w+)$/) || [])[1]));
+t('style.css・logic.js・data.js・app.js に 同じ ?v= が ついて いる', assets.length === 4 && vers.size === 1 && !vers.has(undefined), assets.join(' '));
 
 /* ---------- けっか ---------- */
 const ng = rows.filter(r => !r.ok);

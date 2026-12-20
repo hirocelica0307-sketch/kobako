@@ -1,24 +1,34 @@
 const APP_NAME  = '評価ノート';
-const SETUP_KEY = 'hyokanote_setup_v3';   // 構成を変えたらここを上げる(上げると、次に開いたとき移行が1回走る)
+const SETUP_KEY = 'hyokanote_setup_v5';   // 構成を変えたらここを上げる(上げると、次に開いたとき移行が1回走る)
 
 const SHEET_DEFS = {
   'クラス':   ['クラスID','クラス名','年度','学期制','作成日'],
   '名簿':     ['児童ID','クラスID','出席番号','名前'],
   '教科':     ['教科ID','クラスID','教科名','表示順','A閾値','B閾値','有効'],
   '単元':     ['単元ID','クラスID','教科ID','単元名','学期','表示順'],
-  '評価機会': ['機会ID','クラスID','教科ID','単元ID','機会名','種別','学期','日付','観点構成','表示順'],
-  '記録':     ['キー','クラスID','機会ID','児童ID','観点','素点','メモ','更新日時','状態','満点','記録者'],
+  // 種別は「テスト」か「見取り」(画面では「日々の記録」)。重みが空なら初期値(日々の記録は1、テストは設定の値)
+  '評価機会': ['機会ID','クラスID','教科ID','単元ID','機会名','種別','学期','日付','観点構成','表示順','重み','記録の種類'],
+  // 日々の記録の素点は 3・2・1(A・B・C)。重みが空なら、その課題の重み。元の素点は 3・2・1 に直す前の点(例 95/100)
+  '記録':     ['キー','クラスID','機会ID','児童ID','観点','素点','メモ','更新日時','状態','満点','記録者','重み','元の素点'],
   '設定':     ['クラスID','キー','値'],
-  '確定評価': ['キー','クラスID','児童ID','教科ID','観点','学期','評価','理由','更新日時','自動値'],
+  // 最終評価を手で決めた記録。平均・仮評価は、決めたときの計算の結果(自動値は前の版の%)
+  '確定評価': ['キー','クラスID','児童ID','教科ID','観点','学期','評価','理由','更新日時','自動値','平均','仮評価'],
   '所見':     ['キー','クラスID','児童ID','学期','本文','更新日時'],
   // その教科を一緒に学習しない児童(支援学級など)。ここに入っている組み合わせは全画面から外す
-  '履修除外': ['キー','クラスID','児童ID','教科ID','更新日時']
+  '履修除外': ['キー','クラスID','児童ID','教科ID','更新日時'],
+  // 行動の記録:見つけた姿のメモ(日付つきで何件でも)と、学期・年間ごとの○。項目は k01〜k12(画面の一覧と同じ順)
+  '行動メモ':   ['メモID','クラスID','児童ID','項目','学期','日付','本文','更新日時'],
+  '行動の記録': ['キー','クラスID','児童ID','項目','学期','値','更新日時']
 };
+
+// 行動の記録の項目(安全に気をつけて生活する 〜 約束やきまりを守って生活し…)。名前は画面側に持つ
+const KO_ITEMS = ['k01','k02','k03','k04','k05','k06','k07','k08','k09','k10','k11','k12'];
+const KO_TERMS = ['1学期','2学期','3学期','年間'];
 
 const PRESET_SUBJECTS = ['国語','社会','算数','理科','生活','音楽','図画工作','家庭','体育','外国語','道徳','総合'];
 
 // IDの先頭に付ける英字。これがあるおかげでシートが数字と誤解しない
-const ID_PREFIX = { 'クラス':'c', '名簿':'s', '教科':'k', '単元':'u', '評価機会':'o' };
+const ID_PREFIX = { 'クラス':'c', '名簿':'s', '教科':'k', '単元':'u', '評価機会':'o', '行動メモ':'m' };
 
 /* ================= 合言葉(入口の鍵) =================
  * ・合言葉そのものはどこにも保存しない。変換した値(ハッシュ)だけを持つ
@@ -294,6 +304,11 @@ function ensureSetup_() {
   try {
     if (props.getProperty(SETUP_KEY) === '1') return;   // 待っている間に他が終えた場合
     const ss = SpreadsheetApp.getActiveSpreadsheet();
+    // これまでのデータがあれば、形を変える前にまるごと控える。控えられなければ移行しない
+    if (sh_('クラス') && theClass_()) {
+      try { createBackup_('移行前'); }
+      catch (e) { throw new Error('新しい版に切りかえる前のバックアップを作れなかったので、切りかえを止めました。もう一度開いてください(' + (e && e.message ? e.message : e) + ')'); }
+    }
     Object.keys(SHEET_DEFS).forEach(function(name) {
       const head = SHEET_DEFS[name];
       let sh = ss.getSheetByName(name);
@@ -403,10 +418,63 @@ function migrate_() {
     deleteWhereFn_('設定', function(row) { return String(row[1]) === '教科対象外'; });
   }
 
-  // 5) 間違えた回数の古い置き場所(全員で1つ)を片づける
+  // 5) 見取り(日々の記録)の点を 3・2・1 に直す。境はその教科の A閾値・B閾値(%)。元の点は「元の素点」に残す
+  migrateDaily_();
+
+  // 6) 間違えた回数の古い置き場所(全員で1つ)を片づける
   const pr = PropertiesService.getScriptProperties();
   pr.deleteProperty('auth_fail');
   pr.deleteProperty('auth_until');
+}
+
+// これまでの見取りの点(0〜満点)を 3・2・1 に。境は教科の A閾値・B閾値(%)
+function fromOldScore_(raw, max, a, b) {
+  const n = Number(raw), m = Number(max);
+  if (String(raw).trim() === '' || !isFinite(n) || !(m > 0)) return null;
+  const p = Math.round(n / m * 100 * 1000) / 1000;
+  return p >= a ? 3 : p >= b ? 2 : 1;
+}
+// 面がぜんぶ満点3になっている見取りは、もう直してあるので何もしない(何度走っても同じ結果)
+function migrateDaily_() {
+  const bnd = {};
+  rows_('教科').forEach(function(s) {
+    const a = parseFloat(s['A閾値']), b = parseFloat(s['B閾値']);
+    bnd[s['教科ID']] = { a: isFinite(a) ? a : 90, b: isFinite(b) ? b : 60 };
+  });
+  const todo = {}, faceOf = {}, changeOpp = {};
+  rows_('評価機会').forEach(function(o) {
+    if (o['種別'] === 'テスト') return;
+    let fs = [];
+    try { fs = JSON.parse(o['観点構成']) || []; } catch (e) { return; }
+    if (!fs.length || fs.every(function(f) { return Number(f.max) === 3; })) return;
+    todo[o['機会ID']] = bnd[o['教科ID']] || { a: 90, b: 60 };
+    fs.forEach(function(f) { faceOf[o['機会ID'] + '|' + (f.id || f.k)] = f.max; f.max = 3; });
+    changeOpp[o['機会ID']] = { '観点構成': JSON.stringify(fs) };
+  });
+  if (!Object.keys(todo).length) return;
+  // 先に記録を直し、そのあとで面の満点を3にする(途中で止まっても、もう一度走れば続きから直る)
+  const sh = sh_('記録');
+  const last = sh.getLastRow();
+  if (last >= 2) {
+    const w = SHEET_DEFS['記録'].length;
+    const rng = sh.getRange(2, 1, last - 1, w);
+    const v = rng.getValues().map(function(r) { return r.map(cellStr_); });
+    let touched = false;
+    v.forEach(function(r) {
+      const bd = todo[r[2]];
+      if (!bd || r[0] === '' || r[12] !== '') return;        // 直す対象でない・もう直してある
+      const max = r[9] !== '' ? r[9] : String(faceOf[r[2] + '|' + r[4]] || '');
+      if (r[5] !== '') {
+        const val = fromOldScore_(r[5], max, bd.a, bd.b);
+        r[12] = r[5] + '/' + max;
+        r[5] = val == null ? '' : String(val);
+      }
+      r[9] = '3';
+      touched = true;
+    });
+    if (touched) rng.setNumberFormat('@').setValues(v);
+  }
+  updateMany_('評価機会', '機会ID', changeOpp);
 }
 
 /* ================= 行の読み書き ================= */
@@ -518,7 +586,8 @@ const WRITE_ACTIONS = [
   'saveUnit','deleteUnit','saveUnitOrder','duplicateUnit','createUnitsBulk',
   'saveOpp','deleteOpp','saveOppOrder','saveRecords','saveSettings','saveOverride','saveShoken',
   'createExample','clearRecords','resetAll','createBackup','restoreBackup',
-  'exportSeiseki','exportTests','exportKojin'   // シートを作って書くので排他が要る
+  'saveKoMemo','deleteKoMemo','saveKoMarks',
+  'exportSeiseki','exportTests','exportKojin','exportKoudou'   // シートを作って書くので排他が要る
 ];
 
 // 返すときに、行番号(サーバーだけで使う)を落として軽くする
@@ -585,6 +654,9 @@ function dispatch_(action, p) {
     case 'saveSettings':    return saveSettings_(p);
     case 'saveOverride':    return saveOverride_(p);
     case 'saveShoken':      return saveShoken_(p);
+    case 'saveKoMemo':      return saveKoMemo_(p);
+    case 'deleteKoMemo':    return deleteKoMemo_(p);
+    case 'saveKoMarks':     return saveKoMarks_(p);
     case 'createExample':   return createExample_();
     case 'createBackup':    return createBackup_();
     case 'restoreBackup':   return restoreBackup_(p);
@@ -592,7 +664,8 @@ function dispatch_(action, p) {
     case 'resetAll':        return resetAll_();
     case 'exportSeiseki':   return exportTable_('出力_観点別一覧', p);
     case 'exportTests':     return exportTable_('出力_テスト別一覧', p);
-    case 'exportKojin':     return exportKojin_(p);
+    case 'exportKojin':     return exportBlocks_('出力_個人シート', p);
+    case 'exportKoudou':    return exportBlocks_('出力_行動の記録', p);
     default: throw new Error('不明なアクション: ' + action);
   }
 }
@@ -615,21 +688,22 @@ function getBundle_() {
     subjects:  rows_('教科'),
     units:     rows_('単元'),
     opps:      rows_('評価機会'),
-    // 記録はいちばん多いので、使う列だけを配列で送る [キー, 素点, メモ, 状態, 満点]
-    recs:      rows_('記録').map(function(r) { return [r['キー'], r['素点'], r['メモ'], r['状態'], r['満点']]; }),
+    // 記録はいちばん多いので、使う列だけを配列で送る [キー, 素点, メモ, 状態, 満点, 重み, 元の素点]
+    recs:      rows_('記録').map(function(r) { return [r['キー'], r['素点'], r['メモ'], r['状態'], r['満点'], r['重み'], r['元の素点']]; }),
     settings:  rows_('設定'),
     overrides: rows_('確定評価'),
     shoken:    rows_('所見'),
-    exempt:    rows_('履修除外')
+    exempt:    rows_('履修除外'),
+    komemo:    rows_('行動メモ'),
+    komark:    rows_('行動の記録')
   };
 }
 
 /* ================= クラス ================= */
 
+// 評価のルール(集計方式・換算・判定の境など)は「評価ルール」に入る。入っていない値は画面側の初期値を使う
 const DEFAULT_SETTINGS = {
-  // テストと見取りはそれぞれ100%で評価する。最終評価をどちらから引き継ぐかの既定
-  '既定評価': 'test',
-  '段階数値': '{"A":[100,95,90],"B":[80,70,60],"C":[55,50,45]}'
+  '評価ルール': '{}'
 };
 
 function setupClass_(p) {
@@ -660,7 +734,7 @@ function updateClass_(p) {
 function clearRecords_() {
   const c = theClass_();
   if (!c) return {};
-  ['記録', '確定評価', '所見'].forEach(function(n) { deleteWhere_(n, 'クラスID', c['クラスID']); });
+  ['記録', '確定評価', '所見', '行動メモ', '行動の記録'].forEach(function(n) { deleteWhere_(n, 'クラスID', c['クラスID']); });
   return {};
 }
 
@@ -668,7 +742,7 @@ function clearRecords_() {
 function resetAll_() {
   const c = theClass_();
   if (!c) return {};
-  ['名簿','教科','単元','評価機会','記録','設定','確定評価','所見','履修除外','クラス'].forEach(function(n) {
+  ['名簿','教科','単元','評価機会','記録','設定','確定評価','所見','履修除外','行動メモ','行動の記録','クラス'].forEach(function(n) {
     deleteWhere_(n, 'クラスID', c['クラスID']);
   });
   return {};
@@ -696,6 +770,8 @@ function deleteEntity_(name, idCol, id) {
     deleteWhere_('確定評価', '児童ID', id);
     deleteWhere_('所見', '児童ID', id);
     deleteWhere_('履修除外', '児童ID', id);
+    deleteWhere_('行動メモ', '児童ID', id);
+    deleteWhere_('行動の記録', '児童ID', id);
   }
   deleteWhere_(name, idCol, id);
   return {};
@@ -827,7 +903,7 @@ function duplicateUnit_(p) {
       }));
     } catch (e) {}
     return [id_('評価機会'), o['クラスID'], o['教科ID'], nid, o['機会名'], o['種別'],
-            p.term != null ? p.term : o['学期'], p.date || '', kanten, String(i + 1)];
+            p.term != null ? p.term : o['学期'], p.date || '', kanten, String(i + 1), o['重み'], o['記録の種類']];
   }));
   return { unitId: nid };
 }
@@ -840,12 +916,19 @@ function createUnitsBulk_(p) {
     units.push([uid, c['クラスID'], p.subjectId, u.name, u.term || '', String(u.order || 99)]);
     (u.opps || []).forEach(function(o, i) {
       opps.push([id_('評価機会'), c['クラスID'], p.subjectId, uid, o.name, o.type,
-                 o.term || u.term || '', o.date || u.date || '', o.kanten, String(i + 1)]);
+                 o.term || u.term || '', o.date || u.date || '', o.kanten, String(i + 1),
+                 weightStr_(o.weight), o.kind || '']);
     });
   });
   appendRows_('単元', units);
   appendRows_('評価機会', opps);
   return { units: units.length, opps: opps.length };
+}
+
+// 重みは 0 より大きい数だけ。空・おかしな値は空(=初期値を使う)
+function weightStr_(w) {
+  const n = parseFloat(w);
+  return isFinite(n) && n > 0 && n <= 10 ? String(Math.round(n * 100) / 100) : '';
 }
 
 // 面のID。ふつうは観点(知・思・主)そのもの。同じ観点の面が2つ以上あるときだけ「知2」のような id を持つ
@@ -864,7 +947,8 @@ function saveOpp_(p) {
     const r = rows_('評価機会').filter(function(o) { return o['機会ID'] === p.id; })[0];
     if (!r) throw new Error('評価機会が見つかりません');
     updateRow_('評価機会', r._row, {
-      '機会名': p.name, '単元ID': p.unitId, '学期': p.term, '日付': p.date, '観点構成': p.kanten
+      '機会名': p.name, '単元ID': p.unitId, '学期': p.term, '日付': p.date, '観点構成': p.kanten,
+      '重み': weightStr_(p.weight), '記録の種類': p.kind || ''
     });
     syncRecords_(p.id, ids);
     return { id: p.id };
@@ -874,7 +958,7 @@ function saveOpp_(p) {
   append_('評価機会', {
     '機会ID': nid, 'クラスID': c['クラスID'], '教科ID': p.subjectId, '単元ID': p.unitId || '',
     '機会名': p.name, '種別': p.type, '学期': p.term, '日付': p.date || '',
-    '観点構成': p.kanten, '表示順': String(p.order || 99)
+    '観点構成': p.kanten, '表示順': String(p.order || 99), '重み': weightStr_(p.weight), '記録の種類': p.kind || ''
   });
   return { id: nid };
 }
@@ -907,7 +991,8 @@ function deleteOpp_(p) {
 
 /* ================= 記録(バッチ保存) ================= */
 
-// p.records = [{oppId, stuId, kan, raw, memo, state, max}]  kan は面のID(ふつうは観点)
+// p.records = [{oppId, stuId, kan, raw, memo, state, max, weight}]  kan は面のID(ふつうは観点)
+// weight はその子のその記録だけの重み(空なら課題の重み)。元の素点(移行で残した前の点)は書きかえない
 // raw も state も memo も空なら、その記録は消す
 function saveRecords_(p) {
   const c = needClass_();
@@ -934,9 +1019,10 @@ function saveRecords_(p) {
     if (raw === '' && state === '' && memo === '') { dead[key] = 1; return; }
     delete dead[key];
     const row = [key, c['クラスID'], String(rec.oppId), String(rec.stuId), String(rec.kan), raw, memo, stamp,
-                 state, String(rec.max == null ? '' : rec.max), who];
+                 state, String(rec.max == null ? '' : rec.max), who, weightStr_(rec.weight), ''];
     if (map[key] != null) {
       const i = map[key];
+      row[12] = cellStr_(v[i][12]);
       v[i] = row;
       if (i < lo) lo = i;
       if (i > hi) hi = i;
@@ -982,7 +1068,8 @@ function saveOverride_(p) {
   const vals = {
     'キー': key, 'クラスID': c['クラスID'], '児童ID': p.stuId, '教科ID': p.subjId,
     '観点': p.kan, '学期': p.term, '評価': p.grade, '理由': p.reason || '',
-    '更新日時': now_(), '自動値': p.autoValue == null ? '' : String(p.autoValue)
+    '更新日時': now_(), '自動値': '',
+    '平均': p.avg == null ? '' : String(p.avg), '仮評価': p.prov || ''
   };
   if (r) updateRow_('確定評価', r._row, vals);
   else append_('確定評価', vals);
@@ -1003,6 +1090,82 @@ function saveShoken_(p) {
   return {};
 }
 
+/* ================= 行動の記録 ================= */
+
+function koCheck_(item, term) {
+  if (KO_ITEMS.indexOf(String(item)) < 0) throw new Error('行動の記録の項目が正しくありません');
+  if (term != null && KO_TERMS.indexOf(String(term)) < 0) throw new Error('学期が正しくありません');
+}
+function koDate_(d) {
+  const s = String(d || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw new Error('日付を入れてください');
+  return s;
+}
+function koText_(t) {
+  const s = String(t == null ? '' : t).replace(/\r\n?/g, '\n').trim();
+  if (!s) throw new Error('メモを書いてください');
+  if (s.length > 400) throw new Error('メモが長すぎます(400字まで)');
+  return s;
+}
+
+// メモを足す(何人かまとめて同じメモも可)・書き直す。id があれば書き直し
+function saveKoMemo_(p) {
+  const c = needClass_();
+  koCheck_(p.item, p.term);
+  if (p.term === '年間') throw new Error('メモは学期を選んでください');
+  const date = koDate_(p.date), text = koText_(p.text);
+  const known = {};
+  rows_('名簿').forEach(function(s) { known[s['児童ID']] = 1; });
+  if (p.id) {
+    const r = rows_('行動メモ').filter(function(x) { return x['メモID'] === p.id; })[0];
+    if (!r) throw new Error('メモが見つかりません(ほかの端末で消されたかもしれません)');
+    const at0 = now_();
+    updateRow_('行動メモ', r._row, { '項目': p.item, '学期': p.term, '日付': date, '本文': text, '更新日時': at0 });
+    return { ids: [p.id], at: at0 };
+  }
+  const ids = (p.stuIds || []).filter(function(id) { return known[id]; });
+  if (!ids.length) throw new Error('児童を選んでください');
+  const at = now_(), out = [];
+  appendRows_('行動メモ', ids.map(function(id) {
+    const mid = id_('行動メモ'); out.push(mid);
+    return [mid, c['クラスID'], id, p.item, p.term, date, text, at];
+  }));
+  return { ids: out, at: at };
+}
+
+function deleteKoMemo_(p) {
+  if (!p.id) throw new Error('消すメモが指定されていません');
+  deleteWhere_('行動メモ', 'メモID', p.id);
+  return {};
+}
+
+// ○をつける・外す。marks = [{stuId, item, term, val('○' か '')}]。まとめて1回で書く
+function saveKoMarks_(p) {
+  const c = needClass_();
+  const known = {};
+  rows_('名簿').forEach(function(s) { known[s['児童ID']] = 1; });
+  const marks = (p.marks || []).filter(function(m) { return m && known[m.stuId]; });   // 消された子の分は書かない
+  marks.forEach(function(m) {
+    koCheck_(m.item, m.term);
+    if (m.val !== '○' && m.val !== '') throw new Error('○の値が正しくありません');
+  });
+  const key = function(m) { return m.stuId + '|' + m.item + '|' + m.term; };
+  const rows = rows_('行動の記録');
+  const have = {};
+  rows.forEach(function(r) { have[r['キー']] = r; });
+  const del = [], add = [], at = now_();
+  const last = {};
+  marks.forEach(function(m) { last[key(m)] = m; });   // 同じマスは最後のものだけ
+  Object.keys(last).forEach(function(k) {
+    const m = last[k];
+    if (m.val === '○') { if (!have[k]) add.push([k, c['クラスID'], m.stuId, m.item, m.term, '○', at]); }
+    else if (have[k]) del.push(k);
+  });
+  if (del.length) deleteWhereIn_('行動の記録', 'キー', del);
+  appendRows_('行動の記録', add);
+  return { added: add.length, removed: del.length };
+}
+
 /* ================= 記入例 ================= */
 
 // 国語に単元を2つ作り、表が思・判・表、裏が知・技のテストと、見取りを1つ入れる
@@ -1021,8 +1184,8 @@ function createExample_() {
     [id_('評価機会'), c['クラスID'], kokugo['教科ID'], uid, 'ワークテスト(記入例)', 'テスト', '1学期', '',
      JSON.stringify([{ k: '思', max: 100, label: 'スイミー', unit: uid },
                      { k: '知', max: 100, label: '漢字の広場', unit: uid2 }]), '1'],
-    [id_('評価機会'), c['クラスID'], kokugo['教科ID'], uid, 'ノートの見取り(記入例)', '見取り', '1学期', '',
-     JSON.stringify([{ k: '主', max: 100 }]), '2']
+    [id_('評価機会'), c['クラスID'], kokugo['教科ID'], uid, 'ノートのふりかえり(記入例)', '見取り', '1学期', '',
+     JSON.stringify([{ k: '主', max: 3, crit: 'Bは、学習のめあてにそってふりかえりが書けていればよい' }]), '2', '', 'ふりかえり']
   ]);
   return {};
 }
@@ -1172,8 +1335,9 @@ function exportTable_(prefix, p) {
   return writeOut_(sh, all, (p.header || []).length);
 }
 
-function exportKojin_(p) {
-  const sh = outSheet_('出力_個人シート');
+// 見出しつきのまとまり(blocks)を順に書く。個人シート・行動の記録で使う
+function exportBlocks_(prefix, p) {
+  const sh = outSheet_(prefix);
   let all = [[p.title || ''], ['出力日時 ' + now_() + '  /  ' + (p.note || '')], []];
   (p.blocks || []).forEach(function(b) {
     all.push([b.heading]);

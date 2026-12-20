@@ -12,9 +12,15 @@ export function runTests() {
     for (const [key, list] of Object.entries(ODAI)) {
         const dup = list.filter((w, i) => list.indexOf(w) !== i);
         t(`おだい「${key}」に 同じ ことばが ない`, dup.length === 0, dup.join('、'));
-        const bad = list.filter(w => !/^[ぁ-んー]+$/.test(w) || [...w].length > 6);
+        /* ゐ・ゑ は 画面の キーボードに ないので つかえません */
+        const bad = list.filter(w => !/^[ぁ-んー]+$/.test(w) || /[ゐゑ]/.test(w) || [...w].length > 6);
         t(`おだい「${key}」は ひらがな 6文字 いない`, bad.length === 0, bad.join('、'));
     }
+    const lv = ['low', 'mid', 'high'];
+    const cross = lv.flatMap((a, i) => lv.slice(i + 1).flatMap(b => ODAI[a].filter(w => ODAI[b].includes(w))));
+    t('むずかしさの あいだで おなじ ことばが ない', cross.length === 0, cross.join('、'));
+    const total = Object.values(ODAI).reduce((n, l) => n + l.length, 0);
+    t('おだいは ぜんぶで 1000語 いじょう', total >= 1000, total + '語');
     t('えらべる おだいは ぜんぶ リストが ある',
       TOPICS.every(x => ODAI[x.key === 'season' ? seasonKey() : x.key]));
     t('きせつ：10月は あき・1月は ふゆ・4月は はる・7月は なつ',

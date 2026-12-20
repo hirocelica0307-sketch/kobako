@@ -1,10 +1,10 @@
 /* 九九ラン ── 3D の せかい（Three.js）
-   道・ゲート（問題と こたえの パネル）・ランナー・まわりの 木や ブロック・かけら・スピード線を つくって うごかします。
+   道・ゲート（問題と こたえの パネル）・ランナー・まわりの 木や ブロック・かけらを つくって うごかします。
    ゲームの きまり（正解かどうか・いのち・はやさ）は main.js が きめます。ここは「見せる」だけ。
 
    おもく しない くふう：
    - かげは 計算しない（足もとに まるい かげの 板を おくだけ）。ライトは 2つ・Lambert（かるい 材質）
-   - 木・ブロック・道の 点線・かけら・スピード線は InstancedMesh（なんこ あっても 1回で かく）
+   - 木・ブロック・道の 点線・かけらは InstancedMesh（なんこ あっても 1回で かく）
    - まわりの けしきは グループごと うごかし、うしろへ ぬけた ものだけ 前へ もどす
    - ゲートは 4つを つかいまわす
    - 数字は さいしょに 1まいだけ つくった 字の 絵（0〜9・×・＝・？）を 組みあわせて 出す。
@@ -304,24 +304,27 @@
         const labelTex = new T.CanvasTexture(labelTexture());
         const labelMat = new T.MeshBasicMaterial({ map: labelTex, transparent: true, depthWrite: false });
         const PANEL_COLOR = { normal: 0xf7c331, review: 0xffb3c7, good: 0x7be07b };
+        /* 問題の 板は パネルの すぐ 上・カメラより ひくく おく。
+           目の 高さに あると、近づいた ゲートの 板が うしろの つぎの ゲートを かくしてしまうため */
+        const BANNER_Y = 3.4, BANNER_H = 1.25, POST_H = 4.1;
         const BANNER_COLOR = { normal: 0xffffff, review: 0xff7aa2 };
         const gates = [];
         for (let gi = 0; gi < GATE_COUNT; gi++) {
             const group = new T.Group();
             group.visible = false;
             scene.add(group);
-            const postL = part(postMat, 0.35, 5.4, 0.35, 0, 2.7, 0, group);
-            const postR = part(postMat, 0.35, 5.4, 0.35, 0, 2.7, 0, group);
+            const postL = part(postMat, 0.35, POST_H, 0.35, 0, POST_H / 2, 0, group);
+            const postR = part(postMat, 0.35, POST_H, 0.35, 0, POST_H / 2, 0, group);
             const bannerMat = new T.MeshBasicMaterial({ color: BANNER_COLOR.normal });
             const banner = new T.Mesh(new T.PlaneGeometry(1, 1), bannerMat);
-            banner.position.set(0, 4.75, 0.2);
+            banner.position.set(0, BANNER_Y, 0.2);
             group.add(banner);
-            const bannerBack = part(postMat, 1, 1.1, 0.2, 0, 4.75, 0.05, group);
+            const bannerBack = part(postMat, 1, BANNER_H + 0.12, 0.2, 0, BANNER_Y, 0.05, group);
             /* 問題の 字：「a × b = ?」で 5字 */
             const qGlyphs = [], qGlyphsW = [];
             for (let k = 0; k < 5; k++) { qGlyphs.push(makeGlyph(group, inkDark)); qGlyphsW.push(makeGlyph(group, inkWhite)); }
-            const label = new T.Mesh(new T.PlaneGeometry(2.4, 0.45), labelMat);
-            label.position.set(0, 5.32, 0.24);
+            const label = new T.Mesh(new T.PlaneGeometry(2.0, 0.38), labelMat);
+            label.position.set(0, BANNER_Y + 0.38, 0.24);
             label.visible = false;
             group.add(label);
             const panels = [];
@@ -355,24 +358,6 @@
         const E = new T.Euler();
         const tmpColor = new T.Color();
 
-        /* ---------- スピード線 ---------- */
-        const LINES = 36;
-        const lineMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false });
-        const lines = new T.InstancedMesh(box, lineMat, Math.max(1, LINES));
-        lines.frustumCulled = false;
-        scene.add(lines);
-        const lineState = [];
-        for (let i = 0; i < LINES; i++) lineState.push(resetLine({}, true));
-        function resetLine(l, anywhere) {
-            const ang = Math.random() * Math.PI * 2;
-            const r = rnd(3.5, 9);
-            l.x = Math.cos(ang) * r * 1.4;
-            l.y = 2.5 + Math.sin(ang) * r * 0.8;
-            l.z = anywhere ? rnd(-90, 10) : rnd(-110, -70);
-            l.len = rnd(2.5, 6);
-            return l;
-        }
-
         /* ---------- レーン ---------- */
         function setLanes(n) {
             run.laneXs = [];
@@ -404,7 +389,7 @@
         function layoutGate(g, n) {
             const half = roadHalf - 0.1;
             g.postL.position.x = -half; g.postR.position.x = half;
-            g.banner.scale.set(Math.min(half * 2 - 0.5, 6.4), 1.6, 1);
+            g.banner.scale.set(Math.min(half * 2 - 0.5, 6.4), BANNER_H, 1);
             g.bannerBack.scale.x = half * 2;
             const pw = LANE_W - 0.3;
             g.panels.forEach((p, k) => {
@@ -435,11 +420,13 @@
             g.q = q; g.answers = answers; g.correct = correct;
             g.z = z; g.group.position.z = z;
             g.resolved = false; g.active = true; g.group.visible = true;
+            g.postL.visible = g.postR.visible = g.banner.visible = g.bannerBack.visible = true;
+            g.dividers.forEach((d, k) => { d.visible = k < g.panelCount - 1; });
             const review = !!q.review;
             g.bannerMat.color.setHex(review ? BANNER_COLOR.review : BANNER_COLOR.normal);
             g.label.visible = review;
             const qText = `${q.a}×${q.b}=?`;
-            layoutText(review ? g.qGlyphsW : g.qGlyphs, qText, 0, review ? 4.6 : 4.75, 0.23, review ? 0.95 : 1.15, 0.12);
+            layoutText(review ? g.qGlyphsW : g.qGlyphs, qText, 0, review ? BANNER_Y - 0.17 : BANNER_Y, 0.23, review ? 0.78 : 0.98, 0.1);
             for (const m of (review ? g.qGlyphs : g.qGlyphsW)) m.visible = false;
             for (let k = 0; k < g.panelCount; k++) {
                 const p = g.panels[k];
@@ -448,6 +435,16 @@
                 p.mat.color.setHex(review ? PANEL_COLOR.review : PANEL_COLOR.normal);
                 layoutText(p.glyphs, String(answers[k]), p.x, PANEL_Y, 0.2, 1.75, 0.02);
             }
+        }
+
+        /** とおりすぎた ゲートを すぐ けす（つぎの ゲートが よく 見える ように）。
+            keepCorrect：まちがえた ときは 正しい（みどりの）パネル だけ のこす */
+        function passGate(g, keepCorrect) {
+            g.postL.visible = g.postR.visible = g.banner.visible = g.bannerBack.visible = g.label.visible = false;
+            for (const m of g.qGlyphs) m.visible = false;
+            for (const m of g.qGlyphsW) m.visible = false;
+            for (const d of g.dividers) d.visible = false;
+            g.panels.forEach((p, k) => { if (!(keepCorrect && k === g.correct)) setPanelVisible(p, false); });
         }
 
         function hideGate(g) {
@@ -497,7 +494,7 @@
         /* ---------- カメラ ---------- */
         let viewW = 1, viewH = 1, aspect = 1;
         let camDist = 9, camY = 4.4, baseFov = 60;
-        let shake = 0;
+        let shake = 0, horizonY = 0;
         function resize() {
             const r = canvas.getBoundingClientRect();
             viewW = Math.max(1, r.width); viewH = Math.max(1, r.height);
@@ -510,12 +507,16 @@
             const need = run.laneXs[run.laneXs.length - 1] + LANE_W * 0.5 + 0.35;
             camDist = Math.max(8.5, need / (halfH * aspect));
             camY = 3.4 + camDist * 0.22;
+            /* 地平線の 高さ（画面の 上から px）。ゲートは かならず これより 下に うつる
+               （ゲートの いちばん 上も カメラより ひくい）ので、上の 字は これより 上に おさめる */
+            const pitch = Math.atan((camY - 0.9) / (camDist + 12));
+            horizonY = viewH / 2 * (1 - Math.tan(pitch) / halfH);
             camera.aspect = aspect;
             camera.updateProjectionMatrix();
         }
 
         /* ---------- まいフレーム ---------- */
-        let speedNorm = 0;     /* 0〜1（スピード線・カメラの ひろがり） */
+        let speedNorm = 0;     /* 0〜1（カメラの ひろがり） */
         function step(dt, speed, norm) {
             speedNorm = norm || 0;
             const dz = speed * dt;
@@ -557,8 +558,8 @@
                 if (!g.active) continue;
                 g.z += dz;
                 g.group.position.z = g.z;
-                /* とおりすぎた ゲートは ランナーの すこし うしろで けす（大きな 板が 画面を ふさがない ように） */
-                g.group.visible = g.z < (g.resolved ? 2.5 : camDist - 2.5);
+                /* カメラの すぐ 前まで きたら けす（とおりすぎた ゲートは passGate で ほとんど けして ある） */
+                g.group.visible = g.z < camDist - 2.5;
             }
 
             /* ランナー */
@@ -611,24 +612,6 @@
                 bits.instanceMatrix.needsUpdate = true;
             }
 
-            /* スピード線 */
-            if (LINES) {
-                const on = speedNorm > 0.45 && !lite;
-                const target = on ? Math.min(0.75, (speedNorm - 0.45) * 2) : 0;
-                lineMat.opacity += (target - lineMat.opacity) * Math.min(1, dt * 4);
-                lines.visible = lineMat.opacity > 0.02;
-                if (lines.visible) {
-                    for (let i = 0; i < LINES; i++) {
-                        const l = lineState[i];
-                        l.z += dz * 2.2 + dt * 30;
-                        if (l.z > 12) resetLine(l, false);
-                        Q.identity(); V.set(l.x + run.x * 0.3, l.y, l.z); S.set(0.05, 0.05, l.len);
-                        M.compose(V, Q, S); lines.setMatrixAt(i, M);
-                    }
-                    lines.instanceMatrix.needsUpdate = true;
-                }
-            }
-
             /* カメラ */
             const fov = baseFov + speedNorm * 8;
             if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -659,16 +642,27 @@
             }
         }
 
+        /** ゲートが 画面の どこに うつって いるか（CSS の px）。カメラの うしろなら null */
+        const PV = new T.Vector3();
+        function gateRect(g) {
+            if (!g || !g.active || g.z > camDist - 1) return null;
+            const half = roadHalf - 0.1;
+            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+            for (const x of [-half, half]) for (const y of [0, BANNER_Y + BANNER_H / 2 + 0.1]) {
+                PV.set(x, y, g.z).project(camera);
+                const sx = (PV.x + 1) / 2 * viewW, sy = (1 - PV.y) / 2 * viewH;
+                x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+            }
+            return { left: x0, top: y0, right: x1, bottom: y1 };
+        }
+
         /** あそぶ まえに ぜんぶの 材質と 字の 絵を じゅんび（はじめて 出る ときに 止まらない ように） */
         function warmUp() {
             const saved = gates.map(g => g.group.visible);
             gates.forEach(g => { g.group.visible = true; g.label.visible = true; });
-            const lv = lines.visible;
-            lines.visible = true;
             renderer.compile(scene, camera);
             if (renderer.initTexture) { renderer.initTexture(atlasTex); renderer.initTexture(labelTex); }
             gates.forEach((g, i) => { g.group.visible = saved[i]; g.label.visible = false; });
-            lines.visible = lv;
         }
 
         /** 字の かたちが 読みこまれたら 字の 絵を かきなおす（はじめの 画面で 1回だけ） */
@@ -696,7 +690,6 @@
             bits.instanceMatrix.needsUpdate = true;
             run.tumble = 0; shake = 0;
             body.rotation.set(0, 0, 0);
-            lineMat.opacity = 0;
         }
 
         function applyLiteCounts() {
@@ -715,9 +708,10 @@
             get lane() { return run.lane; },
             get laneCount() { return run.laneXs.length; },
             setLane(i) { run.lane = Math.max(0, Math.min(run.laneXs.length - 1, i)); },
-            setLanes, assignGate, hideGate, breakPanel, showCorrect, crash, step, render, resize, reset, setLite,
-            refreshGlyphs, warmUp,
+            setLanes, assignGate, hideGate, passGate, breakPanel, showCorrect, crash, step, render, resize, reset, setLite,
+            refreshGlyphs, warmUp, gateRect,
             get pixelRatio() { return ratio; },
+            get horizonY() { return horizonY; },
         };
     }
 

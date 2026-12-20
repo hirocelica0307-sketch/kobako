@@ -114,6 +114,77 @@ t('えらんだ きまりだけ 出る', qz.length === 10 && qz.every(q => ['dan
 t('ぜんぶの きまりに もんだいが ある', Q.RULES.every(r => Q.MAKERS[r.id]));
 t('だいめい 2〜3マスの せってい', J(Q.tiRows('23')) === J([2, 3]) && J(Q.tiRows('3')) === J([3]) && Q.ruleText('daimei', '3').includes('3マス'));
 
+/* ---------- ③ 何マス あける？ ---------- */
+let cbad = [];
+for (let seed = 1; seed <= 200; seed++) for (const id of ['dan', 'kaiwa', 'daimei']) {
+    const q = Q.MAKERS[id].count(Q.makeRng(seed), { ti: ['2', '3', '23'][seed % 3] });
+    if (q.type !== 'count' || !q.choices.length || !q.correct.length || q.correct.some(k => !q.choices[k])) cbad.push(id + '/' + seed);
+}
+t('何マス あける？ クイズの こたえが ある', cbad.length === 0, cbad.slice(0, 3).join(' / '));
+t('だんらくの はじめは 1マス', Q.MAKERS.dan.count(Q.makeRng(3)).correct.join() === '1');
+t('だいめいの 上は せっていの マス（2〜3）', [1, 2, 3, 4, 5, 6, 7, 8, 9].every(sd => { const q = Q.MAKERS.daimei.count(Q.makeRng(sd), { ti: '23' }); return !q.prompt.startsWith('だいめい') || q.correct.join() === '2,3'; }));
+
+/* ---------- ① まちがい さがし（作文まるごと） ---------- */
+let hbad = [];
+for (const n of [2, 3, 4]) for (let seed = 1; seed <= 120; seed++) {
+    const ti = ['2', '3', '23'][seed % 3], h = Q.makeHunt(n, seed, { ti });
+    if (!h) { hbad.push(`${n}/${seed}: つくれない`); continue; }
+    if (h.spots.length !== n) hbad.push(`${n}/${seed}: かず`);
+    const P = G.parse(h.doc);
+    const errs = G.check(P, h.model.cols, 10, { titleRows: Q.tiRows(ti) });
+    if (errs.length) hbad.push(`${n}/${seed}: こたえに まちがい`);
+    h.spots.forEach(sp => { if (!Q.RULE[sp.rule] || !G.MSG[sp.code]) hbad.push(`${n}/${seed}: きまり ${sp.code}`); sp.cells.forEach(k => { const [c, r] = k.split(',').map(Number); if (!h.grid.cols[c] || !h.grid.cols[c].cells[r]) hbad.push(`${n}/${seed}: から ${k}`); }); });
+}
+t('まちがい さがし：2〜4こ ちょうど 入る・こたえは きまりどおり', hbad.length === 0, hbad.slice(0, 3).join(' / '));
+const hOnly = Q.makeHunt(3, 11, { rules: ['dan', 'kaiwa'] });
+t('まちがい さがし：えらんだ きまりだけ', hOnly && hOnly.spots.every(sp => ['dan', 'kaiwa'].includes(sp.rule)), hOnly && hOnly.spots.map(sp => sp.rule));
+
+/* ---------- ② カードを おこう ---------- */
+let kbad = [];
+for (let seed = 1; seed <= 200; seed++) {
+    const c = Q.makeCardQ(seed, {});
+    if (!c) { kbad.push(seed + ': つくれない'); continue; }
+    if (!c.cards.length || c.cards.length > 3) kbad.push(seed + ': カードの かず');
+    c.cards.forEach(cd => {
+        const [ci, ri] = cd.at.split(',').map(Number);
+        if (c.grid.cols[ci].cells[ri]) kbad.push(seed + ': マスが うまって いる');
+        if (Q.judgeCard(cd, cd.at, cd.pos || 'c', cd.rot) !== '') kbad.push(seed + ': ただしく おいても ×');
+    });
+}
+t('カード：ただしい マスが あいて いて、ただしく おけば ○', kbad.length === 0, kbad.slice(0, 3).join(' / '));
+const kc = { at: '0,3', pos: 'tr', rot: false }, kr = { at: '0,2', pos: null, rot: true };
+t('カード：ちがう マス → ×', Q.judgeCard(kc, '0,4', 'tr', false) === 'cell');
+t('カード：「。」を まんなかに → ×', Q.judgeCard(kc, '0,3', 'c', false) === 'pos');
+t('カード：「ー」を よこの まま → ×', Q.judgeCard(kr, '0,2', 'c', false) === 'rot');
+t('カード：ステージ用（1つの きまりだけ）が つくれる', ['kuten', 'chiisai', 'nobasu', 'kagi', 'kakko'].every(r => [1, 2, 3, 4, 5].every(sd => { const c = Q.makeCardQ(sd, { rules: [r] }); return c && c.cards.every(cd => cd.rule === r); })));
+
+/* ---------- ⑤ ステージ ---------- */
+t('ステージは 9つの きまり＋さいご', Q.STAGES.length === 10 && Q.RULES.every(r => Q.STAGES.includes(r.id)));
+for (const r of Object.keys(Q.STAGE_PRACTICE).filter(k => Q.STAGE_PRACTICE[k] === 'write')) {
+    const list = Q.stageDocs(r, {});
+    const ok = list.length >= 3 && list.slice(0, 5).every(d => { const P = G.parse(d); return [2, 3].every(ti => { const a = G.solve(P, Q.N, { titleRows: [ti] }); return a && J(G.replay(P, Q.N, a).cols.map(G.colStr)) === J(G.layout(P, Q.N, { titleIndent: ti }).filter(c => c.role !== 'title').length ? G.replay(P, Q.N, a).cols.map(G.colStr) : []); }) && Q.textRules(d, Q.N).includes(r); });
+    t(`ステージ「${Q.RULE[r].name}」で 書く 文が あって、きまりどおりに 書ける`, ok, list.length);
+}
+const ss = Q.stageState({ dan: true }, ['dan', 'kuten', 'gyoto']);
+t('ステージ：合格の つぎが ひらく・とばす きまりは skip', ss[0].st === 'done' && ss[1].st === 'open' && ss[2].st === 'skip' && ss[4].st === 'lock' && ss[9].st === 'lock');
+t('ステージ：クイズは 5もん中 4もんで 合格', Q.quizPass(4, 5) && !Q.quizPass(3, 5));
+
+/* ---------- つづきの あいことば ---------- */
+const akData = { stages: { dan: true, kaiwa: true, final: true }, stats: { dan: { ok: 9, ng: 1 }, kaiwa: { ok: 1, ng: 3 }, kuten: { ok: 3, ng: 2 } }, medals: { asagao: { best: 'gold' }, hanabi: { best: 'zannen' }, neko: { best: 'bronze' } } };
+const ak = Q.akEncode(akData), back = Q.akDecode(ak);
+t('あいことばは 24字', ak && Array.from(ak).length === Q.AK_LEN && Array.from(ak).every(c => Q.AK.includes(c)), ak);
+t('あいことばで もどる（ステージ・メダル・きろく）', back && !back.error && J(Object.keys(back.stages).sort()) === J(['dan', 'final', 'kaiwa'])
+    && back.medals.asagao === 'gold' && back.medals.hanabi === 'zannen' && back.medals.neko === 'bronze' && back.stats.dan === 1 && back.stats.kaiwa === 3 && back.stats.kuten === 2, J(back));
+const full = { stages: Object.fromEntries(Q.STAGES.map(x => [x, true])), stats: Object.fromEntries(Q.RULES.map(r => [r.id, { ok: 0, ng: 3 }])), medals: Object.fromEntries(Q.TEXTS.map(d => [d.id, { best: 'gold' }])) };
+t('ぜんぶ そろっても 24字に 入る', Q.akEncode(full) && J(Object.keys(Q.akDecode(Q.akEncode(full)).stages).sort()) === J(Object.keys(full.stages).sort()));
+t('なにも ない ときも つくれる', Q.akEncode({}) && J(Q.akDecode(Q.akEncode({}))) === J({ medals: {}, stats: {}, stages: {} }));
+let typo = 0;
+const akc = Array.from(ak);
+akc.forEach((c, i) => Q.AK.split('').forEach(d => { if (d === c) return; const x = akc.slice(); x[i] = d; if (!Q.akDecode(x.join('')).error) typo++; }));
+t('1字 うちまちがえると わかる', typo === 0, typo);
+t('あいだの 空白・カタカナは だいじょうぶ', !Q.akDecode(Q.akGroups(ak)).error && !Q.akDecode(ak.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))).error);
+t('みじかい あいことばは ×', Q.akDecode(ak.slice(0, 20)).error === 'len');
+
 const ngs = rows.filter(r => !r.ok);
 for (const r of ngs) console.log('NG', r.name, r.detail);
 console.log(ngs.length ? `${ngs.length}こ まちがい（ぜんぶで ${rows.length}こ）` : `ぜんぶ OK（${rows.length}こ）`);
