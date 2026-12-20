@@ -477,6 +477,8 @@
         hint: 'ながい はりを ' + d + '分ぶん ' + (after ? 'すすめて' : 'もどして') + ' 考えましょう。60分で 1時間です。',
         explain: timeStr(h, m) + 'から ' + d + '分' + (after ? 'すすむと' : 'もどると') + '、' + ans + 'に なります。',
         visual: { type: 'clock', h: h, m: m },
+        /* うごかせる 時計（やってみる・れんしゅう）。はじめの 時こくから うごかして 考える */
+        tool: { type: 'clock', h: h, m: m },
         check: { kind: 'clock-shift', h: h, m: m, d: after ? d : -d }
       };
     }
@@ -498,6 +500,7 @@
         choices: q.choices, answer: q.answer, machigai: q.machigai,
         hint: 'ながい はりが 何目もり すすんだか 数えましょう。60分で 1時間です。',
         explain: timeStr(h, m) + 'から ' + timeStr(t.h, t.m) + 'までは ' + dur + '分間です。',
+        tool: { type: 'clock', h: h, m: m },
         check: { kind: 'clock-duration', h: h, m: m, h2: t.h, m2: t.m }
       };
     }
@@ -572,6 +575,7 @@
       choices: q.choices, answer: q.answer, machigai: q.machigai,
       hint: timeStr(h, m) + 'の ' + d2 + '分あとを 考えましょう。60分で 1時間です。',
       explain: timeStr(h, m) + 'から ' + d2 + '分たつと、' + ans + 'に なります。',
+      tool: { type: 'clock', h: h, m: m },
       check: { kind: 'clock-shift', h: h, m: m, d: d2 }
     };
   }

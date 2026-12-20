@@ -800,6 +800,31 @@
   .hint-box { background: #fff8d6; border: 2px dashed #e0a800; }
   .fb-star { width: 44px; height: 44px; }
   .q-nav { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  /* 考える どうぐ（うごかせる 時計）：問題の 右に ならべる */
+  .question:has(> .tool-panel) {
+    display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto auto 1fr auto;
+    column-gap: 28px; justify-items: center; align-items: start;
+  }
+  .question:has(> .tool-panel) > * { grid-column: 1; }
+  .question:has(> .tool-panel) > .tool-panel { grid-column: 2; grid-row: 1 / 5; }
+  .question:has(> .tool-panel) > .q-nav { grid-column: 1 / -1; grid-row: 5; }
+  .question:has(> .tool-panel) .q-text { font-size: 30px; }
+  .question:has(> .tool-panel) .q-choices { grid-template-columns: repeat(2, minmax(220px, 330px)); }
+  .question:has(> .tool-panel) .q-feedback { max-width: 760px; }
+  .tool-panel {
+    background: #fff8e6; border: 3px solid #f0c060; border-radius: 20px; padding: 8px 14px 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .tool-title { font-size: 20px; font-weight: bold; color: #8a5a00; }
+  .ct-svg { width: 230px; height: 230px; touch-action: none; cursor: grab; user-select: none; }
+  .ct-moved { font-size: 22px; font-weight: bold; color: #1565c0; min-height: 34px; text-align: center; }
+  .ct-btns { display: grid; grid-template-columns: repeat(4, 80px); gap: 6px; }
+  .ct-btn, .ct-reset {
+    min-height: 64px; font-size: 17px; font-weight: bold; line-height: 1.2;
+    background: #fff; border: 3px solid #8fb8ec; border-radius: 14px; color: #123;
+  }
+  .ct-reset { min-width: 200px; font-size: 19px; }
+  .ct-btn:active, .ct-reset:active { transform: translateY(1px); }
 
   .result { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
   .result-img { width: 140px; height: 140px; object-fit: contain; }

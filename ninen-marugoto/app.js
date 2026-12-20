@@ -2897,9 +2897,121 @@
     };
     viewQuestion();
   }
+  /* ---- 考える どうぐ（うごかせる 時計 など） ----
+     問題の tool: { type, ... } を 見て、問題の 右に 出す。答えは 出さず、
+     子どもが 自分で うごかして 数える ための もの。 */
+  function clockFaceSvg() {
+    /* 時計の 目もりと 数字（visualHtml の 時計と 同じ 形） */
+    var cx = 110, cy = 110, R = 100, out = '';
+    for (var i = 0; i < 60; i++) {
+      var a = i * 6 * Math.PI / 180, big = i % 5 === 0;
+      out += '<line x1="' + (cx + (R - (big ? 14 : 8)) * Math.sin(a)).toFixed(1) +
+        '" y1="' + (cy - (R - (big ? 14 : 8)) * Math.cos(a)).toFixed(1) +
+        '" x2="' + (cx + (R - 3) * Math.sin(a)).toFixed(1) +
+        '" y2="' + (cy - (R - 3) * Math.cos(a)).toFixed(1) +
+        '" stroke="#555" stroke-width="' + (big ? 3.5 : 1.6) + '"/>';
+    }
+    for (var n = 1; n <= 12; n++) {
+      var na = n * 30 * Math.PI / 180;
+      out += '<text x="' + (cx + (R - 30) * Math.sin(na)).toFixed(1) +
+        '" y="' + (cy - (R - 30) * Math.cos(na) + 9).toFixed(1) +
+        '" text-anchor="middle" font-size="25" font-weight="bold" fill="#333">' + n + '</text>';
+    }
+    return out;
+  }
+  /* うごかした 分の おうぎ形（60分より 多い ときは 1まわり ぶん） */
+  function clockSweepPath(startMin, moved) {
+    var cx = 110, cy = 110, r = 92;
+    if (!moved) return '';
+    if (Math.abs(moved) >= 60) {
+      return 'M' + cx + ',' + (cy - r) + ' A' + r + ',' + r + ' 0 1,1 ' + (cx - 0.01) + ',' + (cy - r) + ' Z';
+    }
+    var a0 = startMin * 6 * Math.PI / 180, a1 = (startMin + moved) * 6 * Math.PI / 180;
+    var x0 = cx + r * Math.sin(a0), y0 = cy - r * Math.cos(a0);
+    var x1 = cx + r * Math.sin(a1), y1 = cy - r * Math.cos(a1);
+    var large = Math.abs(moved) > 30 ? 1 : 0, sweep = moved > 0 ? 1 : 0;
+    return 'M' + cx + ',' + cy + ' L' + x0.toFixed(1) + ',' + y0.toFixed(1) +
+      ' A' + r + ',' + r + ' 0 ' + large + ',' + sweep + ' ' + x1.toFixed(1) + ',' + y1.toFixed(1) + ' Z';
+  }
+  var TOOLS = {
+    clock: {
+      html: function () {
+        return '<div class="tool-panel clock-tool">' +
+          '<div class="tool-title">うごかせる とけい</div>' +
+          '<svg class="ct-svg" viewBox="0 0 220 220" role="img" aria-label="うごかせる 時計">' +
+          '<circle cx="110" cy="110" r="104" fill="#fff" stroke="#d97706" stroke-width="7"/>' +
+          '<path class="ct-sweep" d="" fill="#9fd3ff" fill-opacity="0.55"/>' +
+          clockFaceSvg() +
+          '<line class="ct-hour" x1="110" y1="110" x2="110" y2="58" stroke="#333" stroke-width="10" stroke-linecap="round"/>' +
+          '<line class="ct-min" x1="110" y1="110" x2="110" y2="30" stroke="#1565c0" stroke-width="6" stroke-linecap="round"/>' +
+          '<circle class="ct-knob" cx="110" cy="30" r="11" fill="#1565c0" fill-opacity="0.25" stroke="#1565c0" stroke-width="2"/>' +
+          '<circle cx="110" cy="110" r="8" fill="#d97706"/></svg>' +
+          '<div class="ct-moved" aria-live="polite"></div>' +
+          '<div class="ct-btns">' +
+          '<button type="button" class="ct-btn" data-d="-5">' + rubyHtml('5分') + '<br>もどす</button>' +
+          '<button type="button" class="ct-btn" data-d="-1">' + rubyHtml('1分') + '<br>もどす</button>' +
+          '<button type="button" class="ct-btn" data-d="1">' + rubyHtml('1分') + '<br>すすめる</button>' +
+          '<button type="button" class="ct-btn" data-d="5">' + rubyHtml('5分') + '<br>すすめる</button>' +
+          '</div>' +
+          '<button type="button" class="ct-reset">はじめに もどす</button>' +
+          '</div>';
+      },
+      bind: function (el, tool) {
+        var start = (tool.h % 12) * 60 + tool.m, moved = 0;
+        var svg = el.querySelector('.ct-svg');
+        function draw() {
+          var t = start + moved, mm = ((t % 60) + 60) % 60;
+          var hourDeg = (((t / 60) % 12) + 12) % 12 * 30, minDeg = mm * 6;
+          el.querySelector('.ct-hour').setAttribute('transform', 'rotate(' + hourDeg.toFixed(2) + ' 110 110)');
+          el.querySelector('.ct-min').setAttribute('transform', 'rotate(' + minDeg + ' 110 110)');
+          el.querySelector('.ct-knob').setAttribute('transform', 'rotate(' + minDeg + ' 110 110)');
+          el.querySelector('.ct-sweep').setAttribute('d', clockSweepPath(start % 60, moved));
+          var abs = Math.abs(moved);
+          var amount = abs >= 60 ? Math.floor(abs / 60) + '時間' + (abs % 60 ? abs % 60 + '分' : '') : abs + '分';
+          el.querySelector('.ct-moved').innerHTML = moved === 0 ? 'ながい はりを うごかして みよう' :
+            rubyHtml(amount + (moved > 0 ? ' すすめた' : ' もどした'));
+        }
+        el.querySelectorAll('.ct-btn').forEach(function (b) {
+          b.onclick = function () { moved += parseInt(b.getAttribute('data-d'), 10); draw(); };
+        });
+        el.querySelector('.ct-reset').onclick = function () { moved = 0; draw(); };
+        /* ながい はりを ゆびで まわす（1分ずつ。12を こえると 時も すすむ） */
+        var dragging = false, lastMin = 0;
+        function minAt(ev) {
+          var r = svg.getBoundingClientRect();
+          var x = (ev.clientX - r.left) / r.width * 220 - 110, y = (ev.clientY - r.top) / r.height * 220 - 110;
+          var ang = Math.atan2(x, -y) * 180 / Math.PI;
+          return Math.round(((ang + 360) % 360) / 6) % 60;
+        }
+        svg.addEventListener('pointerdown', function (ev) {
+          /* さわった ところへ ながい はりを もって くる（近い ほうへ まわす） */
+          dragging = true; lastMin = minAt(ev);
+          var handMin = (((start + moved) % 60) + 60) % 60, jump = lastMin - handMin;
+          if (jump > 30) jump -= 60;
+          if (jump < -30) jump += 60;
+          if (jump) { moved += jump; draw(); }
+          try { svg.setPointerCapture(ev.pointerId); } catch (e) { /* なくても よい */ }
+          ev.preventDefault();
+        });
+        svg.addEventListener('pointermove', function (ev) {
+          if (!dragging) return;
+          var cur = minAt(ev), diff = cur - lastMin;
+          if (diff > 30) diff -= 60;
+          if (diff < -30) diff += 60;
+          if (diff) { moved += diff; lastMin = cur; draw(); }
+        });
+        ['pointerup', 'pointercancel'].forEach(function (k) {
+          svg.addEventListener(k, function () { dragging = false; });
+        });
+        draw();
+      }
+    }
+  };
+  function toolHtml(tool) { return TOOLS[tool.type] ? TOOLS[tool.type].html(tool) : ''; }
   function viewQuestion() {
     var s = session, u = s.unit;
     var q = s.queue[s.index];
+    var useTool = !!(q.tool && s.mode !== 'tashikame' && TOOLS[q.tool.type]);
     app.innerHTML = unitShell(u, s.mode,
       (s.mode === 'tashikame' ? '' : kanjiGroupBar(u)) +
       '<div class="question">' +
@@ -2914,7 +3026,10 @@
         return '<span class="dot' + (i < s.index ? ' done' : i === s.index ? ' on' : '') + '"></span>';
       }).join('') + '</span></div>' +
       '<div class="q-text">' + esc(q.text) + '</div>' +
-      visualHtml(q.visual) +
+      /* うごかせる 時計：やってみる・れんしゅうで 右に 出す（さいごの チャレンジは 出さない）。
+         時計の 絵が ある 問題は、その 絵の かわりに うごかせる 時計を 出す */
+      (useTool && q.visual && q.visual.type === q.tool.type ? '' : visualHtml(q.visual)) +
+      (useTool ? toolHtml(q.tool) : '') +
       (q.trace
         ? '<div class="trace-wrap"><canvas class="trace-canvas" id="trace-canvas" width="340" height="340"></canvas>' +
           '<div class="trace-btns"><button class="sub-btn" id="btn-trace-clear">けす</button>' +
@@ -2929,6 +3044,7 @@
       '</div></div>');
     bindUnitShell(u);
     bindKanjiGroupBar(u, function () { startSession(u, s.mode); });
+    if (useTool) TOOLS[q.tool.type].bind(app.querySelector('.tool-panel'), q.tool);
     var fb = document.getElementById('q-feedback');
     var nextBtn = document.getElementById('btn-next-q');
     var hintBtn = document.getElementById('btn-hint');

@@ -3669,6 +3669,25 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('2択：国語の「同じ／ちがう」「正しい／正しくない」「小さく／大きく」などは 2つ', ng2.length === 0, ng2.join(' / '));
 }
 
+/* ---------- うごかせる 時計（2026-12-20 要望） ---------- */
+{
+  const u03 = UNITS.find(u => u.id === 'sansu-03');
+  let withTool = 0, badTool = 0, readTool = 0;
+  for (let i = 0; i < 3000; i++) {
+    const q = u03.mondai.make(M.makeRng(61000 + i), i % 4, 'renshu', 0);
+    const c = q.check || {};
+    if (c.kind === 'clock-shift' || c.kind === 'clock-duration') {
+      withTool++;
+      if (!q.tool || q.tool.type !== 'clock' || q.tool.h !== c.h || q.tool.m !== c.m) badTool++;
+    } else if (q.tool) readTool++;
+  }
+  t('うごかせる 時計：○分あと・まえ、何分間、文章題には はじめの 時こくの 時計を つける',
+    withTool > 0 && badTool === 0 && readTool === 0, withTool + ' ' + badTool + ' ' + readTool);
+  const appT = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  t('うごかせる 時計：さいごの チャレンジでは 出さない',
+    /useTool = !!\(q\.tool && s\.mode !== 'tashikame'/.test(appT));
+}
+
 /* ---------- 結果 ---------- */
 let fail = 0;
 rows.forEach(r => {
