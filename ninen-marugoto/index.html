@@ -1003,13 +1003,14 @@
     background: none; border: none; padding: 0;
     display: flex; flex-direction: column; align-items: center;
   }
-  .sea-island-bob { display: block; width: 100%; animation: island-bob 4.6s ease-in-out infinite; }
+  .sea-island-bob { display: block; width: 56%; animation: island-bob 4.6s ease-in-out infinite; }
   @keyframes island-bob {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-5px); }
   }
   .sea-island-img {
-    width: 100%; aspect-ratio: 1.45; border-radius: 0;
+    /* しまの え（rpg-islands-cut.svg）は 1こ 50×50 の 正方形。わくも 正方形に しないと となりの しまの 絵が ずれて 見える */
+    display: block; width: 100%; aspect-ratio: 1; border-radius: 0;
     filter: drop-shadow(0 7px 6px rgba(0, 70, 110, 0.45));
     transition: transform 0.15s ease;
   }
@@ -1020,15 +1021,15 @@
   .sea-island.not-ready { opacity: 0.55; cursor: default; }
   .sea-island.not-ready .sea-island-img { filter: grayscale(0.85) drop-shadow(0 5px 5px rgba(0,70,110,0.4)); }
   .sea-island-label {
-    margin-top: -7%; padding: 2px 5px 3px; border-radius: 10px; text-align: center;
+    margin-top: -10px; padding: 1px 4px 2px; border-radius: 10px; text-align: center;
     background: rgba(255, 255, 255, 0.88); box-shadow: 0 2px 6px rgba(0, 60, 90, 0.3);
-    display: flex; flex-direction: column; line-height: 1.12; max-width: 104%;
+    display: flex; flex-direction: column; line-height: 1.1; max-width: 118%;
   }
   .sea-island.kokugo .sea-island-label { border-bottom: 4px solid #f2a7bb; }
   .sea-island.sansu .sea-island-label { border-bottom: 4px solid #6ea8e8; }
   .sea-island.cleared .sea-island-label { background: rgba(255, 240, 180, 0.95); border-bottom-color: #f0a500; }
   .sea-island-name { font-size: 13px; font-weight: bold; white-space: nowrap; }
-  .sea-island-unit { font-size: 10.5px; color: #555; line-height: 1.05; }
+  .sea-island-unit { font-size: 10.5px; color: #555; line-height: 1.02; }
   .sea-medal {
     display: inline-flex; width: 20px; height: 20px; font-size: 12px; border-width: 2px;
     vertical-align: -3px; margin-right: 2px;
@@ -1259,7 +1260,8 @@
     image-rendering: pixelated; width: 34px; height: 34px; flex: none;
   }
   .pixel-medal:not(.got) { filter: grayscale(1); opacity: .38; }
-  .sea-medal { width: 24px; height: 24px; vertical-align: -6px; }
+  /* メダルで ラベルが 高く ならないよう 上下を はみ出させる（下の 島の 絵に かさならない） */
+  .sea-medal { width: 22px; height: 22px; vertical-align: -5px; margin-top: -5px; margin-bottom: -5px; }
   .card-medal { width: 76px; height: 76px; position: static; }
   .result-medal { width: 120px; height: 120px; }
   .medal-card.got { border-color: #10265c; background: #fff3b0; }

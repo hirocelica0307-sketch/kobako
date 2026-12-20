@@ -3921,6 +3921,24 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('画面：答えの あとの 説明は 下の ならび（ヒント｜説明｜つぎへ）の まん中に 出し、ボタンに かさならない',
     /'<div class="q-nav">' \+[\s\S]{0,260}'<div class="q-feedback" id="q-feedback"><\/div>' \+\s*'<button class="main-btn" id="btn-next-q"/.test(appC) &&
     /\.q-feedback \{ flex: 1; min-width: 0; height: 104px;/.test(htmlC) && /\.q-feedback > \* \{ max-height: 104px; overflow-y: auto;/.test(htmlC));
+  t('ちず：しまの 絵の わくは 正方形（8×4 の 絵の シートと ずれない）', (function () {
+    var m = /\.sea-island-img \{[^}]*\}/.exec(htmlC);
+    var svg = fs.readFileSync(path.join(__dirname, 'assets/img/rpg-islands-cut.svg'), 'utf8');
+    return !!m && /aspect-ratio: 1;/.test(m[0]) && /width="400" height="200"/.test(svg) &&
+      /\.sprite \{[^}]*background-size: 800% 400%/.test(htmlC);
+  })());
+  t('ちず：32の しまの 場所は ぜんぶ 画面の 中で、かさならない ならび', (function () {
+    var b = appC.slice(appC.indexOf('var MAP_SPOTS'), appC.indexOf('function viewRpgMap'));
+    var pts = (b.match(/\[\d+(\.\d+)?, \d+(\.\d+)?\]/g) || []).map(function (x) { return JSON.parse(x); });
+    var ok = pts.length === 32;
+    pts.forEach(function (a, i) {
+      if (a[0] < 6 || a[0] > 94 || a[1] < 14 || a[1] > 89) ok = false;
+      pts.forEach(function (c, j) {
+        if (i < j && Math.abs(a[0] - c[0]) < 10 && Math.abs(a[1] - c[1]) < 17) ok = false;
+      });
+    });
+    return ok;
+  })());
   t('たいせん：カードが 5まい そろうまでは たいせん できない（カードを かさない）',
     appC.includes('function viewBattleLocked') && appC.includes('if (!deckReady()) { viewBattleLocked(); return; }') &&
     (appC.match(/if \(!deckReady\(\)\)/g) || []).length >= 4 && !appC.includes('LOAN_ORDER'));
