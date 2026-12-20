@@ -202,7 +202,7 @@
   "pattern": "average",
   "pattern_ja": "平均タイプ",
   "island": "右手／算数「たし算とひき算」",
-  "obtain": "さいごのチャレンジ全問正解を累計10回",
+  "obtain": "さいごのチャレンジ全問正解を累計3回",
   "obtain_type": "special_condition",
   "art_source": "weapons/sword/weapon-sword-09.png"
  },
@@ -225,7 +225,7 @@
   "pattern": "vertical_horizontal",
   "pattern_ja": "上下／左右タイプ",
   "island": "右手／算数「たし算とひき算」",
-  "obtain": "ひとり対戦で30回勝つ",
+  "obtain": "ひとり対戦で5回勝つ",
   "obtain_type": "special_condition",
   "art_source": "weapons/sword/weapon-sword-10.png"
  },
@@ -455,7 +455,7 @@
   "pattern": "vertical_horizontal",
   "pattern_ja": "上下／左右タイプ",
   "island": "左手／算数「ひっ算(1)」",
-  "obtain": "国語の島を全部3回ずつクリア",
+  "obtain": "国語の島を全部クリア",
   "obtain_type": "special_condition",
   "art_source": "weapons/shield/weapon-shield-10.png"
  },
@@ -915,7 +915,7 @@
   "pattern": "one_direction",
   "pattern_ja": "一方向タイプ",
   "island": "体／算数「ひっ算(2)」",
-  "obtain": "ひとり対戦で30回勝つ",
+  "obtain": "ひとり対戦で10回勝つ",
   "obtain_type": "special_condition",
   "art_source": "weapons/armor/weapon-armor-10.png"
  },
@@ -1582,7 +1582,7 @@
   "pattern": "vertical_horizontal",
   "pattern_ja": "上下／左右タイプ",
   "island": "右手／国語「話す・聞くメモ」",
-  "obtain": "さいごのチャレンジ全問正解を累計10回",
+  "obtain": "さいごのチャレンジ全問正解を累計5回",
   "obtain_type": "special_condition",
   "art_source": "weapons/staff/weapon-staff-09.png"
  },
@@ -1605,7 +1605,7 @@
   "pattern": "vertical_horizontal",
   "pattern_ja": "上下／左右タイプ",
   "island": "右手／国語「話す・聞くメモ」",
-  "obtain": "ひとり対戦で30回勝つ",
+  "obtain": "ひとり対戦で15回勝つ",
   "obtain_type": "special_condition",
   "art_source": "weapons/staff/weapon-staff-10.png"
  },
@@ -1835,7 +1835,7 @@
   "pattern": "vertical_horizontal",
   "pattern_ja": "上下／左右タイプ",
   "island": "頭／算数「三角形と四角形」",
-  "obtain": "国語の島を全部3回ずつクリア",
+  "obtain": "国語の島を全部2回ずつクリア",
   "obtain_type": "special_condition",
   "art_source": "weapons/wizard-hat/weapon-wizard-hat-10.png"
  },
@@ -2502,7 +2502,7 @@
   "pattern": "vertical_horizontal",
   "pattern_ja": "上下／左右タイプ",
   "island": "左手／国語「かん字（2年の160字",
-  "obtain": "算数の島を全部3回ずつクリア",
+  "obtain": "算数の島を全部クリア",
   "obtain_type": "special_condition",
   "art_source": "weapons/magic-book/weapon-magic-book-09.png"
  },
@@ -2985,7 +2985,7 @@
   "pattern": "diagonal",
   "pattern_ja": "斜めタイプ",
   "island": "右手／国語「はんたい・にたいみのことば」",
-  "obtain": "ひとり対戦で30回勝つ",
+  "obtain": "ひとり対戦で20回勝つ",
   "obtain_type": "special_condition",
   "art_source": "weapons/bow/weapon-bow-10.png"
  },
@@ -4342,7 +4342,7 @@
   "pattern": "diagonal",
   "pattern_ja": "斜めタイプ",
   "island": "算数「ひょうとグラフ」",
-  "obtain": "さいごのチャレンジ全問正解を累計10回",
+  "obtain": "さいごのチャレンジ全問正解を累計15回",
   "obtain_type": "special_condition",
   "art_source": "weapons/companion-ne/weapon-companion-ne-09.png"
  },
@@ -4572,7 +4572,7 @@
   "pattern": "average",
   "pattern_ja": "平均タイプ",
   "island": "算数「時こくと時間」",
-  "obtain": "算数の島を全部3回ずつクリア",
+  "obtain": "算数の島を全部2回ずつクリア",
   "obtain_type": "special_condition",
   "art_source": "weapons/companion-usagi/weapon-companion-usagi-09.png"
  },
@@ -4802,7 +4802,7 @@
   "pattern": "average",
   "pattern_ja": "平均タイプ",
   "island": "算数「かけ算のきまり」",
-  "obtain": "32の島を全部3回ずつクリア",
+  "obtain": "32の島を全部2回ずつクリア",
   "obtain_type": "special_condition",
   "art_source": "weapons/companion-hitsuji/weapon-companion-hitsuji-09.png"
  },
@@ -5032,7 +5032,7 @@
   "pattern": "average",
   "pattern_ja": "平均タイプ",
   "island": "算数「しきと計算」",
-  "obtain": "さいごのチャレンジ全問正解を累計10回",
+  "obtain": "さいごのチャレンジ全問正解を累計20回",
   "obtain_type": "special_condition",
   "art_source": "weapons/companion-saru/weapon-companion-saru-09.png"
  },
@@ -5722,7 +5722,7 @@
   "pattern": "one_direction",
   "pattern_ja": "一方向タイプ",
   "island": "算数「100をこえる数」",
-  "obtain": "さいごのチャレンジ全問正解を累計10回",
+  "obtain": "さいごのチャレンジ全問正解を累計25回",
   "obtain_type": "special_condition",
   "art_source": "weapons/companion-ushi/weapon-companion-ushi-09.png"
  },
@@ -5952,7 +5952,7 @@
   "pattern": "diagonal",
   "pattern_ja": "斜めタイプ",
   "island": "国語「かたかなで書くことば」",
-  "obtain": "算数の島を全部3回ずつクリア",
+  "obtain": "算数の島を全部4回ずつクリア",
   "obtain_type": "special_condition",
   "art_source": "weapons/companion-tora/weapon-companion-tora-09.png"
  },
@@ -6182,7 +6182,7 @@
   "pattern": "average",
   "pattern_ja": "平均タイプ",
   "island": "算数「1000をこえる数」",
-  "obtain": "32の島を全部3回ずつクリア",
+  "obtain": "32の島を全部4回ずつクリア",
   "obtain_type": "special_condition",
   "art_source": "weapons/companion-tatsu/weapon-companion-tatsu-09.png"
  },
@@ -6412,7 +6412,7 @@
   "pattern": "vertical_horizontal",
   "pattern_ja": "上下／左右タイプ",
   "island": "国語「ことばあそび・むかしからの言い方」",
-  "obtain": "さいごのチャレンジ全問正解を累計10回",
+  "obtain": "さいごのチャレンジ全問正解を累計30回",
   "obtain_type": "special_condition",
   "art_source": "weapons/companion-hebi/weapon-companion-hebi-09.png"
  },
@@ -6642,7 +6642,7 @@
   "pattern": "diagonal",
   "pattern_ja": "斜めタイプ",
   "island": "国語「じゅんじょ」",
-  "obtain": "算数の島を全部3回ずつクリア",
+  "obtain": "算数の島を全部5回ずつクリア",
   "obtain_type": "special_condition",
   "art_source": "weapons/companion-uma/weapon-companion-uma-09.png"
  },
@@ -6872,7 +6872,7 @@
   "pattern": "vertical_horizontal",
   "pattern_ja": "上下／左右タイプ",
   "island": "国語「なかまになることば」",
-  "obtain": "32の島を全部3回ずつクリア",
+  "obtain": "32の島を全部6回ずつクリア",
   "obtain_type": "special_condition",
   "art_source": "weapons/companion-inoshishi/weapon-companion-inoshishi-09.png"
  },

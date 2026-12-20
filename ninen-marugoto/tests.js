@@ -6,7 +6,7 @@ const vm = require('vm');
 
 const box = {};
 const ctx = vm.createContext({ globalThis: box, console });
-['data/youryou.js', 'data/kanji.js', 'data/furigana.js', 'data/kokugo.js', 'data/sansu.js', 'app.js'].forEach(f => {
+['data/youryou.js', 'data/kanji.js', 'data/furigana.js', 'data/kokugo.js', 'data/sansu.js', 'data/cards.js', 'card-game.js', 'app.js'].forEach(f => {
   vm.runInContext(fs.readFileSync(path.join(__dirname, f), 'utf8'), ctx, { filename: f });
 });
 const M = box.Marugoto, Y = box.MarugotoYouryou, K = box.MarugotoKanji;
@@ -96,8 +96,7 @@ UNITS.forEach(u => {
   (u.links || []).forEach(l => childStrings.push(l.name));
 });
 childStrings.push(...M.UI_TEXT);
-M.RPG.forEach(r => childStrings.push(r[0], r[1], r[2]));
-childStrings.push(...M.HERO_PATTERNS);
+M.RPG.forEach(r => childStrings.push(r[0], r[1], M.rpgOf(M.UNIT_ORDER[M.RPG.indexOf(r)]).medal));
 const bad1 = [...new Set(childStrings.filter(Boolean).flatMap(badKanji))];
 t('単元名・説明・画面の言葉は1・2年の漢字だけ', bad1.length === 0, bad1);
 
@@ -2914,40 +2913,47 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     kokugo10.wakaru[0].scene === 'scene-kanji' &&
     kokugo10.wakaru.every(w => w.visual && w.visual.type === 'kanji') &&
     kokugo10.tashikame.count === 5 && kokugo10.tashikame.goukaku === 4);
-  /* あいことば：漢字単元の記録も1単元分として往復する（39字） */
+  /* あいことば：漢字単元の クリア回数も 1単元分として往復する（38字） */
   const stK = M.newState(3);
-  stK.hero = 3;
-  stK.units['kokugo-10'] = { level: 3, tashikame: 3, cleared: true };
+  stK.units['kokugo-10'] = { level: 3, tashikame: 3, clears: 7, cleared: true };
   const codeK = M.akEncode(stK, 3);
-  t('漢字：あいことば39字で漢字単元の記録が往復する',
-    Array.from(codeK).length === 39 &&
-    J(M.akDecode(codeK, 3).st.units['kokugo-10']) === J({ level: 3, tashikame: 3, cleared: true }));
+  t('漢字：あいことば38字で漢字単元のクリア回数が往復する',
+    Array.from(codeK).length === 38 &&
+    M.akDecode(codeK, 3).st.units['kokugo-10'].clears === 7);
 }
 
 
 /* ---------- あいことば ---------- */
 {
+  /* あいことばに 入るのは、たね・32の しまの クリア回数・2つの 回数だけ
+     （レベル・たしかめ・デッキは この たんまつだけ） */
+  const recOf = st => J({ seed: st.seed, clears: M.UNIT_ORDER.map(id => st.units[id].clears),
+    perfect: st.perfect, wins: st.wins });
   const rich = M.newState(17);
-  rich.hero = 2;
+  rich.seed = 0xabcde;
   M.UNIT_ORDER.forEach((id, i) => {
-    const tashikame = (i + 1) % 4;
-    rich.units[id] = { level: i % 4, tashikame, cleared: tashikame === 3 || i % 5 === 0 };
+    const clears = i % 16;
+    rich.units[id] = { level: i % 4, tashikame: clears ? 3 : 0, clears, cleared: clears > 0 };
   });
+  rich.perfect = 31; rich.wins = 17;
   const code = M.akEncode(rich, 17);
-  t('あいことばは39字', Array.from(code).length === 39 && M.AK_LEN === 39, M.akGroups(code));
+  t('あいことばは38字', Array.from(code).length === 38 && M.AK_LEN === 38, M.akGroups(code));
   t('あいことばの先頭は「ま」（アプリの印）', code[0] === 'ま');
   t('使う字は32字のひらがなだけ',
     Array.from(code).every(c => M.AK.includes(c)) && new Set(M.AK).size === 32);
-  t('あいことば→もとに戻る', J(M.akDecode(code, 17).st) === J(rich));
+  const back = M.akDecode(code, 17);
+  t('あいことば→もとに戻る（たね・クリア回数・2つの 回数）', !back.error && recOf(back.st) === recOf(rich) && !back.old);
+  t('あいことばには レベルを 入れない（この たんまつだけ）',
+    M.UNIT_ORDER.every(id => back.st.units[id].level === 0));
   t('空白・カタカナまじりでも読める',
-    J(M.akDecode(M.akGroups(code).replace(/[あ-み]/g,
-      c => String.fromCharCode(c.charCodeAt(0) + 0x60)), 17).st) === J(rich));
+    recOf(M.akDecode(M.akGroups(code).replace(/[あ-み]/g,
+      c => String.fromCharCode(c.charCodeAt(0) + 0x60)), 17).st) === recOf(rich));
   let numNg = 0;
   for (let n = 1; n <= 50; n++) if (n !== 17 && !M.akDecode(code, n).error) numNg++;
   t('ちがう出席番号では開けない（1〜50全部）', numNg === 0, numNg);
   let typoOk = 0, typoAll = 0;
   const cs = Array.from(code);
-  for (let i = 1; i < 39; i++) for (const c of M.AK) {
+  for (let i = 1; i < 38; i++) for (const c of M.AK) {
     if (c === cs[i]) continue;
     const x = cs.slice(); x[i] = c; typoAll++;
     if (!M.akDecode(x.join(''), 17).error) typoOk++;
@@ -2955,22 +2961,25 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('1字まちがえたらほぼ開けない', typoOk === 0, `${typoOk}/${typoAll}`);
   t('まなびじま等のあいことば（先頭ちがい）→ app',
     M.akDecode('あ' + code.slice(1), 17).error === 'app');
-  t('字の数がちがう → len', M.akDecode(code.slice(0, 31), 17).error === 'len');
+  t('字の数がちがう → len', M.akDecode(code.slice(0, 30), 17).error === 'len');
   t('ない字 → char', M.akDecode(code.slice(0, 5) + 'ん' + code.slice(6), 17).error === 'char');
   const rng = M.makeRng(42);
   let rnd = 0;
   for (let k = 0; k < 300; k++) {
     const st = M.newState(1 + rng.int(50));
-    st.hero = rng.int(5) === 4 ? null : rng.int(4);
     M.UNIT_ORDER.forEach(id => {
-      const tashikame = rng.int(4);
-      st.units[id] = { level: rng.int(4), tashikame, cleared: tashikame === 3 || rng.int(3) === 0 };
+      const clears = rng.int(3) === 0 ? rng.int(16) : 0;
+      st.units[id] = { level: rng.int(4), tashikame: clears ? 3 : rng.int(3), clears, cleared: clears > 0 };
     });
-    if (J(M.akDecode(M.akEncode(st, st.num), st.num).st) !== J(st)) rnd++;
+    st.perfect = rng.int(32); st.wins = rng.int(32);
+    if (recOf(M.akDecode(M.akEncode(st, st.num), st.num).st) !== recOf(st)) rnd++;
   }
   t('ばらばらの記録300こ、全部戻る', rnd === 0, rnd);
-  t('はじめの記録も戻る',
-    J(M.akDecode(M.akEncode(M.newState(1), 1), 1).st) === J(M.newState(1)));
+  const fresh = M.newState(1);
+  t('はじめの記録も戻る', recOf(M.akDecode(M.akEncode(fresh, 1), 1).st) === recOf(fresh));
+  t('クリア回数は15・回数は31で とまる',
+    M.CLEAR_MAX === 15 && M.COUNTER_MAX === 31 &&
+    M.akDecode(M.akEncode(Object.assign(M.newState(2), { perfect: 99, wins: 40 }), 2), 2).st.perfect === 31);
 }
 
 /* ---------- 素材・ファイル ---------- */
@@ -3067,28 +3076,30 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   const lines = [];
   for (let n = 1; n <= 27; n++) {
     const st = M.newState(n);
-    st.hero = n % 4;
     M.UNIT_ORDER.forEach((id, i) => {
-      const tashikame = (n * 2 + i) % 4;
-      st.units[id] = { level: (n + i) % 4, tashikame, cleared: tashikame === 3 };
+      const clears = (n * 2 + i) % 5;
+      st.units[id] = { level: 0, tashikame: 0, clears, cleared: clears > 0 };
     });
+    st.wins = n;
     lines.push(n + ' ' + M.akGroups(M.akEncode(st, n)));
   }
   const parsed = M.parseClass(lines.join('\n'));
   t('先生：27人分のあいことばで一覧が作れる',
     parsed.rows.length === 27 && parsed.errors.length === 0 &&
     parsed.rows[0].num === 1 && parsed.rows[26].num === 27 &&
-    parsed.rows[0].state.units['kokugo-01'].level === 1 % 4);
+    parsed.rows[0].state.units['kokugo-01'].clears === 2 && parsed.rows[26].state.wins === 27);
   const bad = M.parseClass('1 ' + M.akEncode(M.newState(2), 2) + '\n' +
     '1 ' + M.akEncode(M.newState(1), 1) + '\nへんな行\n99 ' + M.akEncode(M.newState(1), 1));
   t('先生：開けない・重なる・範囲外の行はエラーとして分ける',
     bad.rows.length === 1 && bad.errors.length === 3, J(bad.errors));
   const csv = M.classCsv(parsed.rows);
   const csvLines = csv.split('\r\n');
-  t('先生：CSVは見出し＋27行、たんけんする子・特別メダル数＋32単元分',
-    csvLines.length === 28 && csvLines[0].split(',').length === 35 &&
-    csvLines[1].startsWith('"1"') && csv.includes('合格') &&
-    csv.includes('たんけんする子') && csv.includes('特別メダル数') && csv.includes('特別メダル'));
+  const row1 = csvLines[1].split(',').map(x => x.replace(/"/g, ''));
+  t('先生：CSVは見出し＋27行、集めたカード数・メダル数・2つの回数＋32単元のクリア回数',
+    csvLines.length === 28 && csvLines[0].split(',').length === 37 &&
+    csvLines[1].startsWith('"1"') && csv.includes('集めたカード数（/300）') &&
+    csv.includes('特別メダル数') && csv.includes('クリア回数') &&
+    +row1[1] === M.ownedCards(parsed.rows[0].state).length && +row1[1] > 0 && +row1[4] === 1, csvLines[1]);
   /* 印刷プリント：問題と答えの一致（全単元） */
   let printNg = 0;
   UNITS.forEach(u => {
@@ -3123,51 +3134,33 @@ checkUnit(kokugo15, '国語「読書のきろく」');
 
 /* ---------- ドット絵の島（島・守り手・特別メダル） ---------- */
 {
-  t('島：32島・32ボス・32報酬がそろい、名前が重ならない',
+  t('島：32島・32ボスがそろい、名前が重ならない',
     M.RPG.length === 32 &&
-    [0, 1, 2].every(col => new Set(M.RPG.map(r => r[col])).size === 32) &&
-    M.UNIT_ORDER.every(id => M.rpgOf(id) && M.rpgOf(id).island && M.rpgOf(id).boss && M.rpgOf(id).reward));
-  t('島：スプライトシート4枚（島・まもり手・なかま・たんけんする子）がある',
-    ['rpg-islands-cut.svg', 'rpg-bosses.svg', 'rpg-rewards.svg', 'rpg-heroes.svg']
+    [0, 1].every(col => new Set(M.RPG.map(r => r[col])).size === 32) &&
+    M.UNIT_ORDER.every(id => M.rpgOf(id) && M.rpgOf(id).island && M.rpgOf(id).boss));
+  t('島：スプライトシート（島・まもり手）がある',
+    ['rpg-islands-cut.svg', 'rpg-bosses.svg']
       .every(f => fs.existsSync(path.join(__dirname, 'assets', 'img', f))));
   t('島：ボス戦は全問正解だけクリア（1問まちがえたら失敗）',
     M.bossClear(5, 5) && M.bossClear(10, 10) &&
     !M.bossClear(4, 5) && !M.bossClear(9, 10) && !M.bossClear(0, 5));
   t('島：ボス戦は少し難しめ（レベル+1、上限3・下限1）',
     M.bossLevel(0) === 1 && M.bossLevel(1) === 2 && M.bossLevel(2) === 3 && M.bossLevel(3) === 3);
-  const stageAt = n => {
-    const st = M.newState(1);
-    M.UNIT_ORDER.slice(0, n).forEach(id => { st.units[id].cleared = true; });
-    return M.heroStage(st);
-  };
-  t('島：勇者の成長は5段階（クリア0/4/10/20/32島で上がる）',
-    J(M.HERO_STAGE_AT) === J([0, 4, 10, 20, 32]) &&
-    stageAt(0) === 0 && stageAt(3) === 0 && stageAt(4) === 1 &&
-    stageAt(10) === 2 && stageAt(20) === 3 && stageAt(31) === 3 && stageAt(32) === 4);
-  t('島：勇者は4パターン（男の子/女の子×けんし/まほうつかい）',
-    M.HERO_PATTERNS.length === 4 && new Set(M.HERO_PATTERNS).size === 4);
-  /* あいことば：クリア有無・勇者・成長段階の往復 */
-  let heroNg = 0;
-  [null, 0, 1, 2, 3].forEach(hero => {
-    [0, 4, 10, 20, 32].forEach(n => {
-      const st = M.newState(9);
-      st.hero = hero;
-      M.UNIT_ORDER.slice(0, n).forEach(id => {
-        st.units[id] = { level: 2, tashikame: 3, cleared: true };
-      });
-      const back = M.akDecode(M.akEncode(st, 9), 9).st;
-      if (!back || back.hero !== hero || M.clearedCount(back) !== n ||
-          M.heroStage(back) !== M.heroStage(st)) heroNg++;
-    });
-  });
-  t('島：あいことばにクリア有無・勇者パターン・成長段階が往復する', heroNg === 0, heroNg);
-  /* 旧版32字（版数1）の読み込み：満点＝クリア、勇者は未選択 */
+  /* 旧版32字（版数1）の読み込み：満点＝1回 クリア */
   const old = M.akDecode('まこうまおこぬうみにとなそとままきはおへぬにうたひにきあへてねく', 7);
-  t('島：旧あいことば32字も読める（満点はクリア扱い）',
-    !old.error && old.st.hero === null &&
-    J(old.st.units['kokugo-01']) === J({ level: 2, tashikame: 3, cleared: true }) &&
-    J(old.st.units['sansu-17']) === J({ level: 1, tashikame: 2, cleared: false }) &&
+  t('島：旧あいことば32字も読める（満点は 1回 クリア）',
+    !old.error && old.old === 1 &&
+    J(old.st.units['kokugo-01']) === J({ level: 2, tashikame: 3, clears: 1, cleared: true }) &&
+    J(old.st.units['sansu-17']) === J({ level: 1, tashikame: 2, clears: 0, cleared: false }) &&
     M.clearedCount(old.st) === 1);
+  /* 旧版39字（版数2・勇者つき）の読み込み：クリアした しまは 1回 クリア */
+  const old2 = M.akDecode('まえけひしほあへせはのすこそはのくそいほちほけうたはうせへひすのこへひけちなつ', 12);
+  t('島：旧あいことば39字も読める（クリアした しまは 1回 クリア・勇者は つかわない）',
+    !old2.error && old2.old === 2 && M.clearedCount(old2.st) === 11 &&
+    old2.st.units['kokugo-01'].clears === 1 && old2.st.units['kokugo-02'].clears === 0 &&
+    !('hero' in old2.st) && Array.from(M.akEncode(old2.st, 12)).length === 38);
+  t('島：旧あいことば39字は ちがう 番号では 開けない',
+    !!M.akDecode('まえけひしほあへせはのすこそはのくそいほちほけうたはうせへひすのこへひけちなつ', 13).error);
   const appSrc3 = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   const html3 = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
   t('島：メダルは島ごとに違う特別メダル32種（名前が重ならない）',
@@ -3177,6 +3170,11 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     appSrc3.includes('pixel-medals.svg') && !appSrc3.includes('金メダル'));
   t('島：RPG風の言い方（勇者・成長・装備・ボス戦）は子ども画面にない',
     !/ゆうしゃ|せいちょう|そうび|ボスせん/.test(appSrc3));
+  t('島：勇者・自分の島（見た目の育成）は なくした',
+    !/function (viewHeroSelect|viewOwnIsland|startIslandLife|heroSprite)\b/.test(appSrc3) &&
+    !appSrc3.includes("'#/island'") && !html3.includes('.own-island') &&
+    !fs.existsSync(path.join(__dirname, 'assets', 'img', 'rpg-heroes.svg')) &&
+    !fs.existsSync(path.join(__dirname, 'assets', 'img', 'rpg-own-island-base.svg')));
   t('ドット絵：全画像が小さいドット絵素材で、pixelated表示する',
     html3.includes('image-rendering: pixelated') &&
     fs.readdirSync(path.join(__dirname, 'assets', 'img'))
@@ -3190,103 +3188,24 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('島：あいことば入力はタッチキーボードつき',
     appSrc3.includes('ak-keyboard') && appSrc3.includes('data-ak') &&
     html3.includes('.ak-keyboard'));
-  t('島：地図・自分の島・メダル一覧・ボス戦の画面がある',
-    ['viewRpgMap', 'viewOwnIsland', 'viewMedals', 'viewBossIntro', 'viewHeroSelect']
+  t('島：地図・メダル一覧・ボス戦の画面がある',
+    ['viewRpgMap', 'viewMedals', 'viewBossIntro']
       .every(f => appSrc3.includes('function ' + f)));
-  t('島：地図は海の絵の上に島が浮かぶ（タイルなし・国語/算数の海）',
-    ['rpg-sea.svg', 'rpg-own-island-base.svg', 'rpg-islands-cut.svg']
+  t('島：地図は海の絵の上に島が浮かぶ（タイルなし・国語/算数の海・まん中は カードの ひろば）',
+    ['rpg-sea.svg', 'rpg-islands-cut.svg']
       .every(f => fs.existsSync(path.join(__dirname, 'assets', 'img', f))) &&
-    html3.includes('rpg-sea.svg') && html3.includes('rpg-own-island-base.svg') &&
+    html3.includes('rpg-sea.svg') && appSrc3.includes('map-plaza') &&
     appSrc3.includes('sea-island') && appSrc3.includes('こくごの うみ') &&
     appSrc3.includes('さんすうの うみ') && !appSrc3.includes('island-tile'));
-  t('島：地図の島の置き場所は国語15・算数17、報酬の置き場所は32',
+  t('島：地図の島の置き場所は国語15・算数17',
     (appSrc3.match(/\[\d+(\.\d+)?, \d+(\.\d+)?\]/g) || []).length >= 32 &&
-    appSrc3.includes('MAP_SPOTS') && appSrc3.includes('REWARD_SPOTS'));
-  t('島：自分の島の動きは種類ごと＋reduced-motion対応',
-    ['kind-plant', 'kind-building', 'kind-thing']
-      .every(c => html3.includes('.' + c)) &&
-    html3.includes('prefers-reduced-motion') &&
-    appSrc3.includes("matchMedia('(prefers-reduced-motion: reduce)')"));
-  /* 自分の島：生き物が島の中を自由に動き回る（その場の往復ではない） */
-  t('島：生き物は島の中を歩き回る（行き先・向き反転・速さの違い）',
-    appSrc3.includes('function startIslandLife') &&
-    appSrc3.includes('LAND_POINTS') && appSrc3.includes('SEA_POINTS') &&
-    appSrc3.includes('WALK_SPEED') && appSrc3.includes('clearOfStatics') &&
-    appSrc3.includes('scaleX(') && appSrc3.includes('requestAnimationFrame') &&
-    !html3.includes('reward-wander') && !html3.includes('reward-fly'));
-  t('島：島に馴染む影・煙・勇者の影がある',
-    html3.includes('.reward-shadow') && html3.includes('reward-smoke-rise') &&
-    appSrc3.includes('SMOKE_REWARDS') && appSrc3.includes('hero-shadow'));
-  /* 自分の島：お店や陸の生き物が海・池・浜辺の水際に出ないこと */
-  const spotOk = M.REWARD_SPOTS.map((s, i) => {
-    const kind = M.RPG[i][3];
-    if (kind === 'animal') return M.isIslandWalkPoint(s[0], s[1]);
-    if (kind === 'fly') return M.isIslandSkyPoint(s[0], s[1]);
-    if (i === 21) return M.isIslandPondPoint(s[0], s[1]); /* きんぎょは池 */
-    if (i === 10) return M.isIslandSeaPoint(s[0], s[1]); /* クジラは海 */
-    /* 建物・草木・ものは足もとの左・真ん中・右まで陸の上 */
-    return [s[0] - 0.42 * s[2], s[0], s[0] + 0.42 * s[2]]
-      .every(x => M.isIslandLandPoint(x, s[1] + 0.4));
-  });
-  t('島：報酬32種の置き場所が陸・空・池・海の正しい範囲内',
-    spotOk.every(Boolean),
-    spotOk.map((ok, i) => ok ? '' : M.RPG[i][2]).filter(Boolean).join(','));
-  t('島：勇者の足もとは草地の上（浜辺の水際ではない）',
-    [M.HERO_SPOT[0] - 0.42 * M.HERO_SPOT[2], M.HERO_SPOT[0],
-     M.HERO_SPOT[0] + 0.42 * M.HERO_SPOT[2]]
-      .every(x => M.isIslandLandPoint(x, M.HERO_SPOT[1] + 0.4)));
-  t('島：歩く経由点はすべて歩ける範囲内で、建物・木の足もとではない',
-    M.LAND_POINTS.every(p => M.isIslandWalkPoint(p[0], p[1]) &&
-      !M.islandStaticObstacle(p[0], p[1])));
-  let pathNg = 0;
-  M.LAND_POINTS.forEach((p, i) => {
-    M.LAND_POINTS.forEach((q, j) => {
-      const path = M.islandWalkPath(p, j);
-      if (!path.length) { pathNg++; return; }
-      let prev = p;
-      path.forEach(pt => {
-        if (!M.islandSegmentSafe(prev, pt, (x, y) =>
-          M.isIslandWalkPoint(x, y) && !M.islandStaticObstacle(x, y))) pathNg++;
-        prev = pt;
-      });
-    });
-  });
-  t('島：経由点同士の経路は途中も海・池・足もとに入らない（全組み合わせ）',
-    pathNg === 0, pathNg);
-  let startNg = 0;
-  M.REWARD_SPOTS.forEach((s, i) => {
-    if (M.RPG[i][3] !== 'animal') return;
-    M.LAND_POINTS.forEach((q, j) => {
-      if (!M.islandWalkPath([s[0], s[1]], j).length) startNg++;
-    });
-  });
-  t('島：陸の生き物は最初の場所から全経由点へ安全に行ける', startNg === 0, startNg);
-  t('島：クジラの経由点とその間の線分はすべて海の中',
-    M.SEA_POINTS.every(p => M.isIslandSeaPoint(p[0], p[1])) &&
-    M.SEA_POINTS.every(a => M.SEA_POINTS.every(b =>
-      M.islandSegmentSafe(a, b, (x, y) => M.isIslandSeaPoint(x, y)))));
-  t('島：移動の次の一歩も範囲内か毎回確かめる',
-    appSrc3.includes('actorSafe(a, nx, ny)') &&
-    appSrc3.includes('islandWalkPath([a.x, a.y], to)'));
-  /* 自分の島のコマ送り：羽・手足・しっぽ・葉が4コマで動く */
-  t('島：報酬4コマシートがあり、32報酬×4コマの位置がすべて違う',
-    fs.existsSync(path.join(__dirname, 'assets', 'img', 'rpg-rewards-anim.svg')) &&
-    M.REWARD_FRAMES === 4 &&
-    new Set(Array.from({ length: 32 }, (_, i) =>
-      [0, 1, 2, 3].map(f => M.rewardFramePosition(i, f))).flat()).size === 128 &&
-    M.rewardFramePosition(0, 0) === '0% 0%' &&
-    M.rewardFramePosition(31, 3) === '100% 100%');
-  t('島：コマ送りは移動中と休むときで速さが変わり、草木も回る',
-    appSrc3.includes('function advanceFrame') && appSrc3.includes('function frameFps') &&
-    appSrc3.includes('reward-anim-sprite') && appSrc3.includes('rpg-rewards-anim.svg') &&
-    html3.includes('.reward-anim-sprite { background-size: 1600% 800%; }') &&
-    appSrc3.includes("a.kind === 'plant'"));
+    appSrc3.includes('MAP_SPOTS'));
   /* 段階6仕上げ：あいことば表示のふりがなとモーダルの重なり */
   t('仕上げ：あいことば表示の「自由帳」はふりがな付きで出る（記法がそのまま出ない）',
     appSrc3.includes("esc('{自由帳|じゆうちょう}などにメモをしてね。')") &&
     M.rubyHtml('{自由帳|じゆうちょう}などにメモをしてね。')
       .includes('<ruby>自由帳<rt>じゆうちょう</rt></ruby>'));
-  t('仕上げ：モーダルは自分の島の吹き出し・勇者より前に出る',
+  t('仕上げ：モーダルは 画面の いちばん 前に 出る',
     /\.modal-wrap \{[^}]*z-index: 200/.test(html3));
   t('仕上げ：QRの#k=で開いてもあいことば入力画面が消えない',
     appSrc3.includes("history.replaceState(null, '', location.pathname + location.search + '#/')"));
@@ -3351,16 +3270,16 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   const mk = seed => {
     const r = M.makeRng(seed), st = M.newState(r.range(1, 40));
     M.UNIT_ORDER.forEach(id => {
-      const tk = r.int(4);
-      st.units[id] = { level: r.int(4), tashikame: tk, cleared: tk === 3 };
+      const clears = r.int(3) ? 0 : r.int(16);
+      st.units[id] = { level: r.int(4), tashikame: clears ? 3 : r.int(3), clears, cleared: clears > 0 };
     });
-    st.hero = r.int(4);
+    st.perfect = r.int(32); st.wins = r.int(32);
     return st;
   };
   let sub = 0, miss = 0, extra = 0, wrongState = 0;
   for (let i = 0; i < 60; i++) {
     const st = mk(i + 1), code = M.akEncode(st, st.num), ch = Array.from(code), r = M.makeRng(i + 99);
-    const pos = 1 + r.int(38);
+    const pos = 1 + r.int(37);
     const a = ch.slice(); a[pos] = M.AK[(M.AK.indexOf(a[pos]) + 1 + r.int(31)) % 32];
     const b = ch.slice(); b.splice(pos, 1);
     const c = ch.slice(); c.splice(pos, 0, M.AK[r.int(32)]);
@@ -3382,7 +3301,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('あいことば：2字 ちがう ときは ひらかない（べつの 人の きろくに ならない）',
     !!M.akDecodeFix(two.join(''), st5.num).error);
   t('あいことば：QRコード用の 英数字に して もどせる',
-    M.akFromAscii(M.akToAscii(code5)) === code5 && /^M[0-9a-v]{38}$/.test(M.akToAscii(code5)) &&
+    M.akFromAscii(M.akToAscii(code5)) === code5 && /^M[0-9a-v]{37}$/.test(M.akToAscii(code5)) &&
     M.akFromAscii('xyz') === null);
   const oneOff = Array.from(code5); oneOff[10] = oneOff[10] === 'す' ? 'せ' : 'す';
   const pc = M.parseClass(st5.num + ' ' + oneOff.join(''));
@@ -3498,7 +3417,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   const small = [];
   cssD.replace(/([^{}]+)\{([^{}]*)\}/g, (all, sel, body) => {
     const m = /min-height:\s*(\d+)px/.exec(body);
-    if (m && +m[1] < 64 && /\.(choice|tool|back-btn|sub-btn|mode-tab|ak-key|rpg-main-btn|kj-pick-item)\b/.test(sel)) small.push(sel.trim() + ' ' + m[1]);
+    if (m && +m[1] < 64 && /\.(choice|tool|back-btn|sub-btn|mode-tab|ak-key|rpg-main-btn|kj-pick-item|zk-chip|bm-level|card-big-btn|zk-select)\b/.test(sel)) small.push(sel.trim() + ' ' + m[1]);
     return all;
   });
   t('ボタン：子どもが おす ボタンは 高さ 64px 以上', small.length === 0, small.join(' / '));
@@ -3507,24 +3426,6 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('しまの ちず：メダルは 島の なまえの 中に 入れて 重ならない',
     /class="sea-island-name"[^\n]*sea-medal|sea-medal[^\n]*sea-island-name/.test(appD) || /sea-island-name[\s\S]{0,300}sea-medal/.test(appD));
 
-  /* 自分の島：動かない もの（建物・草木・もの）どうしが 大きく 重ならない */
-  const R = M.RPG, S = M.REWARD_SPOTS, AR = 1.78;
-  const bx = s => { const w = s[2], h = w * AR * 0.9; return [s[0] - w / 2, s[1] - h, s[0] + w / 2, s[1]]; };
-  const ovr = (a0, b0) => {
-    const a = bx(a0), b = bx(b0);
-    const ox = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oy = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
-    if (ox <= 0 || oy <= 0) return 0;
-    return ox * oy / Math.min((a[2] - a[0]) * (a[3] - a[1]), (b[2] - b[0]) * (b[3] - b[1]));
-  };
-  const ground = i => R[i][3] !== 'fly' && i !== 10 && i !== 21;
-  const bad = [];
-  for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) {
-    if (!ground(i) || !ground(j)) continue;
-    const both = R[i][3] !== 'animal' && R[j][3] !== 'animal';
-    const v = ovr(S[i], S[j]);
-    if (v > (both ? 0.25 : 0.4)) bad.push(R[i][2] + '×' + R[j][2] + ' ' + Math.round(v * 100) + '%');
-  }
-  t('自分の島：ごほうびの 置き場所が 大きく 重ならない', bad.length === 0, bad.join(' / '));
 }
 
 /* ---------- 説明書き（README・網羅表） ---------- */
@@ -3768,6 +3669,220 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     }
   });
   t('図：□に 入る 答えが 図の 中の しきや 説明に 書いて いない', leak.length === 0, [...new Set(leak)].slice(0, 5).join(' / '));
+}
+
+/* ---------- カード（2026-12-20：カード集め・3×3の たいせん） ---------- */
+{
+  const CG = box.MarugotoCardGame, C = CG.CARDS;
+  const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, 'cards', 'card-catalog.json'), 'utf8'));
+  const cnt = r => C.filter(c => c.rarity === r).length;
+  t('カード：300まい（ノーマル180・レア80・スーパーレア28・レジェンド12）、番号は1〜300',
+    C.length === 300 && cnt('normal') === 180 && cnt('rare') === 80 && cnt('super_rare') === 28 &&
+    cnt('legend') === 12 && C.every((c, i) => c.id === i + 1));
+  const catNg = catalog.filter(k => {
+    const c = CG.BY_ID[k.id];
+    return !c || c.name !== k.name || c.rarity !== k.rarity || c.up !== k.numbers.up ||
+      c.down !== k.numbers.down || c.left !== k.numbers.left || c.right !== k.numbers.right ||
+      c.pattern !== k.pattern || c.pool !== (k.obtain_type === 'island_pool');
+  }).map(k => k.id);
+  t('カード：数字・名前・レア度・入手方法は カタログ（card-catalog.json）と 同じ', catalog.length === 300 && catNg.length === 0, catNg);
+  t('カード：数字は 1〜9 と A（10）', C.every(c => ['up', 'down', 'left', 'right'].every(s => c[s] >= 1 && c[s] <= 10)));
+  t('カード：画像 cards/card-001〜300.svg が ぜんぶ ある',
+    C.every(c => fs.existsSync(path.join(__dirname, 'cards', 'card-' + String(c.id).padStart(3, '0') + '.svg'))));
+  t('カード：しまで 出るのは ノーマルと レアだけ、スーパーレアと レジェンドは とくべつな 条件',
+    C.every(c => c.pool ? (c.rarity === 'normal' || c.rarity === 'rare') && !c.cond
+      : !!c.cond && (c.rarity === 'super_rare' || c.rarity === 'legend' || c.rarity === 'rare')));
+  t('カード：はこの形（算16）・分数（算17）は いまは カードなし',
+    CG.poolOf('sansu-16').length === 0 && CG.poolOf('sansu-17').length === 0 &&
+    M.UNIT_ORDER.filter(id => id !== 'sansu-16' && id !== 'sansu-17').every(id => CG.poolOf(id).length >= 8));
+  t('カード：レアの 出やすさ 5〜50％（10回目から 50％）',
+    J([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15].map(k => Math.round(CG.rareRate(k) * 100))) ===
+    J([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 50, 50]));
+
+  /* 引き方：たね＋しま＋クリア回数で きまる */
+  let sameNg = 0, dupNg = 0, pityNg = 0, poolNg = 0, stopNg = 0, diff = 0;
+  for (let seed = 1; seed <= 400; seed++) {
+    const s = seed * 2654 + 7;
+    M.UNIT_ORDER.forEach(id => {
+      const pool = CG.poolOf(id), d = CG.islandDraws(s, id, 15), d2 = CG.islandDraws(s, id, 15);
+      if (J(d) !== J(d2)) sameNg++;
+      if (new Set(d.map(x => x.id)).size !== d.length) dupNg++;
+      if (d.length !== pool.length) stopNg++;
+      if (d.some(x => !pool.some(c => c.id === x.id))) poolNg++;
+      if (J(CG.islandDraws(s, id, 4)) !== J(d.slice(0, Math.min(4, d.length)))) sameNg++;
+      /* ノーマルが 5回 つづいたら、レアが のこって いれば つぎは かならず レア */
+      let run = 0;
+      d.forEach(x => {
+        const c = CG.BY_ID[x.id];
+        if (run >= 5) {
+          const raresLeft = pool.filter(p => p.rarity === 'rare' && !d.slice(0, d.indexOf(x)).some(y => y.id === p.id)).length;
+          if (raresLeft && c.rarity !== 'rare') pityNg++;
+        }
+        run = c.rarity === 'normal' ? run + 1 : 0;
+      });
+    });
+    if (J(CG.islandDraws(s, 'sansu-03', 3)) !== J(CG.islandDraws(s + 1, 'sansu-03', 3))) diff++;
+  }
+  t('引き方：同じ たね・同じ しま・同じ 回数なら いつも 同じ カード（400人×32島）', sameNg === 0, sameNg);
+  t('引き方：同じ カードは 2まい 出ない', dupNg === 0, dupNg);
+  t('引き方：その しまの カードだけが 出る', poolNg === 0, poolNg);
+  t('引き方：ぜんぶ あつめたら もう 出ない（クリア回数が 多くても しまの まい数まで）', stopNg === 0, stopNg);
+  t('引き方：ノーマルが 5回 つづいたら つぎは レア（てんじょう）', pityNg === 0, pityNg);
+  t('引き方：たねが ちがうと 出る カードも かわる', diff > 300, diff);
+  t('引き方：クリア 0回なら 1まいも 出ない', CG.islandDraws(123, 'sansu-01', 0).length === 0);
+
+  /* とくべつな 条件 */
+  const rec = (clears, perfect, wins) => {
+    const c = {};
+    M.UNIT_ORDER.forEach((id, i) => { c[id] = typeof clears === 'function' ? clears(id, i) : clears; });
+    return { seed: 99, clears: c, perfect: perfect || 0, wins: wins || 0 };
+  };
+  const owned = r => new Set(CG.ownedIds(r, M.UNIT_ORDER));
+  const has = (r, id) => owned(r).has(id);
+  const allOnce = rec(1, 32);
+  t('とくべつ：32の しまを ぜんぶ クリアで レジェンド No.190、1つ のこると まだ',
+    has(allOnce, 190) && !has(rec((id, i) => i === 31 ? 0 : 1, 31), 190));
+  t('とくべつ：はこの形・分数の クリアも 条件に かぞえる（カードは なくても）',
+    !has(rec((id) => id === 'sansu-16' ? 0 : 1), 190));
+  t('とくべつ：32の しまを ぜんぶ 5回で レジェンド No.250、2・3・4・6回の じょうけんも ある',
+    has(rec(5), 250) && !has(rec(4), 250) &&
+    [209, 239, 269, 299].every(id => CG.BY_ID[id].cond.type === 'all' && !CG.BY_ID[id].cond.subject) &&
+    J([209, 239, 269, 299].map(id => CG.BY_ID[id].cond.n)) === J([2, 3, 4, 6]));
+  t('とくべつ：ひとりで たいせんして 5回 かつと No.10', has(rec(0, 0, 5), 10) && !has(rec(0, 0, 4), 10));
+  t('とくべつ：さいごの チャレンジ 3回 クリアで No.9', has(rec(0, 3, 0), 9) && !has(rec(0, 2, 0), 9));
+  const isl = C.filter(c => c.cond && c.cond.type === 'island');
+  t('とくべつ：しまを 10回 クリアで その しまの カード（スーパーレア・レジェンド）',
+    isl.length >= 10 && isl.every(c => c.cond.n === 10 &&
+      has(rec(id => id === c.cond.unit ? 10 : 0), c.id) && !has(rec(id => id === c.cond.unit ? 9 : 0), c.id)));
+  t('とくべつ：のこりの 数が わかる（あと 3つの しま／あと 2回）',
+    (() => { const p = CG.condProgress({ type: 'all', subject: '', n: 1 }, rec((id, i) => i < 29 ? 1 : 0), M.UNIT_ORDER);
+      const q = CG.condProgress({ type: 'wins', n: 5 }, rec(0, 0, 3), M.UNIT_ORDER);
+      return !p.done && p.left === 3 && p.unit === 'しま' && !q.done && q.left === 2 && q.unit === 'かい'; })());
+  t('カード：あいことばから 同じ カードが そろう（ownedCardsは 記録から 作りなおす）',
+    (() => { const st = M.newState(4); st.units['sansu-03'].clears = 6; st.units['kokugo-01'].clears = 2; st.wins = 5;
+      const back = M.akDecode(M.akEncode(st, 4), 4).st;
+      return J(M.ownedCards(back)) === J(M.ownedCards(st)) && M.ownedCards(st).length === 9; })(),
+    J(M.ownedCards((() => { const st = M.newState(4); st.units['sansu-03'].clears = 6; st.units['kokugo-01'].clears = 2; st.wins = 5; return st; })())));
+
+  /* デッキの きまり */
+  const pick = (r, n, skip) => C.filter(c => c.rarity === r).slice(skip || 0, (skip || 0) + n).map(c => c.id);
+  const [N1, N2, N3, N4, N5] = pick('normal', 5), [R1, R2, R3] = pick('rare', 3),
+    [S1, S2] = pick('super_rare', 2), [L1, L2] = pick('legend', 2);
+  t('デッキ：レジェンド1・スーパーレア1・レア2・ノーマル1 は OK',
+    CG.deckProblem([L1, S1, R1, R2, N1]) === '');
+  t('デッキ：レジェンドは 1まいまで', CG.canAdd([L1], L2) === 'レジェンドは 1まいまで だよ' && !!CG.deckProblem([L1, L2, N1, N2, N3]));
+  t('デッキ：スーパーレアは 1まいまで', /スーパーレアは 1まい/.test(CG.canAdd([S1], S2)));
+  t('デッキ：レアは 2まいまで', /レアは 2まい/.test(CG.canAdd([R1, R2], R3)));
+  t('デッキ：ノーマルが 1まいも ない デッキは つくれない',
+    !!CG.deckProblem([L1, S1, R1, R2, R3]) && !!CG.deckProblem([L1, S1, S2, R1, R2]) && !!CG.canAdd([L1, S1, R1, R2], R3));
+  t('デッキ：5まい ちょうど・同じ カードは だめ',
+    !!CG.deckProblem([N1, N2, N3, N4]) && !!CG.deckProblem([N1, N1, N2, N3, N4]) && CG.deckProblem([N1, N2, N3, N4, N5]) === '');
+  t('カード：たくさん クリアすると 100まい いじょう あつまる',
+    (() => { const st = M.newState(2); st.units['sansu-03'].clears = 15; st.units['kokugo-02'].clears = 15; st.wins = 31; st.perfect = 31;
+      M.UNIT_ORDER.forEach(id => { st.units[id].clears = Math.max(st.units[id].clears, 10); });
+      return M.ownedCards(st).length > 100; })());
+
+  /* たいせんの きまり：仮の カードで たしかめる */
+  const fake = (id, up, right, down, left) => { CG.BY_ID[id] = { id, up, right, down, left, rarity: 'normal' }; return id; };
+  const X = fake(901, 5, 5, 5, 5), LOW = fake(902, 1, 1, 1, 1), HI = fake(903, 9, 9, 9, 9), EQ = fake(904, 5, 5, 5, 5);
+  const A = fake(905, 10, 1, 1, 1);
+  const board = cells => cells.map(c => c ? { id: c[0], owner: c[1] } : null);
+  t('たいせん：上下左右 4つの むきで、大きい 数なら うらがえす',
+    J(CG.flipsFor(board([null, [LOW, 1], null, [LOW, 1], null, [LOW, 1], null, [LOW, 1], null]), 4, X, 0).sort()) === J([1, 3, 5, 7]));
+  t('たいせん：むかいあう 数を くらべる（上の カードの 下の 数）',
+    CG.flipsFor(board([null, [fake(906, 9, 9, 4, 9), 1], null, null, null, null, null, null, null]), 4, X, 0).length === 1 &&
+    CG.flipsFor(board([null, [fake(907, 1, 1, 6, 1), 1], null, null, null, null, null, null, null]), 4, X, 0).length === 0);
+  t('たいせん：同じ 数では うらがえらない', CG.flipsFor(board([null, [EQ, 1], null, null, null, null, null, null, null]), 4, X, 0).length === 0);
+  t('たいせん：A（10）は 9に かつ', CG.flipsFor(board([null, [HI, 1], null, null, null, null, null, null, null]), 4, A, 0).length === 1);
+  t('たいせん：じぶんの カードは うらがえさない', CG.flipsFor(board([null, [LOW, 0], null, null, null, null, null, null, null]), 4, X, 0).length === 0);
+  /* つづけて うらがえらない：0に 弱い カード、1に それに まける カード → 2に 強い カードを おいても 0は かわらない */
+  const chainB = CG.placeCard({ board: board([[LOW, 1], [X, 1], null, null, null, null, null, null, null]), hands: [[HI], [LOW]], turn: 0, first: 0, last: null }, 0, 2);
+  t('たいせん：うらがえった カードが つづけて うらがえす ことは ない',
+    chainB.board[1].owner === 0 && chainB.board[0].owner === 1 && J(chainB.last.flips) === J([1]));
+  const multi = CG.placeCard({ board: board([null, [LOW, 1], null, [LOW, 1], null, [HI, 1], null, null, null]), hands: [[X], []], turn: 0, first: 0, last: null }, 0, 4);
+  t('たいせん：いちどに いくつも うらがえる（つよい カードは そのまま）',
+    multi.board[1].owner === 0 && multi.board[3].owner === 0 && multi.board[5].owner === 1 && multi.turn === 1 && multi.hands[0].length === 0);
+  t('たいせん：おいてある マスには おけない', CG.placeCard(multi, 0, 4) === null);
+  /* さいごまで：先の人 5まい・後の人 5まい、9マス うまったら おわり。のこった 1まいも かぞえる */
+  let b = CG.newBattle([LOW, LOW, LOW, LOW, LOW], [LOW, LOW, LOW, LOW, LOW], 0);
+  for (let pos = 0; pos < 9; pos++) b = CG.placeCard(b, 0, pos);
+  t('たいせん：9マス うまると おわり、後の人は 4まい おいて 1まい のこる',
+    CG.isOver(b) && b.hands[0].length === 0 && b.hands[1].length === 1);
+  t('たいせん：かずは ばんめん＋のこった 手ふだ（同じなら ひきわけ）',
+    J(CG.scoreOf(b)) === J([5, 5]) && CG.winnerOf(b) === -1);
+  let b2 = CG.newBattle([HI, HI, HI, HI, HI], [LOW, LOW, LOW, LOW, LOW], 1);
+  for (let pos = 0; pos < 9; pos++) b2 = CG.placeCard(b2, 0, pos);
+  t('たいせん：かちまけが きまる（後の 人の のこりの 1まいも 点）',
+    CG.isOver(b2) && CG.scoreOf(b2)[0] + CG.scoreOf(b2)[1] === 10 && CG.winnerOf(b2) === 0, J(CG.scoreOf(b2)));
+  /* コンピュータ */
+  const tb = CG.newBattle([LOW], [X, LOW], 1);
+  tb.board = board([null, [LOW, 0], null, [LOW, 0], null, [LOW, 0], null, null, null]);
+  const mv = CG.cpuMove(tb, 1, M.makeRng(3).next);
+  t('コンピュータ（ふつう）：いちばん 多く うらがえせる 所に おく', mv.pos === 4 && tb.hands[1][mv.hand] === X, J(mv));
+  [901, 902, 903, 904, 905, 906, 907].forEach(id => { delete CG.BY_ID[id]; });
+  let deckNg = 0;
+  M.UNIT_ORDER.forEach(id => [0, 1, 2].forEach(lv => {
+    const d = CG.cpuDeck(id, lv, M.makeRng(lv + 5).next);
+    if (CG.deckProblem(d) || d.some(x => !CG.BY_ID[x])) deckNg++;
+  }));
+  t('コンピュータ：32しま×3つの つよさ、どの デッキも きまりを まもる', deckNg === 0, deckNg);
+  t('コンピュータ：その しまの カードが 中心', CG.cpuDeck('sansu-03', 1, M.makeRng(1).next).filter(id => CG.BY_ID[id].unit === 'sansu-03').length >= 4);
+  let strong = 0, weak = 0;
+  const rr = M.makeRng(77).next;
+  for (let g = 0; g < 60; g++) {
+    let bb = CG.newBattle(CG.cpuDeck('sansu-05', 1, rr), CG.cpuDeck('sansu-05', 1, rr), g % 2);
+    while (!CG.isOver(bb)) { const m = CG.cpuMove(bb, bb.turn === 0 ? 2 : 0, rr); bb = CG.placeCard(bb, m.hand, m.pos); }
+    const w = CG.winnerOf(bb); if (w === 0) strong++; if (w === 1) weak++;
+  }
+  t('コンピュータ：つよいは よわいに だいたい かつ（同じ デッキで 60回）', strong > weak * 3, J({ strong, weak }));
+
+  /* たたかいコード 13字 */
+  const deck = [L1, S1, R1, R2, N1];
+  const bc = M.bcEncode(deck);
+  t('たたかいコード：13字で「た」から はじまり、5まいが もどる',
+    Array.from(bc).length === 13 && bc[0] === 'た' && J(M.bcDecode(bc).ids) === J(deck) && M.BC_LEN === 13, bc);
+  let bcNg = 0;
+  for (let k = 0; k < 200; k++) {
+    const r = M.makeRng(k + 1), ids = [];
+    while (ids.length < 5) { const id = 1 + r.int(180); const c = C.filter(x => x.rarity === 'normal')[id - 1].id; if (!ids.includes(c)) ids.push(c); }
+    if (J(M.bcDecode(M.akGroups(M.bcEncode(ids))).ids) !== J(ids)) bcNg++;
+  }
+  t('たたかいコード：ばらばらの デッキ200こ、ぜんぶ もどる（空白まじりでも）', bcNg === 0, bcNg);
+  const bch = Array.from(bc); bch[5] = bch[5] === 'あ' ? 'い' : 'あ';
+  t('たたかいコード：1字 ちがう・字の 数 ちがい・あいことばは うけつけない',
+    !!M.bcDecode(bch.join('')).error && M.bcDecode(bc.slice(0, 12)).error === 'len' &&
+    M.bcDecode('ま' + bc.slice(1)).error === 'app');
+  /* きまりに あわない デッキの コード（作り方は 同じ）は 読みこまない */
+  const badDeck = M.bcEncode([L1, L2, N1, N2, N3]);
+  t('たたかいコード：きまりに あわない デッキは「deck」で ことわる', M.bcDecode(badDeck).error === 'deck' && /レジェンド/.test(M.bcDecode(badDeck).why));
+
+  /* 画面 */
+  const appC = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+  const htmlC = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  t('画面：ずかん・デッキ・たいせん・ともだち・おいわいの 画面が ある',
+    ['viewZukan', 'viewDeck', 'viewBattleMenu', 'viewFriendSetup', 'viewPlay', 'celebrateCards', 'showCardDetail', 'showBattleCode']
+      .every(f => appC.includes('function ' + f)));
+  t('画面：カードの 読みこみは data/cards.js → card-game.js → app.js の じゅん',
+    htmlC.indexOf('data/cards.js') > 0 && htmlC.indexOf('data/cards.js') < htmlC.indexOf('card-game.js') &&
+    htmlC.indexOf('card-game.js') < htmlC.indexOf('src="app.js"'));
+  t('画面：ともだちと たいせんでは 上の 人の 手ふだを 180ど まわす（ばんめんは まわさない）',
+    /\.bt-area\.turned[^{]*\{[^}]*rotate\(180deg\)/.test(htmlC) && appC.includes("top-hand' + (friend ? ' turned' : '')") &&
+    !/bt-area center[^']*turned/.test(appC));
+  t('画面：じぶん（○・青）と あいて（△・赤）は 色と しるしで わかる',
+    htmlC.includes('.bt-cell.own0') && htmlC.includes('.bt-cell.own1') && appC.includes("'○' : '△'"));
+  t('画面：「何まい かえせるか」は 先生の 設定で けせる',
+    M.cleanTeacher({}).flipPreview === true && M.cleanTeacher({ flipPreview: false }).flipPreview === false &&
+    appC.includes('tc-preview') && appC.includes('previewOn()'));
+  t('画面：光の 動きは 動きを へらす 設定で とまり、ばんめんでは 出さない',
+    /prefers-reduced-motion: reduce\)\s*\{\s*\.card-fx/.test(htmlC) && appC.includes("cls: 'board-card', fx: false"));
+  t('画面：光は 数字の まると 名前の 帯を よけた 絵の 所だけ',
+    /\.card-fx \{[^}]*left: 15%; right: 15%; top: 11%; height: 52%/.test(htmlC));
+  t('画面：カードに わくを 足さない（.card に border を つけない）',
+    !/\.card(-img)? \{[^}]*border:/.test(htmlC));
+  t('画面：はこの形・分数は「じゅんびちゅう」と 出す', appC.includes('この しまの カードは じゅんびちゅう だよ。'));
+  t('画面：ぜんぶ あつめた しまは「ぜんぶ あつめたよ」', appC.includes('この しまの カードは ぜんぶ あつめたよ'));
+  t('先生：クラスの 進み具合に 集めた カード数（/300）が 出る',
+    appC.includes("'カード'") || appC.includes('/300'));
 }
 
 /* ---------- 結果 ---------- */

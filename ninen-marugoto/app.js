@@ -29,58 +29,56 @@
   }
 
 
-  /* ---- ドット絵の島：32島・島の守り手・なかま・特別メダル（単元ID順＝あいことば記録順） ---- */
-  var RPG = [
-    ['おもちゃの しま', 'おもちゃロボ', 'ロボットの いぬ', 'animal'],
-    ['えんぴつの しま', 'けしゴムかいじゅう', 'えんぴつの 木', 'plant'],
-    ['どうぶつの しま', 'まよいねこ', 'しばいぬ', 'animal'],
-    ['さかさまの しま', 'さかさまこうもり', 'ちょう', 'fly'],
-    ['ことばの はしの しま', 'はしわたりカラス', 'とり', 'fly'],
-    ['おじぎの しま', 'あいさつペンギン', 'おじぎペンギン', 'animal'],
-    ['かいだんの しま', 'じゅんばんスライム', 'かいだんと 花', 'plant'],
-    ['ふたごの しま', 'ふたごキツネ', 'ふたごの うさぎ', 'animal'],
-    ['むかしばなしの しま', 'たぬきじいさん', 'ももの 木', 'plant'],
-    ['かん字の しま', 'かん字ドラゴン', '石の とりい', 'building'],
-    ['こえの しま', 'こだまクジラ', 'クジラ', 'swim'],
-    ['ノートの しま', 'まちがいインクだこ', '本の 家', 'building'],
-    ['はかせの しま', 'はてなフクロウ', 'みつばち', 'fly'],
-    ['ものがたりの しま', 'ゆめくいバク', 'こいぬ', 'animal'],
-    ['としょかんの しま', 'ほんだなゴーレム', '本の 木', 'plant'],
-    ['グラフの しま', 'かぞえざる', 'さる', 'animal'],
-    ['さくらんぼの しま', 'さくらんぼゴーレム', 'さくらの 木', 'plant'],
-    ['とけいの しま', 'とけいカラス', 'とけい台', 'building'],
-    ['ものさしの しま', 'ながいへび', 'きりん', 'animal'],
-    ['ひっ算の しま', 'くり上がりゴーレム', '石の はし', 'building'],
-    ['かずブロックの しま', '100の かめ', 'かめ', 'animal'],
-    ['みずの しま', 'みずがめタコ', 'きんぎょの いけ', 'swim'],
-    ['おおきな ひっ算の しま', 'くり上がりドラゴン', 'おしろ', 'building'],
-    ['あめの しま', 'あめの あくま', 'あめの 木', 'plant'],
-    ['クッキーの しま', 'くくスライム', 'クッキーやさん', 'building'],
-    ['ほしの かけ算の しま', 'くくドラゴン', 'ほしの ランプ', 'thing'],
-    ['さんかくの しま', 'しかくゴーレム', '三角の 家', 'building'],
-    ['九九ひょうの しま', 'きまりキツネ', 'りんごの 木', 'plant'],
-    ['まきじゃくの しま', 'メートルへび', '大きな 木', 'plant'],
-    ['かずの 山の しま', '1000の ぞう', 'ぞう', 'animal'],
-    ['はこの しま', 'はこゴーレム', 'はこの 家', 'building'],
-    ['ピザの しま', 'わけわけシェフ', 'ピザやさん', 'building']
+  /* ---- ドット絵の島：32島・島の守り手・特別メダル（単元ID順＝あいことば記録順） ---- */
+  var RPG = [ /* [しまの 名前, しまの まもり手]（単元ID順） */
+    ['おもちゃの しま', 'おもちゃロボ'],
+    ['えんぴつの しま', 'けしゴムかいじゅう'],
+    ['どうぶつの しま', 'まよいねこ'],
+    ['さかさまの しま', 'さかさまこうもり'],
+    ['ことばの はしの しま', 'はしわたりカラス'],
+    ['おじぎの しま', 'あいさつペンギン'],
+    ['かいだんの しま', 'じゅんばんスライム'],
+    ['ふたごの しま', 'ふたごキツネ'],
+    ['むかしばなしの しま', 'たぬきじいさん'],
+    ['かん字の しま', 'かん字ドラゴン'],
+    ['こえの しま', 'こだまクジラ'],
+    ['ノートの しま', 'まちがいインクだこ'],
+    ['はかせの しま', 'はてなフクロウ'],
+    ['ものがたりの しま', 'ゆめくいバク'],
+    ['としょかんの しま', 'ほんだなゴーレム'],
+    ['グラフの しま', 'かぞえざる'],
+    ['さくらんぼの しま', 'さくらんぼゴーレム'],
+    ['とけいの しま', 'とけいカラス'],
+    ['ものさしの しま', 'ながいへび'],
+    ['ひっ算の しま', 'くり上がりゴーレム'],
+    ['かずブロックの しま', '100の かめ'],
+    ['みずの しま', 'みずがめタコ'],
+    ['おおきな ひっ算の しま', 'くり上がりドラゴン'],
+    ['あめの しま', 'あめの あくま'],
+    ['クッキーの しま', 'くくスライム'],
+    ['ほしの かけ算の しま', 'くくドラゴン'],
+    ['さんかくの しま', 'しかくゴーレム'],
+    ['九九ひょうの しま', 'きまりキツネ'],
+    ['まきじゃくの しま', 'メートルへび'],
+    ['かずの 山の しま', '1000の ぞう'],
+    ['はこの しま', 'はこゴーレム'],
+    ['ピザの しま', 'わけわけシェフ']
   ];
-  var HERO_PATTERNS = ['男の子・けんし', '男の子・まほうつかい', '女の子・けんし', '女の子・まほうつかい'];
-  var HERO_STAGE_AT = [0, 4, 10, 20, 32]; /* クリア島数で成長段階0〜4 */
   function rpgOf(unitId) {
     var i = UNIT_ORDER.indexOf(unitId);
     if (i < 0) return null;
     var r = RPG[i];
-    return { index: i, island: r[0], boss: r[1], reward: r[2], kind: r[3],
-      medal: r[0].replace(/の しま$/, 'の メダル') };
+    return { index: i, island: r[0], boss: r[1], medal: r[0].replace(/の しま$/, 'の メダル') };
   }
   function clearedCount(state) {
     var st = cleanState(state), n = 0;
     UNIT_ORDER.forEach(function (id) { if (st.units[id].cleared) n++; });
     return n;
   }
-  function heroStage(state) {
+  /* 旧あいことば（版数2）の 照合に だけ つかう（勇者の 成長段階は もう ない） */
+  function legacyHeroStage(state) {
     var n = clearedCount(state), stage = 0;
-    HERO_STAGE_AT.forEach(function (at, i) { if (n >= at) stage = i; });
+    [0, 4, 10, 20, 32].forEach(function (at, i) { if (n >= at) stage = i; });
     return stage;
   }
   /* れんしゅうの けっか：ぜんぶ せいかい★3・8わり以上★2・それ以外★1 */
@@ -89,218 +87,55 @@
   }
   function bossClear(correct, total) { return total > 0 && correct === total; }
   function bossLevel(level) { return Math.max(1, Math.min(3, (level | 0) + 1)); }
-  /* 自分の島のコマ送り：報酬ごとに4コマ（羽・手足・しっぽ・耳・鼻・
-     葉の動き＋まばたき）。シートは16列×8行、セル番号＝報酬index*4+コマ。
-     コマの絵は生成画像の報酬から部分変形で作り、体の位置はずらさない
-     （作り方：make-reward-frames.py）。 */
-  var REWARD_FRAMES = 4;
-  function rewardFramePosition(index, frame) {
-    var n = index * REWARD_FRAMES + ((frame % REWARD_FRAMES) + REWARD_FRAMES) % REWARD_FRAMES;
-    return (n % 16) / 15 * 100 + '% ' + Math.floor(n / 16) / 7 * 100 + '%';
-  }
-
-  /* ---- 自分の島の範囲（土台イラスト上の座標、単位は%） ----
-     陸・歩ける範囲・池・海を分けて定義し、報酬の置き場所と
-     生き物の経路の両方をこの範囲で判定する。建物・草木の足もとや
-     陸の生き物が、海や浜辺の水際・池に出ないための決まり。
-     歩ける範囲は陸より内側（草原・道・乾いた浜辺の手前まで）で、
-     池のまわりを回る形にしてある。 */
-  var ISLAND_LAND_POLYGON = [
-    [15, 30], [18, 23], [24, 17], [33, 13.5], [43, 14], [52, 17],
-    [58, 15], [66, 13], [75, 15], [82, 19], [86, 25], [88, 32],
-    [86, 39], [88, 46], [90, 54], [88, 62], [84, 68], [78, 73],
-    [70, 77], [61, 80], [52, 82.5], [43, 82], [35, 78], [27, 73],
-    [20, 68], [14, 62], [10.5, 54], [10, 45], [11, 37]
-  ];
-  var ISLAND_WALK_POLYGON = [
-    [17, 34], [20, 27], [26, 20], [35, 16.5], [45, 17], [53, 20],
-    [56, 24], [56, 32], [58, 38], [64, 41], [74, 41], [82, 44],
-    [82, 52], [82, 59], [79, 65], [74, 71], [65, 75], [55, 78],
-    [46, 78.5], [37, 75], [29, 70], [22, 65], [16, 59], [15, 51],
-    [15, 42]
-  ];
-  var ISLAND_POND = { x: 68, y: 28.5, rx: 11, ry: 7 };
-  /* 報酬ごとの置き場所 [x%, 足もとのy%, 大きさ%]。
-     建物・草木は足もとの左右まで陸の上、陸の生き物は歩ける範囲、
-     とぶものは空、クジラは海、きんぎょは池の中に置く。 */
-  var REWARD_SPOTS = [
-    [73, 41, 7.8],   /* ロボットの いぬ */
-    [24, 38, 8.2],   /* えんぴつの 木 */
-    [38, 74, 7.8],   /* しばいぬ */
-    [34, 23, 5.4],   /* ちょう */
-    [57, 17, 5.8],   /* とり */
-    [63, 74, 7.4],   /* おじぎペンギン */
-    [44, 66, 8.2],   /* かいだんと 花 */
-    [55, 36, 7.8],   /* ふたごの うさぎ */
-    [35, 38, 8.2],   /* ももの 木 */
-    [18, 54, 8.6],   /* 石の とりい */
-    [11, 88, 10],    /* クジラ（海） */
-    [56, 53, 8.6],   /* 本の 家 */
-    [76, 19, 5.4],   /* みつばち */
-    [56, 77, 7.8],   /* こいぬ */
-    [47, 39, 8.2],   /* 本の 木 */
-    [50, 52, 7.6],   /* さる */
-    [26, 67, 8],     /* さくらの 木 */
-    [42, 53, 8.6],   /* とけい台 */
-    [63, 62, 8.6],   /* きりん */
-    [69, 68, 9],     /* 石の はし */
-    [26, 50, 7.4],   /* かめ */
-    [68, 34, 6],     /* きんぎょの いけ（池） */
-    [31, 55, 9],     /* おしろ */
-    [82, 46, 8],     /* あめの 木 */
-    [68, 53, 8.6],   /* クッキーやさん */
-    [86, 59, 6.2],   /* ほしの ランプ */
-    [55, 67, 8.6],   /* 三角の 家 */
-    [34, 65, 8.2],   /* りんごの 木 */
-    [60, 41, 8.6],   /* 大きな 木 */
-    [16, 40, 8.6],   /* ぞう */
-    [79, 55, 8.2],   /* はこの 家 */
-    [78, 69, 8.6]    /* ピザやさん */
-  ];
-  var HERO_SPOT = [48, 79, 8.8]; /* 勇者も浜辺の水際ではなく草地に立つ */
-  /* 陸の生き物の経由点。近くの経由点同士だけをつなぎ、線分全体が
-     歩ける範囲の中で、建物・木・勇者の足もとを通らない経路だけを使う。 */
-  var LAND_POINTS = [
-    [20, 31], [27, 24], [36, 20], [46, 20], [54, 23], [54, 31],
-    [50, 38], [20, 40], [24, 45], [35, 45], [49, 46], [62, 46],
-    [73, 46], [78, 43], [81, 50], [23, 48], [25, 52], [36, 52],
-    [48, 53], [61, 54], [73, 55], [80, 59], [21, 61], [30, 62],
-    [39, 62], [50, 62], [63, 64], [73, 63], [79, 61], [29, 69],
-    [39, 72], [49, 74], [59, 75], [69, 72], [58, 71]
-  ];
-  var SEA_POINTS = [[9, 88], [15, 91], [22, 90], [17, 86], [10, 83]];
-  function pointInPolygon(x, y, poly) {
-    var inside = false;
-    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
-      if (((yi > y) !== (yj > y)) &&
-          x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
-  }
-  function pondValue(x, y, pad) {
-    var dx = (x - ISLAND_POND.x) / (ISLAND_POND.rx + (pad || 0));
-    var dy = (y - ISLAND_POND.y) / (ISLAND_POND.ry + (pad || 0) * 0.6);
-    return dx * dx + dy * dy;
-  }
-  function isIslandLandPoint(x, y) {
-    return pointInPolygon(x, y, ISLAND_LAND_POLYGON) && pondValue(x, y, 0) > 1;
-  }
-  function isIslandWalkPoint(x, y) {
-    return pointInPolygon(x, y, ISLAND_WALK_POLYGON) && pondValue(x, y, 1) > 1;
-  }
-  function isIslandPondPoint(x, y) { return pondValue(x, y, 0) <= 1; }
-  function isIslandSeaPoint(x, y) {
-    /* クジラの泳ぐ南西の海。陸と池のどちらでもない場所だけ。 */
-    return x >= 4 && x <= 27 && y >= 78 && y <= 95 &&
-      !pointInPolygon(x, y, ISLAND_LAND_POLYGON) && !isIslandPondPoint(x, y);
-  }
-  function isIslandSkyPoint(x, y) { return x >= 13 && x <= 89 && y >= 9 && y <= 33; }
-  function islandStaticObstacle(x, y) {
-    for (var i = 0; i < REWARD_SPOTS.length; i++) {
-      if (['plant', 'building', 'thing'].indexOf(RPG[i][3]) < 0) continue;
-      var s = REWARD_SPOTS[i];
-      var dx = (x - s[0]) / (s[2] * 0.36), dy = (y - (s[1] - 0.5)) / 2.8;
-      if (dx * dx + dy * dy < 1) return true;
-    }
-    var hx = (x - HERO_SPOT[0]) / 3.4, hy = (y - (HERO_SPOT[1] - 0.5)) / 2.8;
-    return hx * hx + hy * hy < 1;
-  }
-  function islandSegmentSafe(a, b, check) {
-    var steps = 60;
-    for (var i = 0; i <= steps; i++) {
-      var t = i / steps;
-      if (!check(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false;
-    }
-    return true;
-  }
-  function islandWalkSegmentSafe(a, b) {
-    var dx = b[0] - a[0], dy = (b[1] - a[1]) * 1.5;
-    if (Math.sqrt(dx * dx + dy * dy) > 19) return false;
-    return islandSegmentSafe(a, b, function (x, y) {
-      return isIslandWalkPoint(x, y) && !islandStaticObstacle(x, y);
-    });
-  }
-  var islandWalkGraph = null;
-  function buildIslandWalkGraph() {
-    if (islandWalkGraph) return islandWalkGraph;
-    islandWalkGraph = LAND_POINTS.map(function (p, i) {
-      var edges = [];
-      LAND_POINTS.forEach(function (q, j) {
-        if (i !== j && islandWalkSegmentSafe(p, q)) edges.push(j);
-      });
-      return edges;
-    });
-    return islandWalkGraph;
-  }
-  /* 現在地から経由点toIndexまでの、安全な経路（経由点の列）を返す。
-     見つからなければ空の列。途中の線分もすべて歩ける範囲の中。 */
-  function islandWalkPath(from, toIndex) {
-    var graph = buildIslandWalkGraph();
-    var dist = {}, prev = {}, done = {}, queue = [];
-    LAND_POINTS.forEach(function (p, i) {
-      if (Math.abs(p[0] - from[0]) < 0.01 && Math.abs(p[1] - from[1]) < 0.01) {
-        dist[i] = 0; queue.push(i);
-      } else if (islandWalkSegmentSafe(from, p)) {
-        var dx = p[0] - from[0], dy = (p[1] - from[1]) * 1.5;
-        dist[i] = Math.sqrt(dx * dx + dy * dy); prev[i] = -1; queue.push(i);
-      }
-    });
-    while (queue.length) {
-      queue.sort(function (a, b) { return dist[a] - dist[b]; });
-      var cur = queue.shift();
-      if (done[cur]) continue;
-      done[cur] = true;
-      if (cur === toIndex) break;
-      graph[cur].forEach(function (next) {
-        var dx = LAND_POINTS[next][0] - LAND_POINTS[cur][0];
-        var dy = (LAND_POINTS[next][1] - LAND_POINTS[cur][1]) * 1.5;
-        var nd = dist[cur] + Math.sqrt(dx * dx + dy * dy);
-        if (dist[next] === undefined || nd < dist[next]) {
-          dist[next] = nd; prev[next] = cur; queue.push(next);
-        }
-      });
-    }
-    if (dist[toIndex] === undefined) return [];
-    var path = [], at = toIndex;
-    while (at !== undefined && at >= 0) {
-      path.unshift(LAND_POINTS[at].slice());
-      at = prev[at];
-    }
-    return path;
-  }
-
-  /* ---- 記録 ---- */
+  /* ---- 記録 ----
+     units[id]：level（れんしゅうの レベル 0〜3）・tashikame（いちばん よかった さいごの チャレンジ）
+     ・clears（さいごの チャレンジを クリアした 回数 0〜15）・cleared（1回でも クリア＝とくべつメダル）。
+     seed：子ごとの 種（カードの 抽選に つかう 20ビット）。perfect：さいごの チャレンジを
+     ぜんもん せいかいした 回数、wins：ひとり対戦で 勝った 回数（どちらも 0〜31）。 */
+  var CLEAR_MAX = 15, COUNTER_MAX = 31, SEED_MAX = 0xfffff;
+  function newSeed() { return 1 + Math.floor(Math.random() * SEED_MAX); }
   function newState(num) {
     var units = {};
-    UNIT_ORDER.forEach(function (id) { units[id] = { level: 0, tashikame: 0, cleared: false }; });
-    return { num: num || 1, hero: null, units: units };
+    UNIT_ORDER.forEach(function (id) { units[id] = { level: 0, tashikame: 0, clears: 0, cleared: false }; });
+    return { num: num || 1, seed: newSeed(), units: units, perfect: 0, wins: 0 };
   }
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v | 0)); }
   function cleanState(st) {
-    var out = newState(st && st.num ? Math.min(50, Math.max(1, st.num | 0)) : 1);
-    if (st && [0, 1, 2, 3].indexOf(st.hero) >= 0) out.hero = st.hero;
+    var out = newState(st && st.num ? clamp(st.num, 1, 50) : 1);
+    if (st && (st.seed | 0) >= 1 && (st.seed | 0) <= SEED_MAX) out.seed = st.seed | 0;
+    if (st) { out.perfect = clamp(st.perfect, 0, COUNTER_MAX); out.wins = clamp(st.wins, 0, COUNTER_MAX); }
     if (st && st.units) UNIT_ORDER.forEach(function (id) {
       var u = st.units[id] || {};
-      var tashikame = Math.min(3, Math.max(0, u.tashikame | 0));
-      out.units[id] = {
-        level: Math.min(3, Math.max(0, u.level | 0)),
-        tashikame: tashikame,
-        /* 旧記録（たしかめ満点）はクリア済みとして引き継ぐ */
-        cleared: !!u.cleared || tashikame === 3
-      };
+      var tashikame = clamp(u.tashikame, 0, 3);
+      /* 旧記録（クリア済み・たしかめ満点）は 1回 クリアした ことに する */
+      var clears = clamp(u.clears, 0, CLEAR_MAX);
+      if (!clears && (u.cleared || tashikame === 3)) clears = 1;
+      out.units[id] = { level: clamp(u.level, 0, 3), tashikame: tashikame, clears: clears, cleared: clears > 0 };
     });
     return out;
   }
+  /* カードの もちもの：あいことばに 入る 記録（種・クリア回数・2つの 回数）だけから 計算する */
+  function cardRec(state) {
+    var st = cleanState(state), clears = {};
+    UNIT_ORDER.forEach(function (id) { clears[id] = st.units[id].clears; });
+    return { seed: st.seed, clears: clears, perfect: st.perfect, wins: st.wins };
+  }
+  function ownedCards(state) {
+    return g.MarugotoCardGame ? g.MarugotoCardGame.ownedIds(cardRec(state), UNIT_ORDER) : [];
+  }
 
-  /* ---- あいことば（39字、版数2） ----
-     先頭1字「ま」＝このアプリの印。残り38字×5ビット＝190ビットに
-     版数4＋32単元×5ビット（レベル2＋たしかめ2＋クリア1）＋勇者3ビット
-     （選択済み1＋パターン2）＋成長段階3＋照合20＝190ビットを入れる。
+  /* ---- あいことば（38字、版数3） ----
+     先頭1字「ま」＝このアプリの印。残り37字×5ビット＝185ビットに
+     版数4＋種20＋32単元の クリア回数（4ビットずつ）128＋ぜんもん せいかいの 回数5＋
+     ひとり対戦で 勝った 回数5＋照合20（＋0が 3ビット）を入れる。
+     もって いる カードは 種と クリア回数から 計算しなおす（カードの 番号は 入れない）。
+     れんしゅうの レベル・たしかめの 記録・デッキは この 端末の 中だけ。
      出席番号は入れず、照合と混ぜる（他人のあいことばは自分の番号では開けない）。
-     旧版32字（版数1）も読み込める（満点＝クリア、勇者は未選択）。 */
+     旧版39字（版数2）・32字（版数1）も読み込める（クリア済みの しまは 1回 クリアと する）。 */
   var AK = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみ';
   var AK_HEAD = 'ま';
-  var AK_LEN = 39;
+  var AK_LEN = 38;
+  var AK_LENS = [38, 39, 32]; /* 今の 版・旧版2・旧版1 */
   function hashBits(str, bits) {
     var h1 = 0x811c9dc5, h2 = 0x01000193;
     for (var i = 0; i < str.length; i++) {
@@ -336,27 +171,22 @@
   }
   function akEncode(state, num) {
     var st = cleanState(state);
-    var bits = [0, 0, 1, 0]; /* 版数2 */
-    UNIT_ORDER.forEach(function (id) {
-      var u = st.units[id];
-      pushBits(bits, u.level, 2);
-      pushBits(bits, u.tashikame, 2);
-      bits.push(u.cleared ? 1 : 0);
-    });
-    bits.push(st.hero === null ? 0 : 1);
-    pushBits(bits, st.hero === null ? 0 : st.hero, 2);
-    pushBits(bits, heroStage(st), 3);
+    var bits = [0, 0, 1, 1]; /* 版数3 */
+    pushBits(bits, st.seed, 20);
+    UNIT_ORDER.forEach(function (id) { pushBits(bits, st.units[id].clears, 4); });
+    pushBits(bits, st.perfect, 5);
+    pushBits(bits, st.wins, 5);
     var check = hashBits('marugoto-check-' + num + '-' + bits.join(''), 20);
-    bits = scramble(bits.concat(check), num);
+    bits = scramble(bits.concat(check, [0, 0, 0]), num);
     var code = AK_HEAD;
-    for (var i = 0; i < 38; i++) code += AK[readBits(bits, i * 5, 5)];
+    for (var i = 0; i < AK_LEN - 1; i++) code += AK[readBits(bits, i * 5, 5)];
     return code;
   }
   function akDecode(code, num) {
     var s = String(code || '').replace(/[\s　]/g, '')
       .replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
     var chars = Array.from(s);
-    if (chars.length !== AK_LEN && chars.length !== 32) return { error: 'len' };
+    if (AK_LENS.indexOf(chars.length) < 0) return { error: 'len' };
     if (chars[0] !== AK_HEAD) return { error: 'app' };
     var bits = [];
     for (var i = 1; i < chars.length; i++) {
@@ -366,34 +196,44 @@
     }
     bits = scramble(bits, num);
     var version = readBits(bits, 0, 4);
-    var st = newState(num);
-    if (version === 1 && chars.length === 32) { /* 旧版 */
+    var st = newState(num), o;
+    if (version === 1 && chars.length === 32) { /* 旧版1：満点＝クリア */
       var payload1 = bits.slice(0, 132);
       if (hashBits('marugoto-check-' + num + '-' + payload1.join(''), 20).join('') !==
           bits.slice(132, 152).join('')) return { error: 'check' };
       if (bits.slice(152).join('') !== '000') return { error: 'check' };
       UNIT_ORDER.forEach(function (id, idx) {
-        var o = 4 + idx * 4;
+        o = 4 + idx * 4;
         var tashikame = readBits(payload1, o + 2, 2);
-        st.units[id] = { level: readBits(payload1, o, 2), tashikame: tashikame,
-          cleared: tashikame === 3 };
+        st.units[id] = { level: readBits(payload1, o, 2), tashikame: tashikame, cleared: tashikame === 3 };
       });
-      return { st: st };
+      return { st: cleanState(st), old: 1 };
     }
-    if (version !== 2 || chars.length !== AK_LEN) return { error: 'check' };
-    var payload = bits.slice(0, 170);
-    if (hashBits('marugoto-check-' + num + '-' + payload.join(''), 20).join('') !==
-        bits.slice(170, 190).join('')) return { error: 'check' };
+    if (version === 2 && chars.length === 39) { /* 旧版2：クリア済み＝1回 クリア（勇者は もう つかわない） */
+      var payload = bits.slice(0, 170);
+      if (hashBits('marugoto-check-' + num + '-' + payload.join(''), 20).join('') !==
+          bits.slice(170, 190).join('')) return { error: 'check' };
+      UNIT_ORDER.forEach(function (id, idx) {
+        o = 4 + idx * 5;
+        st.units[id] = { level: readBits(payload, o, 2), tashikame: readBits(payload, o + 2, 2),
+          cleared: payload[o + 4] === 1 };
+      });
+      if (readBits(payload, 167, 3) !== legacyHeroStage(st)) return { error: 'check' };
+      return { st: cleanState(st), old: 2 };
+    }
+    if (version !== 3 || chars.length !== AK_LEN) return { error: 'check' };
+    var p3 = bits.slice(0, 162);
+    if (hashBits('marugoto-check-' + num + '-' + p3.join(''), 20).join('') !==
+        bits.slice(162, 182).join('')) return { error: 'check' };
+    if (bits.slice(182).join('') !== '000') return { error: 'check' };
+    st.seed = readBits(p3, 4, 20);
+    if (st.seed < 1) return { error: 'check' };
     UNIT_ORDER.forEach(function (id, idx) {
-      var o = 4 + idx * 5;
-      st.units[id] = {
-        level: readBits(payload, o, 2),
-        tashikame: readBits(payload, o + 2, 2),
-        cleared: payload[o + 4] === 1
-      };
+      var c = readBits(p3, 24 + idx * 4, 4);
+      st.units[id] = { level: 0, tashikame: 0, clears: c, cleared: c > 0 };
     });
-    if (payload[164] === 1) st.hero = readBits(payload, 165, 2);
-    if (readBits(payload, 167, 3) !== heroStage(st)) return { error: 'check' };
+    st.perfect = readBits(p3, 152, 5);
+    st.wins = readBits(p3, 157, 5);
     return { st: cleanState(st) };
   }
   /* ---- あいことばの 書きまちがいを なおす ----
@@ -419,7 +259,7 @@
     }).join('');
   }
   function akFromAscii(s) {
-    if (!/^M[0-9a-v]{38}$/i.test(s)) return null;
+    if (!/^M([0-9a-v]{37}|[0-9a-v]{38}|[0-9a-v]{31})$/i.test(s)) return null;
     return AK_HEAD + Array.from(s.slice(1).toLowerCase()).map(function (c) {
       return AK.charAt(AK_ASCII.indexOf(c));
     }).join('');
@@ -427,57 +267,102 @@
   function akDecodeFix(code, num) {
     var s = akNormalize(code);
     var res = akDecode(s, num);
-    if (!res.error) return { st: res.st, fixed: [], normalized: s };
-    if (res.error === 'app' && Array.from(s).length !== AK_LEN - 1) return res;
+    if (!res.error) return { st: res.st, fixed: [], normalized: s, old: res.old };
     var chars = Array.from(s);
-    if (chars.length === AK_LEN - 1 && chars[0] !== AK_HEAD) chars.unshift(AK_HEAD);
-    if (chars[0] !== AK_HEAD) return { error: 'app' };
     var found = [];
     function tryCode(arr, fix) {
-      var r = akDecode(arr.join(''), num), joined = arr.join('');
+      var joined = arr.join(''), r = akDecode(joined, num);
       /* 同じ 字が ならんで いる 所は、どちらを なおしても 同じ あいことばに なる */
       if (!r.error && !found.some(function (f) { return f.normalized === joined; })) {
-        found.push({ st: r.st, fixed: fix, normalized: joined });
+        found.push({ st: r.st, fixed: fix, normalized: joined, old: r.old });
       }
       return found.length > 1;
     }
-    var i, k;
-    if (chars.length === AK_LEN) {
-      /* 1字 ちがう：つかえない 字の 所が あれば そこだけ、なければ ぜんぶの 所 */
-      var bad = [];
-      for (i = 1; i < chars.length; i++) if (AK.indexOf(chars[i]) < 0) bad.push(i);
-      if (bad.length > 1) return { error: 'char' };
-      var spots = bad.length ? bad : chars.map(function (_, j) { return j; }).slice(1);
-      for (var si = 0; si < spots.length; si++) {
-        i = spots[si];
-        for (k = 0; k < AK.length; k++) {
-          if (AK.charAt(k) === chars[i]) continue;
-          var a = chars.slice(); a[i] = AK.charAt(k);
-          if (tryCode(a, [{ pos: i, from: chars[i], to: AK.charAt(k) }])) return { error: 'check' };
+    if (chars[0] !== AK_HEAD) {
+      /* 先頭の「ま」だけ ぬけて いる */
+      if (chars.length !== AK_LEN - 1 && chars.length !== AK_LEN) return { error: res.error === 'len' ? 'len' : 'app' };
+      chars = [AK_HEAD].concat(chars);
+      tryCode(chars, []);
+      if (found.length === 1) return found[0];
+    }
+    var bad = [], i, k;
+    for (i = 1; i < chars.length; i++) if (AK.indexOf(chars[i]) < 0) bad.push(i);
+    if (bad.length > 1) return { error: 'char' };
+    var spots = bad.length ? bad : chars.map(function (_, j) { return j; }).slice(1);
+    /* 今の 版（38字）と 旧版（39字）の どちらとしても、1字 なおして ひらけるか ためす */
+    for (var ti = 0; ti < 2; ti++) {
+      var target = AK_LENS[ti];
+      if (chars.length === target) {
+        /* 1字 ちがう：つかえない 字の 所が あれば そこだけ、なければ ぜんぶの 所 */
+        for (var si = 0; si < spots.length; si++) {
+          i = spots[si];
+          for (k = 0; k < AK.length; k++) {
+            if (AK.charAt(k) === chars[i]) continue;
+            var a = chars.slice(); a[i] = AK.charAt(k);
+            if (tryCode(a, [{ pos: i, from: chars[i], to: AK.charAt(k) }])) return { error: 'check' };
+          }
+        }
+      } else if (chars.length === target - 1 && !bad.length) {
+        /* 1字 ぬけて いる */
+        for (i = 1; i <= chars.length; i++) {
+          for (k = 0; k < AK.length; k++) {
+            var b2 = chars.slice(); b2.splice(i, 0, AK.charAt(k));
+            if (tryCode(b2, [{ pos: i, from: '', to: AK.charAt(k) }])) return { error: 'check' };
+          }
+        }
+      } else if (chars.length === target + 1) {
+        /* 1字 多い */
+        for (var di = 0; di < spots.length; di++) {
+          i = spots[di];
+          var c2 = chars.slice(); c2.splice(i, 1);
+          if (tryCode(c2, [{ pos: i, from: chars[i], to: '' }])) return { error: 'check' };
         }
       }
-    } else if (chars.length === AK_LEN - 1) {
-      /* 1字 ぬけて いる */
-      for (i = 1; i <= chars.length; i++) {
-        for (k = 0; k < AK.length; k++) {
-          var b = chars.slice(); b.splice(i, 0, AK.charAt(k));
-          if (tryCode(b, [{ pos: i, from: '', to: AK.charAt(k) }])) return { error: 'check' };
-        }
-      }
-    } else if (chars.length === AK_LEN + 1) {
-      /* 1字 多い */
-      for (i = 1; i < chars.length; i++) {
-        var c2 = chars.slice(); c2.splice(i, 1);
-        if (tryCode(c2, [{ pos: i, from: chars[i], to: '' }])) return { error: 'check' };
-      }
-    } else {
-      return res;
     }
     if (found.length === 1) return found[0];
-    return { error: res.error === 'len' ? 'len' : res.error === 'char' ? 'char' : 'check' };
+    if (found.length > 1) return { error: 'check' };
+    if (AK_LENS.every(function (L) { return Math.abs(chars.length - L) > 1; })) return { error: 'len' };
+    return { error: res.error === 'char' || bad.length ? 'char' : 'check' };
   }
   function akGroups(code) {
     return String(code).replace(/(.{4})(?=.)/g, '$1 ');
+  }
+  /* ---- たたかいコード（13字）：友だちの デッキ 5まいだけを わたす ----
+     先頭1字「た」＋12字×5ビット＝60ビットに カード番号 9ビット×5＋照合15を 入れる。
+     記録（クリア回数・もちもの）は 入って いないので、記録の 復元には つかえない。 */
+  var BC_HEAD = 'た', BC_LEN = 13;
+  var bcKey = null;
+  function bcScramble(bits) {
+    bcKey = bcKey || hashBits('marugoto-battle-key-1', 60);
+    return bits.map(function (b, i) { return b ^ bcKey[i]; });
+  }
+  function bcEncode(ids) {
+    var bits = [];
+    ids.forEach(function (id) { pushBits(bits, id, 9); });
+    bits = bcScramble(bits.concat(hashBits('marugoto-battle-1-' + bits.join(''), 15)));
+    var code = BC_HEAD;
+    for (var i = 0; i < BC_LEN - 1; i++) code += AK[readBits(bits, i * 5, 5)];
+    return code;
+  }
+  function bcDecode(code) {
+    var chars = Array.from(akNormalize(code));
+    if (chars.length !== BC_LEN) return { error: 'len' };
+    if (chars[0] !== BC_HEAD) return { error: 'app' };
+    var bits = [];
+    for (var i = 1; i < chars.length; i++) {
+      var v = AK.indexOf(chars[i]);
+      if (v < 0) return { error: 'char' };
+      pushBits(bits, v, 5);
+    }
+    bits = bcScramble(bits);
+    var payload = bits.slice(0, 45);
+    if (hashBits('marugoto-battle-1-' + payload.join(''), 15).join('') !== bits.slice(45).join('')) return { error: 'check' };
+    var ids = [];
+    for (var k = 0; k < 5; k++) ids.push(readBits(payload, k * 9, 9));
+    var CG = g.MarugotoCardGame;
+    var why = CG ? CG.deckProblem(ids) : '';
+    if (why) return { error: 'deck', why: why };
+    return { ids: ids };
   }
 
   /* ---- ふりがな ----
@@ -596,16 +481,43 @@
     'もう 少し', 'よく がんばりました', 'ふりがな', '音', 'とじる',
     '入れる', 'これで よいですか', 'ちがう アプリの あいことばです',
     'あいことばが ちがいます。しゅっせき ばんごうと 字を たしかめて ください。',
-    '字の 数が ちがいます。39字で 入れて ください。',
+    '字の 数が ちがいます。38字で 入れて ください。',
     'つかえない 字が 入って います。',
     'つづきから はじめられます',
     'もんだい', 'もん中', 'もん せいかい', 'つぎの たんげんへ', 'ちずへ',
     'もっと れんしゅう する', 'もっと れんしゅうは こちら',
     'まとまり', 'ぜんぶ', 'できた', 'けす', 'もう いちど 書いて みよう',
     '音の 読み方', 'ことばの 読み方',
-    'しまの ちず', '自分の しま', 'とくべつメダル', 'メダルいちらん', 'さいごの チャレンジ',
-    'たんけんする 子を えらぼう', '男の子', '女の子', 'けんし', 'まほうつかい',
-    '見た目を かえる', 'たんけん', 'クリア', 'ごほうび', 'しまの まもり手'
+    'しまの ちず', 'とくべつメダル', 'メダルいちらん', 'さいごの チャレンジ',
+    'たんけん', 'クリア', 'しまの まもり手',
+    /* カード */
+    'あつめた カード', 'カードずかん', 'デッキを つくる', 'たいせん', 'カードの ひろば',
+    'クリアすると、カードが 1まい もらえるよ。', 'この しまの カードは じゅんびちゅう だよ。',
+    'この しまの カードは ぜんぶ あつめたよ！', 'カードを 1まい 手に 入れたよ！',
+    'カードを 手に 入れた！', 'とくべつな カードを 手に 入れた！', 'てに 入れる ほうほう',
+    'A は 10の こと。', 'ノーマル', 'レア', 'スーパーレア', 'レジェンド',
+    'けんしの どうぐ', 'まほうつかいの どうぐ', 'かりうどの どうぐ', 'えとの モンスター',
+    'どの むきも 同じくらいの つよさの カード', '1つの むきだけが とても つよい カード',
+    'むかいあう 2つの むきが つよい カード', 'となりあう 2つの むきが つよい カード',
+    'レジェンドは 1まいまで だよ', 'スーパーレアは 1まいまで だよ', 'レアは 2まいまで だよ',
+    'スーパーレアと レジェンドは あわせて 2まいまで だよ', 'ノーマルを 1まい 入れてね',
+    'カードが まだ 3まい なので、たりない ぶんは かりた カードで たたかうよ。',
+    'あと 2まい えらんでね。えらばないと、つよい じゅんに 入るよ。', 'おまかせ', 'ぜんぶ はずす',
+    'ひとりで たいせん：あいてを えらぼう', 'つよさ', 'よわい', 'ふつう', 'つよい',
+    'たいせん スタート', 'ともだちと たいせん', 'わたしの たたかいコード', 'わたしの デッキ',
+    'デッキを かえる', 'ひとりで たいせんして かった 回数', 'ともだちの「たたかいコード」（13字）を 入れてね。',
+    'ともだちは この たんまつの 上がわに すわってね。カードは あげたり もらったり しないよ。',
+    '字の 数が ちがうよ。13字で 入れてね。', 'この コードの デッキは きまりに あって いないよ',
+    'コードが ちがうよ。もう いちど たしかめてね。', 'この コードで たいせん',
+    'ともだちの たんまつで 入れると、この 5まいで たたかえるよ。',
+    'あなたの ばん！', 'あいての ばん', 'かんがえ中…', 'やめる', 'たいせんを やめる？',
+    'かちまけは きろく しないよ。', 'つづける', 'じゃんけん ぽん！', 'あなたが さき！', 'あいてが さき！',
+    '下の 人が さき！', '上の 人が さき！', 'あとの 人は 4まい おくよ。のこった 1まいも 1てんに なるよ。',
+    'かち！', 'まけ…', 'ひきわけ', '下の 人の かち！', '上の 人の かち！', 'たい',
+    'ばんめんの カードと、のこった 手ふだを かぞえたよ。', 'かった 回数', 'また ちょうせん してね。',
+    '2まい かえせる', 'さいごの チャレンジで 5回 クリアする（どの しまでも よい）',
+    '32の しまを ぜんぶ 2回ずつ クリアする', 'さんすうの しまを ぜんぶ クリアする',
+    'こくごの しまを ぜんぶ クリアする', 'ひとりで たいせんして 5回 かつ', 'あと 3つの しま', 'できた！'
   ];
 
   /* ---- なぞり書きの判定 ----
@@ -680,11 +592,11 @@
 
 
   /* ---- 先生設定（段階5） ----
-     設定はブラウザ保存のみ。あいことばの記録（単元ID順・39字）には触れない。
+     設定はブラウザ保存のみ。あいことばの記録（38字）には触れない。
      数字（PIN）は設定コードに含めない。 */
   function defaultTeacher() {
     return { pin: '0000', hidden: {}, order: { kokugo: [], sansu: [] },
-      renshu: 10, tashikame: 5, timeLimit: false, timeSec: 30, showLinks: true };
+      renshu: 10, tashikame: 5, timeLimit: false, timeSec: 30, showLinks: true, flipPreview: true };
   }
   function cleanTeacher(t) {
     var out = defaultTeacher();
@@ -704,6 +616,7 @@
     out.timeLimit = !!t.timeLimit;
     out.timeSec = Math.min(180, Math.max(10, (t.timeSec | 0) || 30));
     out.showLinks = t.showLinks !== false;
+    out.flipPreview = t.flipPreview !== false;
     return out;
   }
   function orderedUnits(subject, teacher) {
@@ -811,23 +724,19 @@
     return { rows: rows, errors: errors };
   }
   var TASHIKAME_LABEL = ['未実施', '不合格', '合格', '満点'];
+  /* 一覧・CSV：あいことば（38字）に 入って いる クリア回数と、そこから 計算した カード数 */
   function classCsv(rows) {
     function cell(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
-    var head = ['出席番号', 'たんけんする子', '特別メダル数'].concat(UNITS.map(function (u) {
-      return (u.subject === 'kokugo' ? '国語' : '算数') + u.order + ' ' + plainText(u.name) +
-        '（' + plainText(rpgOf(u.id).island) + '）';
-    }));
+    var head = ['出席番号', '集めたカード数（/300）', '特別メダル数', 'さいごのチャレンジ全問正解', 'ひとり対戦の勝ち']
+      .concat(UNITS.map(function (u) {
+        return (u.subject === 'kokugo' ? '国語' : '算数') + u.order + ' ' + plainText(u.name) +
+          '（' + plainText(rpgOf(u.id).island) + '）クリア回数';
+      }));
     var lines = [head.map(cell).join(',')];
     (rows || []).forEach(function (r) {
       var st = cleanState(r.state);
-      lines.push([r.num,
-        st.hero === null ? '未選択' : HERO_PATTERNS[st.hero],
-        clearedCount(st)
-      ].concat(UNITS.map(function (u) {
-        var x = st.units[u.id];
-        return 'Lv' + x.level + '・' + TASHIKAME_LABEL[x.tashikame] +
-          (x.cleared ? '・特別メダル' : '');
-      })).map(cell).join(','));
+      lines.push([r.num, ownedCards(st).length, clearedCount(st), st.perfect, st.wins]
+        .concat(UNITS.map(function (u) { return st.units[u.id].clears; })).map(cell).join(','));
     });
     return lines.join('\r\n');
   }
@@ -858,19 +767,10 @@
     newState: newState, cleanState: cleanState,
     AK: AK, AK_LEN: AK_LEN, akEncode: akEncode, akDecode: akDecode, akGroups: akGroups,
     akDecodeFix: akDecodeFix, akNormalize: akNormalize, akToAscii: akToAscii, akFromAscii: akFromAscii,
-    RPG: RPG, HERO_PATTERNS: HERO_PATTERNS, HERO_STAGE_AT: HERO_STAGE_AT,
-    rpgOf: rpgOf, clearedCount: clearedCount, heroStage: heroStage,
+    RPG: RPG, rpgOf: rpgOf, clearedCount: clearedCount,
     bossClear: bossClear, bossLevel: bossLevel, sessionStars: sessionStars,
-    REWARD_FRAMES: REWARD_FRAMES, rewardFramePosition: rewardFramePosition,
-    ISLAND_LAND_POLYGON: ISLAND_LAND_POLYGON,
-    ISLAND_WALK_POLYGON: ISLAND_WALK_POLYGON, ISLAND_POND: ISLAND_POND,
-    REWARD_SPOTS: REWARD_SPOTS, HERO_SPOT: HERO_SPOT,
-    LAND_POINTS: LAND_POINTS, SEA_POINTS: SEA_POINTS,
-    isIslandLandPoint: isIslandLandPoint, isIslandWalkPoint: isIslandWalkPoint,
-    isIslandPondPoint: isIslandPondPoint, isIslandSeaPoint: isIslandSeaPoint,
-    isIslandSkyPoint: isIslandSkyPoint, islandStaticObstacle: islandStaticObstacle,
-    islandSegmentSafe: islandSegmentSafe, islandWalkSegmentSafe: islandWalkSegmentSafe,
-    islandWalkPath: islandWalkPath,
+    CLEAR_MAX: CLEAR_MAX, COUNTER_MAX: COUNTER_MAX, cardRec: cardRec, ownedCards: ownedCards,
+    BC_LEN: BC_LEN, bcEncode: bcEncode, bcDecode: bcDecode, AK_LENS: AK_LENS,
     rubyHtml: rubyHtml, plainText: plainText, escText: escText,
     defaultTeacher: defaultTeacher, cleanTeacher: cleanTeacher,
     orderedUnits: orderedUnits, isUnitOpen: isUnitOpen,
@@ -923,13 +823,17 @@
           sound: !!s.sound,
           practice: s.practice || {},
           /* 漢字単元：えらんだまとまりと字ごとの習熟はブラウザ保存のみ
-             （あいことば39字には単元全体のレベル・たしかめだけ入る） */
+             （あいことばには 入らない） */
           kanjiGroup: Math.min(16, Math.max(0, s.kanjiGroup | 0)),
-          kanjiStats: s.kanjiStats || {}
+          kanjiStats: s.kanjiStats || {},
+          /* デッキは この たんまつだけに おく（あいことばには 入らない） */
+          deck: Array.isArray(s.deck) ? s.deck.filter(function (id) {
+            return typeof id === 'number' && id >= 1 && id <= 300;
+          }).slice(0, 5) : []
         };
       }
     } catch (e) { /* 保存が読めないときは最初から */ }
-    return { state: newState(1), furigana: true, sound: false, practice: {}, kanjiGroup: 0, kanjiStats: {} };
+    return { state: newState(1), furigana: true, sound: false, practice: {}, kanjiGroup: 0, kanjiStats: {}, deck: [] };
   }
   function saveStore() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) { /* 保存できなくても続ける */ }
@@ -964,206 +868,78 @@
     return '<span class="sprite ' + (cls || '') + '" style="background-image:url(assets/img/' +
       file + ');background-position:' + (col / 7 * 100) + '% ' + (row / 3 * 100) + '%"></span>';
   }
-  function rewardAnimSprite(index) {
-    /* 自分の島用：4コマシート。コマ送りは startIslandLife が切り替える */
-    return '<span class="sprite reward-sprite reward-anim-sprite" data-frame-index="' + index +
-      '" style="background-image:url(assets/img/rpg-rewards-anim.svg);background-position:' +
-      rewardFramePosition(index, 0) + '"></span>';
-  }
-  function heroSprite(pattern, stage, cls) {
-    var p = [0, 1, 2, 3].indexOf(pattern) >= 0 ? pattern : 0;
-    return '<span class="sprite hero-sprite ' + (cls || '') +
-      '" style="background-image:url(assets/img/rpg-heroes.svg);background-position:' +
-      (2 / 4 * 100) + '% ' + (p / 3 * 100) + '%"></span>';
-  }
   function medalHtml(index, got, cls) {
     var col = index % 8, row = Math.floor(index / 8);
     return '<span class="pixel-medal' + (got ? ' got' : '') + ' ' + (cls || '') +
       '" style="background-image:url(assets/img/pixel-medals.svg);background-position:' +
       (col / 7 * 100) + '% ' + (row / 3 * 100) + '%"></span>';
   }
-  /* 自分の島の置き場所・範囲は、共通ロジックの REWARD_SPOTS などを使う。 */
-  var SMOKE_REWARDS = [11, 24, 26, 31]; /* 家・お店の煙突から煙が出る */
-  function ownIslandScene(cls) {
-    var rewards = UNITS.filter(function (u) { return store.state.units[u.id].cleared; });
-    var slots = rewards.map(function (u) {
-      var r = rpgOf(u.id), spot = REWARD_SPOTS[r.index];
-      return '<span class="island-reward kind-' + r.kind + '" data-index="' + r.index +
-        '" data-kind="' + r.kind + '" title="' + escText(r.reward) +
-        '" style="left:' + spot[0] + '%;top:' + spot[1] + '%;width:' + spot[2] +
-        '%;z-index:' + (10 + Math.round(spot[1])) + '">' +
-        '<span class="reward-shadow"></span>' +
-        (SMOKE_REWARDS.indexOf(r.index) >= 0
-          ? '<span class="reward-smoke"><i></i><i></i><i></i></span>' : '') +
-        '<span class="reward-move">' +
-        rewardAnimSprite(r.index) + '</span></span>';
-    }).join('');
-    setTimeout(startIslandLife, 0);
-    return '<div class="own-island ' + (cls || '') + '">' + slots +
-      (store.state.hero === null ? '' :
-        '<span class="island-hero" style="left:' + HERO_SPOT[0] + '%;top:' + HERO_SPOT[1] +
-        '%;width:' + HERO_SPOT[2] + '%"><span class="reward-shadow hero-shadow"></span>' +
-        heroSprite(store.state.hero, heroStage(store.state), 'island-hero-img') + '</span>') +
-      (rewards.length ? '' : '<span class="island-empty">しまを クリアして、なかまを ふやそう！</span>') +
-      '</div>';
-  }
-
-  /* 自分の島の生き物たち：島の中を自由に動き回る。
-     陸の生き物は経由点（LAND_POINTS）を結ぶ安全な経路だけを歩くので、
-     移動の途中でも海や池、建物・木の足もとに入らない。空は島の上空、
-     クジラは南西の海の中だけ、金魚は池の中だけを動く。進む向きで
-     左右が反転し、歩く小さな上下動がつく。速さは生き物ごと（亀は
-     ゆっくり、犬は速め、うさぎは跳ねる、ペンギンはよちよち）。
-     絵そのものも4コマ送りで、羽がパタパタし、手足・しっぽ・耳・鼻が
-     動く。休んでいるときはゆっくり回して呼吸・まばたき・しっぽの
-     揺れになり、草木は葉がひらひら揺れる。コマが変わるときだけ
-     background-positionを書き換えるので軽い。
-     30fpsに間引いて軽くし、prefers-reduced-motionでは動かさない。 */
-  var WALK_SPEED = { 0: 3.0, 2: 4.4, 5: 2.2, 7: 3.4, 13: 4.4, 15: 3.6, 18: 2.4, 20: 0.9, 29: 1.6 };
-  var LEFT_FACING = { 5: true, 10: true, 29: true }; /* 絵が左向きの生き物 */
-  var islandLifeGen = 0;
-  function startIslandLife() {
-    var gen = ++islandLifeGen;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    var scene = document.querySelector('.own-island');
-    if (!scene) return;
-    function clearOfStatics(x, y) { return !islandStaticObstacle(x, y); }
-    function actorSafe(a, x, y) {
-      if (a.kind === 'animal') return isIslandWalkPoint(x, y);
-      if (a.kind === 'fly') return isIslandSkyPoint(x, y);
-      if (a.index === 21) return isIslandPondPoint(x, y);
-      return isIslandSeaPoint(x, y);
+  /* ---- カード：絵は cards/card-XXX.svg（数字・名前・わくは 絵の 中に ある）。
+     アプリは わくを 足さず、レア度に あわせた 光の 動きだけを 絵の まん中に かさねる
+     （数字の まるや 名前の 上には かさねない）。 ---- */
+  var CG = g.MarugotoCardGame;
+  var SERIES_LABEL = {
+    '剣士の装備': 'けんしの どうぐ', '魔法使いの装備': 'まほうつかいの どうぐ',
+    '狩人の装備': 'かりうどの どうぐ', '干支モンスター': 'えとの モンスター'
+  };
+  var SERIES_KEYS = ['剣士の装備', '魔法使いの装備', '狩人の装備', '干支モンスター'];
+  function cardFile(id) { return 'cards/card-' + ('00' + id).slice(-3) + '.svg'; }
+  function repeatTag(tag, n) { var h = ''; for (var i = 0; i < n; i++) h += tag; return h; }
+  function cardFx(rarity) {
+    if (rarity === 'rare') return '<span class="card-fx fx-rare">' + repeatTag('<i></i>', 3) + '</span>';
+    if (rarity === 'super_rare') {
+      return '<span class="card-fx fx-sr"><b class="fx-ring"></b><b class="fx-ring fx-ring2"></b>' +
+        '<b class="fx-orbit">' + repeatTag('<i></i>', 4) + '</b></span>';
     }
-    var actors = [];
-    scene.querySelectorAll('.island-reward').forEach(function (el) {
-      var kind = el.getAttribute('data-kind'), index = +el.getAttribute('data-index');
-      if (kind === 'building' || kind === 'thing') return; /* 建物は煙・光のみ */
-      var spot = REWARD_SPOTS[index];
-      var a = {
-        el: el, move: el.querySelector('.reward-move'),
-        sprite: el.querySelector('.reward-anim-sprite'),
-        shadow: el.querySelector('.reward-shadow'),
-        kind: kind, index: index, x: spot[0], y: spot[1], tx: spot[0], ty: spot[1],
-        path: [], face: LEFT_FACING[index] ? -1 : 1,
-        wait: Math.random() * 1.5, phase: Math.random() * 6.28,
-        frameClock: Math.random() * REWARD_FRAMES, frameShown: -1,
-        speed: kind === 'fly' ? 7 : kind === 'swim' ? 3 : (WALK_SPEED[index] || 3)
-      };
-      actors.push(a);
+    if (rarity === 'legend') {
+      return '<span class="card-fx fx-legend"><b class="fx-rainbow"></b><b class="fx-swirl"></b>' +
+        '<b class="fx-stars">' + repeatTag('<i></i>', 5) + '</b>' +
+        '<b class="fx-fall">' + repeatTag('<i></i>', 6) + '</b></span>';
+    }
+    return '';
+  }
+  /* opts: { cls, fx（光の 動き：true/false）, locked（まだ もっていない：かげ） } */
+  function cardHtml(id, opts) {
+    var c = CG.BY_ID[id];
+    opts = opts || {};
+    if (!c) return '';
+    var locked = !!opts.locked;
+    return '<span class="card r-' + c.rarity + (locked ? ' locked' : '') + ' ' + (opts.cls || '') + '">' +
+      '<img class="card-img" src="' + cardFile(id) + '" alt="' + (locked ? 'まだ ない カード' : escText(c.name)) +
+      '" loading="lazy" draggable="false">' +
+      (opts.fx !== false && !locked ? cardFx(c.rarity) : '') +
+      (locked ? '<span class="card-q">？</span>' : '') + '</span>';
+  }
+  function cardName(c) { return '{' + c.name + '|' + c.reading + '}'; }
+  function ownedSet() {
+    var set = {};
+    ownedCards(store.state).forEach(function (id) { set[id] = true; });
+    return set;
+  }
+  /* カードが 5まい ないときに かす カード（いちばん よわい ノーマルから） */
+  var LOAN_ORDER = CG.CARDS.filter(function (c) { return c.rarity === 'normal'; })
+    .sort(function (a, b) { return CG.cardPower(a) - CG.cardPower(b) || a.id - b.id; })
+    .map(function (c) { return c.id; });
+  function fillDeck(ids, candidates) {
+    candidates.forEach(function (id) {
+      if (ids.length < CG.DECK_SIZE && !CG.canAdd(ids, id)) ids.push(id);
     });
-    if (!actors.length) return;
-    /* コマ送りの速さ（コマ/秒）。移動中は速く、休むときはゆっくり。 */
-    function frameFps(a, moving) {
-      if (a.kind === 'plant') return 2.2; /* 葉がひらひら */
-      if (a.kind === 'fly') return moving ? (a.index === 12 ? 14 : 10) : 6;
-      if (a.kind === 'swim') return 5; /* 尾びれ */
-      if (!moving) return 2.4; /* 呼吸・まばたき・しっぽ */
-      if (a.index === 20) return 3.5; /* かめ */
-      if (a.index === 29 || a.index === 18 || a.index === 5) return 6;
-      if (a.index === 2 || a.index === 13 || a.index === 0) return 9; /* 犬 */
-      return 7.5;
-    }
-    function advanceFrame(a, dt, moving) {
-      a.frameClock += dt * frameFps(a, moving);
-      var frame = Math.floor(a.frameClock) % REWARD_FRAMES;
-      if (frame !== a.frameShown && a.sprite) {
-        a.frameShown = frame;
-        a.sprite.style.backgroundPosition = rewardFramePosition(a.index, frame);
-      }
-    }
-    function pickTarget(a) {
-      a.path = [];
-      if (a.kind === 'animal') {
-        for (var tries = 0; tries < 16; tries++) {
-          var to = Math.floor(Math.random() * LAND_POINTS.length);
-          var path = islandWalkPath([a.x, a.y], to);
-          if (path.length && clearOfStatics(path[path.length - 1][0], path[path.length - 1][1])) {
-            a.path = path;
-            break;
-          }
-        }
-        if (!a.path.length) { a.wait = 1; return; }
-      } else if (a.kind === 'fly' && a.index === 12) { /* みつばちは巣のまわり */
-        a.path = [[76 + (Math.random() * 10 - 5), 19 + (Math.random() * 7 - 3.5)]];
-      } else if (a.kind === 'fly') {
-        a.path = [[16 + Math.random() * 70, 11 + Math.random() * 20]];
-      } else if (a.index === 21) { /* 金魚は池の中だけ */
-        a.path = [[68 + (Math.random() * 8 - 4), 32 + (Math.random() * 3 - 1.5)]];
-      } else { /* クジラは海の経由点だけ */
-        var p = SEA_POINTS[Math.floor(Math.random() * SEA_POINTS.length)];
-        a.path = [p.slice()];
-      }
-      a.tx = a.path[0][0]; a.ty = a.path[0][1];
-    }
-    actors.forEach(function (a) { if (a.kind !== 'plant') pickTarget(a); });
-    var last = performance.now(), acc = 0;
-    function step(dt, now) {
-      actors.forEach(function (a) {
-        var moving = false;
-        if (a.kind === 'plant') { advanceFrame(a, dt, false); return; }
-        if (a.wait > 0) {
-          a.wait -= dt;
-          if (a.wait <= 0) pickTarget(a);
-        } else if (!a.path.length) {
-          a.wait = 0.8 + Math.random() * 2.4;
-        } else {
-          var dx = a.tx - a.x, dy = a.ty - a.y;
-          var dist = Math.sqrt(dx * dx + dy * dy * 2.2);
-          if (dist < 0.45) {
-            a.x = a.tx; a.y = a.ty;
-            a.path.shift();
-            if (a.path.length) { a.tx = a.path[0][0]; a.ty = a.path[0][1]; }
-            else a.wait = 0.8 + Math.random() * 2.4;
-          } else {
-            var v = Math.min(a.speed * dt, dist);
-            var nx = a.x + dx / dist * v;
-            var ny = a.y + dy / dist * v * 0.85;
-            /* 経路は安全でも、念のため次の一歩が範囲内か毎回確かめる。
-               範囲外なら進まず、次の行き先を選び直す。 */
-            if (actorSafe(a, nx, ny)) {
-              moving = true;
-              a.x = nx; a.y = ny;
-              if (Math.abs(dx) > 0.4) {
-                a.face = (dx > 0 ? 1 : -1) * (LEFT_FACING[a.index] ? -1 : 1);
-              }
-            } else {
-              a.path = [];
-              a.wait = 0.4;
-            }
-          }
-        }
-        advanceFrame(a, dt, moving);
-        a.el.style.left = a.x + '%';
-        a.el.style.top = a.y + '%';
-        a.el.style.zIndex = 10 + Math.round(a.y);
-        var bob = 0, tilt = 0;
-        if (moving) {
-          var f = a.kind === 'fly' ? 9 : a.index === 7 ? 7 : a.index === 5 ? 8 : 10;
-          var amp = a.index === 7 ? 7 : a.kind === 'fly' ? 3.2 : a.index === 20 ? 0.7 : 2.2;
-          bob = -Math.abs(Math.sin(now / 1000 * f + a.phase)) * amp;
-          if (a.index === 5) tilt = Math.sin(now / 1000 * 8 + a.phase) * 6;
-          if (a.kind === 'fly') tilt = Math.sin(now / 1000 * 3 + a.phase) * 5;
-        } else if (a.kind !== 'animal') {
-          bob = Math.sin(now / 1000 * 2.2 + a.phase) * 1.6;
-        }
-        a.move.style.transform = 'translateY(' + bob + '%) scaleX(' + a.face +
-          ') rotate(' + tilt + 'deg)';
-        if (a.shadow) {
-          var sh = 1 + bob / 26;
-          a.shadow.style.transform = 'scaleX(' + sh + ')';
-          a.shadow.style.opacity = String(0.9 + bob / 30);
-        }
-      });
-    }
-    function frame(now) {
-      if (gen !== islandLifeGen || !document.body.contains(scene)) return;
-      acc += Math.min(0.05, (now - last) / 1000);
-      last = now;
-      if (acc >= 1 / 30) { step(acc, now); acc = 0; }
-      requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
+    return ids;
   }
+  function strongFirst(ids) {
+    return ids.slice().sort(function (a, b) {
+      return CG.cardPower(CG.BY_ID[b]) - CG.cardPower(CG.BY_ID[a]) || a - b;
+    });
+  }
+  /* たいせんで つかう デッキ：えらんだ カード → のこりは もっている カードの つよい じゅん → かりた カード */
+  function battleDeck() {
+    var own = ownedSet();
+    var ids = fillDeck([], (store.deck || []).filter(function (id) { return own[id]; }));
+    fillDeck(ids, strongFirst(Object.keys(own).map(Number)));
+    return fillDeck(ids, LOAN_ORDER);
+  }
+  /* 島に よって、カードを くばる ことが できるか（はこの形・分数は いまは カードなし） */
+  function unitHasCards(unitId) { return CG.poolOf(unitId).length > 0; }
   function topBar(leftHtml, title) {
     return '<header class="topbar">' +
       '<div class="tb-left">' + leftHtml + '</div>' +
@@ -1215,68 +991,29 @@
       .filter(function (u) { return isUnitOpen(u, teacher); });
     return all.filter(function (u) { return !store.state.units[u.id].cleared; })[0] || all[0];
   }
-  var heroSex = null;
-  function viewHeroSelect() {
-    var step = heroSex === null ? 1 : 2;
-    var cards = step === 1
-      ? [[0, '男の子'], [1, '女の子']].map(function (x) {
-          return '<button class="hero-card" data-sex="' + x[0] + '">' +
-            heroSprite(x[0] * 2, 2, 'hero-card-img') + '<span>' + x[1] + '</span></button>';
-        }).join('')
-      : [[0, 'けんし'], [1, 'まほうつかい']].map(function (x) {
-          return '<button class="hero-card" data-job="' + x[0] + '">' +
-            heroSprite(heroSex * 2 + x[0], 2, 'hero-card-img') + '<span>' + x[1] + '</span></button>';
-        }).join('');
-    app.innerHTML =
-      topBar('', 'たんけんする 子を えらぼう') +
-      '<main class="hero-select">' +
-      '<div class="bubble">' + (step === 1
-        ? '32の しまを たんけんする 子を えらんでね。'
-        : 'けんしと まほうつかい、どちらに する？') + '</div>' +
-      '<div class="hero-cards">' + cards + '</div>' +
-      '<div class="home-bottom">' +
-      numBox() +
-      '<button class="sub-btn" id="btn-ak-in">' + icon('key-variant') + 'あいことばを 入れる</button>' +
-      (step === 2 ? '<button class="sub-btn" id="btn-hero-back">もどる</button>' : '') +
-      '<button class="teacher-btn" id="btn-teacher">先生の がめん</button>' +
-      '</div></main>';
-    bindTools();
-    bindNumBox();
-    app.querySelectorAll('[data-sex]').forEach(function (el) {
-      el.onclick = function () { heroSex = parseInt(el.getAttribute('data-sex'), 10); viewHeroSelect(); };
-    });
-    app.querySelectorAll('[data-job]').forEach(function (el) {
-      el.onclick = function () {
-        store.state.hero = heroSex * 2 + parseInt(el.getAttribute('data-job'), 10);
-        heroSex = null; saveStore(); location.hash = '#/'; render();
-      };
-    });
-    var back = document.getElementById('btn-hero-back');
-    if (back) back.onclick = function () { heroSex = null; viewHeroSelect(); };
-    document.getElementById('btn-ak-in').onclick = function () { inputAikotoba(''); };
-    bindTeacherButton(document.getElementById('btn-teacher'));
-  }
   function viewHome() {
-    if (store.state.hero === null) { viewHeroSelect(); return; }
     var rec = recommended();
-    var gold = clearedCount(store.state), stage = 2;
+    var gold = clearedCount(store.state), got = ownedCards(store.state).length;
+    var deck = battleDeck();
     app.innerHTML =
       topBar('', '2ねん まるごと') +
-      '<main class="home rpg-home">' +
-      '<section class="home-island-panel">' + ownIslandScene('home-scene') +
-      '<div class="home-island-label">自分の しま（なかま ' + gold + '）</div></section>' +
+      '<main class="home card-home">' +
+      '<section class="home-card-panel">' +
+      '<div class="home-card-count">あつめた カード <strong>' + got + '</strong>／' + CG.CARDS.length + '</div>' +
+      '<button class="home-deck" id="btn-deck-view" aria-label="デッキ">' +
+      deck.map(function (id) { return cardHtml(id, { cls: 'home-deck-card', fx: false }); }).join('') + '</button>' +
+      '<div class="home-card-btns">' +
+      '<button class="card-big-btn zukan" id="btn-zukan">カードずかん</button>' +
+      '<button class="card-big-btn deck" id="btn-deck">デッキを つくる</button>' +
+      '<button class="card-big-btn battle" id="btn-battle">たいせん</button></div>' +
+      '</section>' +
       '<section class="home-menu">' +
-      '<div class="home-hero-row">' + heroSprite(store.state.hero, stage, 'home-hero-img') +
-      '<div class="bubble">とくべつメダル ' + gold + '／32<br>' +
-      (gold >= 32 ? 'ぜんぶの しまの メダルを あつめたね！' : 'しまを クリアすると、その しまだけの メダルが もらえるよ。') +
-      '</div></div>' +
+      '<div class="bubble">しまの さいごの チャレンジを クリアすると、カードが 1まい もらえるよ。<br>' +
+      'とくべつメダル ' + gold + '／32</div>' +
       '<button class="rpg-main-btn" id="btn-map">しまの ちずへ</button>' +
-      '<div class="home-menu-row">' +
-      '<button class="sub-btn" id="btn-island">自分の しま</button>' +
-      '<button class="sub-btn" id="btn-medals">メダルいちらん</button>' +
-      '<button class="sub-btn" id="btn-hero-change">見た目を かえる</button></div>' +
       (rec ? '<button class="rec-btn" id="btn-rec">' + sprite('islands', rpgOf(rec.id).index, 'rec-island') +
         '<span>おすすめの たんけん<br><strong>' + esc(rpgOf(rec.id).island) + '</strong>（' + esc(rec.name) + '）</span></button>' : '') +
+      '<button class="sub-btn home-medal-btn" id="btn-medals">メダルいちらん</button>' +
       '</section>' +
       '<div class="home-bottom">' +
       numBox() +
@@ -1289,11 +1026,11 @@
     bindTools();
     bindNumBox();
     document.getElementById('btn-map').onclick = function () { location.hash = '#/map'; };
-    document.getElementById('btn-island').onclick = function () { location.hash = '#/island'; };
     document.getElementById('btn-medals').onclick = function () { location.hash = '#/medals'; };
-    document.getElementById('btn-hero-change').onclick = function () {
-      heroSex = null; store.state.hero = null; saveStore(); viewHeroSelect();
-    };
+    document.getElementById('btn-zukan').onclick = function () { location.hash = '#/cards'; };
+    document.getElementById('btn-deck').onclick = function () { location.hash = '#/deck'; };
+    document.getElementById('btn-deck-view').onclick = function () { location.hash = '#/deck'; };
+    document.getElementById('btn-battle').onclick = function () { location.hash = '#/battle'; };
     if (rec) document.getElementById('btn-rec').onclick = function () { location.hash = '#/unit/' + rec.id + '/wakaru'; };
     document.getElementById('btn-ak-show').onclick = showAikotoba;
     document.getElementById('btn-ak-in').onclick = function () { inputAikotoba(''); };
@@ -1329,7 +1066,7 @@
   }
 
   /* ---- 島の地図：海の上に島が浮かぶ。左が国語の海、右が算数の海、
-     真ん中に自分の島。島の絵そのものがボタン。 ---- */
+     真ん中に カードの ひろば。島の絵そのものがボタン。 ---- */
   var MAP_SPOTS = {
     kokugo: [
       [8, 14], [19, 12.5], [30, 14],
@@ -1348,7 +1085,6 @@
     ]
   };
   function viewRpgMap() {
-    if (store.state.hero === null) { viewHeroSelect(); return; }
     var counters = { kokugo: 0, sansu: 0 };
     var us = orderedUnits('kokugo', teacher).concat(orderedUnits('sansu', teacher));
     var islands = us.map(function (u) {
@@ -1372,37 +1108,18 @@
       '<main class="rpg-map"><div class="sea-map">' +
       '<span class="sea-sign sign-kokugo">こくごの うみ</span>' +
       '<span class="sea-sign sign-sansu">さんすうの うみ</span>' + islands +
-      '<button class="map-own-island" id="btn-own-island">' + ownIslandScene('map-scene') +
-      '<span class="map-own-label">自分の しま</span></button>' +
+      '<div class="map-plaza"><div class="map-plaza-title">カードの ひろば</div>' +
+      '<div class="map-plaza-count">あつめた カード ' + ownedCards(store.state).length + '／' + CG.CARDS.length + '</div>' +
+      '<button class="card-big-btn zukan" id="btn-plaza-zukan">カードずかん</button>' +
+      '<button class="card-big-btn battle" id="btn-plaza-battle">たいせん</button></div>' +
       '</div></main>';
     bindTools();
     document.getElementById('btn-back').onclick = function () { location.hash = '#/'; };
-    document.getElementById('btn-own-island').onclick = function () { location.hash = '#/island'; };
+    document.getElementById('btn-plaza-zukan').onclick = function () { location.hash = '#/cards'; };
+    document.getElementById('btn-plaza-battle').onclick = function () { location.hash = '#/battle'; };
     app.querySelectorAll('[data-unit]').forEach(function (el) {
       el.onclick = function () { location.hash = '#/unit/' + el.getAttribute('data-unit') + '/wakaru'; };
     });
-  }
-  function viewOwnIsland() {
-    if (store.state.hero === null) { viewHeroSelect(); return; }
-    var gold = clearedCount(store.state), stage = 2;
-    var names = UNITS.filter(function (u) { return store.state.units[u.id].cleared; })
-      .map(function (u) { return rpgOf(u.id).reward; });
-    app.innerHTML =
-      topBar('<button class="back-btn" id="btn-back">' + icon('arrow-left') + 'もどる</button>', '自分の しま') +
-      '<main class="own-island-page">' +
-      '<section class="own-island-main">' + ownIslandScene('full-scene') + '</section>' +
-      '<aside class="own-island-side">' +
-      heroSprite(store.state.hero, stage, 'side-hero-img') +
-      '<div class="side-stat">とくべつメダル ' + gold + '／32</div>' +
-      '<details class="side-names-wrap"><summary>なかまの なまえ（' + names.length + '）</summary>' +
-      '<p class="side-names">' + (names.length ? esc(names.join('、')) : 'まだ なかまは いません。') + '</p></details>' +
-      '<button class="rpg-main-btn" id="btn-map">しまの ちずへ</button>' +
-      '<button class="sub-btn" id="btn-medals">メダルいちらん</button>' +
-      '</aside></main>';
-    bindTools();
-    document.getElementById('btn-back').onclick = function () { location.hash = '#/'; };
-    document.getElementById('btn-map').onclick = function () { location.hash = '#/map'; };
-    document.getElementById('btn-medals').onclick = function () { location.hash = '#/medals'; };
   }
   function viewMedals() {
     var gold = clearedCount(store.state);
@@ -1419,6 +1136,515 @@
       }).join('') + '</div></main>';
     bindTools();
     document.getElementById('btn-back').onclick = function () { location.hash = '#/'; };
+  }
+
+  /* ================= カード（ずかん・デッキ・たいせん） ================= */
+  var SERIES_SHORT = {
+    '剣士の装備': 'けんし', '魔法使いの装備': 'まほうつかい', '狩人の装備': 'かりうど', '干支モンスター': 'モンスター'
+  };
+  var RARITY_LABEL = CG.RARITY_LABEL;
+  function cardRecNow() { return cardRec(store.state); }
+  /* 手に 入れる ほうほう（子ども むけの ことば） */
+  function condLabel(cond) {
+    var times = cond.n > 1 ? cond.n + '回ずつ ' : '';
+    if (cond.type === 'all') {
+      var where = cond.subject === 'sansu' ? 'さんすうの しまを ぜんぶ'
+        : cond.subject === 'kokugo' ? 'こくごの しまを ぜんぶ' : '32の しまを ぜんぶ';
+      return where + ' ' + times + 'クリアする';
+    }
+    if (cond.type === 'perfect') return 'さいごの チャレンジで ' + cond.n + '回 クリアする（どの しまでも よい）';
+    if (cond.type === 'wins') return 'ひとりで たいせんして ' + cond.n + '回 かつ';
+    if (cond.type === 'island') return '「' + rpgOf(cond.unit).island + '」を ' + cond.n + '回 クリアする';
+    return '';
+  }
+  function condLeftText(cond) {
+    var p = CG.condProgress(cond, cardRecNow(), UNIT_ORDER);
+    if (p.done) return 'できた！';
+    return 'あと ' + p.left + (p.unit === 'しま' ? 'つの しま' : '回');
+  }
+  function obtainText(c) {
+    if (c.cond) return condLabel(c.cond);
+    if (c.unit && rpgOf(c.unit)) return '「' + rpgOf(c.unit).island + '」の さいごの チャレンジを クリアすると もらえる ことが あるよ';
+    return '';
+  }
+  function numText(n) { return n === 10 ? 'A' : String(n); }
+  /* カードを 大きく 見せる */
+  function showCardDetail(id) {
+    var c = CG.BY_ID[id], own = ownedSet()[id];
+    var info = own
+      ? '<div class="cd-name">' + esc(cardName(c)) + '</div>' +
+        '<div class="cd-tags"><span class="rarity-tag r-' + c.rarity + '">' + RARITY_LABEL[c.rarity] + '</span>' +
+        '<span class="cd-series">' + SERIES_LABEL[c.series] + '</span></div>' +
+        '<div class="cd-nums"><span></span><b>' + numText(c.up) + '</b><span></span>' +
+        '<b>' + numText(c.left) + '</b><span class="cd-nums-mid"></span><b>' + numText(c.right) + '</b>' +
+        '<span></span><b>' + numText(c.down) + '</b><span></span></div>' +
+        '<p class="cd-pattern">' + esc(CG.PATTERN_TEXT[c.pattern] || '') + '</p>' +
+        '<p class="cd-how">A は 10の こと。<br>' + esc(obtainText(c)) + '</p>'
+      : '<div class="cd-name">？？？</div>' +
+        '<div class="cd-tags"><span class="rarity-tag r-' + c.rarity + '">' + RARITY_LABEL[c.rarity] + '</span></div>' +
+        '<p class="cd-how"><strong>てに 入れる ほうほう</strong><br>' + esc(obtainText(c)) + '</p>' +
+        (c.cond ? '<p class="cd-left">' + condLeftText(c.cond) + '</p>' : '');
+    modal('<div class="card-detail">' + cardHtml(id, { cls: 'cd-card', locked: !own }) +
+      '<div class="cd-info"><div class="cd-no">No.' + c.id + '</div>' + info + '</div></div>');
+  }
+
+  /* ---- カードずかん ---- */
+  var zukan = { series: '', rarity: '', unit: '', page: 0 };
+  var ZUKAN_PER_PAGE = 24;
+  function zukanList() {
+    return CG.CARDS.filter(function (c) {
+      return (!zukan.series || c.series === zukan.series) &&
+        (!zukan.rarity || c.rarity === zukan.rarity) &&
+        (!zukan.unit || (c.unit === zukan.unit && (c.pool || (c.cond && c.cond.type === 'island'))));
+    });
+  }
+  function chip(group, value, label, on) {
+    return '<button class="zk-chip' + (on ? ' on' : '') + '" data-' + group + '="' + value + '">' + label + '</button>';
+  }
+  function viewZukan() {
+    var own = ownedSet(), list = zukanList();
+    var pages = Math.max(1, Math.ceil(list.length / ZUKAN_PER_PAGE));
+    zukan.page = Math.min(Math.max(0, zukan.page), pages - 1);
+    var shown = list.slice(zukan.page * ZUKAN_PER_PAGE, (zukan.page + 1) * ZUKAN_PER_PAGE);
+    var gotN = list.filter(function (c) { return own[c.id]; }).length;
+    app.innerHTML =
+      topBar('<button class="back-btn" id="btn-back">' + icon('arrow-left') + 'もどる</button>',
+        'カードずかん（あつめた ' + Object.keys(own).length + '／' + CG.CARDS.length + '）') +
+      '<main class="zukan">' +
+      '<aside class="zk-side">' +
+      '<div class="zk-head">しゅるい</div><div class="zk-chips">' +
+      chip('series', '', 'ぜんぶ', !zukan.series) +
+      SERIES_KEYS.map(function (k) { return chip('series', k, SERIES_SHORT[k], zukan.series === k); }).join('') + '</div>' +
+      '<div class="zk-head">レアど</div><div class="zk-chips">' +
+      chip('rarity', '', 'ぜんぶ', !zukan.rarity) +
+      CG.RARITY_ORDER.map(function (r) { return chip('rarity', r, RARITY_LABEL[r], zukan.rarity === r); }).join('') + '</div>' +
+      '<div class="zk-head">しま</div>' +
+      '<select id="zk-unit" class="zk-select"><option value="">ぜんぶの しま</option>' +
+      UNITS.map(function (u) {
+        return '<option value="' + u.id + '"' + (zukan.unit === u.id ? ' selected' : '') + '>' +
+          escText(rpgOf(u.id).island) + '</option>';
+      }).join('') + '</select>' +
+      '<div class="zk-sum">この なかで ' + gotN + '／' + list.length + 'まい</div>' +
+      '</aside>' +
+      '<section class="zk-main">' +
+      (zukan.unit && !unitHasCards(zukan.unit)
+        ? '<div class="zk-empty">この しまの カードは じゅんびちゅう だよ。<br>クリアした 回数は、とくべつな カードの じょうけんに かぞえるよ。</div>'
+        : '<div class="zk-grid">' + shown.map(function (c) {
+            var got = own[c.id];
+            return '<button class="zk-item" data-card="' + c.id + '">' +
+              cardHtml(c.id, { cls: 'zk-card', locked: !got }) +
+              '<span class="zk-no">No.' + c.id + (c.cond && !got ? '・とくべつ' : '') + '</span></button>';
+          }).join('') + '</div>') +
+      '<div class="zk-pager">' +
+      '<button class="sub-btn" id="zk-prev"' + (zukan.page <= 0 ? ' disabled' : '') + '>◀ まえ</button>' +
+      '<span class="zk-page">' + (zukan.page + 1) + '／' + pages + '</span>' +
+      '<button class="sub-btn" id="zk-next"' + (zukan.page >= pages - 1 ? ' disabled' : '') + '>つぎ ▶</button>' +
+      '</div></section></main>';
+    bindTools();
+    document.getElementById('btn-back').onclick = function () { location.hash = '#/'; };
+    app.querySelectorAll('[data-series]').forEach(function (el) {
+      el.onclick = function () { zukan.series = el.getAttribute('data-series'); zukan.page = 0; viewZukan(); };
+    });
+    app.querySelectorAll('[data-rarity]').forEach(function (el) {
+      el.onclick = function () { zukan.rarity = el.getAttribute('data-rarity'); zukan.page = 0; viewZukan(); };
+    });
+    document.getElementById('zk-unit').onchange = function (e) { zukan.unit = e.target.value; zukan.page = 0; viewZukan(); };
+    document.getElementById('zk-prev').onclick = function () { zukan.page--; viewZukan(); };
+    document.getElementById('zk-next').onclick = function () { zukan.page++; viewZukan(); };
+    app.querySelectorAll('[data-card]').forEach(function (el) {
+      el.onclick = function () { showCardDetail(parseInt(el.getAttribute('data-card'), 10)); };
+    });
+  }
+
+  /* ---- デッキを つくる ---- */
+  var deckPage = 0, DECK_PER_PAGE = 22;
+  function deckRuleHtml(ids) {
+    var n = CG.deckCount(ids);
+    function row(label, now, max) {
+      return '<li' + (now > max ? ' class="over"' : '') + '>' + label + ' ' + now + '／' + max + 'まいまで</li>';
+    }
+    return '<ul class="deck-rules">' + row('レジェンド', n.legend, 1) + row('スーパーレア', n.super_rare, 1) +
+      row('レア', n.rare, 2) +
+      '<li>スーパーレアと レジェンドは あわせて 2まいまで</li>' +
+      '<li' + (n.normal ? '' : ' class="need"') + '>ノーマルを 1まい いじょう</li></ul>';
+  }
+  function viewDeck(msg) {
+    var own = ownedSet(), ownIds = Object.keys(own).map(Number).sort(function (a, b) { return a - b; });
+    var deck = (store.deck || []).filter(function (id) { return own[id]; });
+    var pages = Math.max(1, Math.ceil(ownIds.length / DECK_PER_PAGE));
+    deckPage = Math.min(Math.max(0, deckPage), pages - 1);
+    var shown = ownIds.slice(deckPage * DECK_PER_PAGE, (deckPage + 1) * DECK_PER_PAGE);
+    var note = ownIds.length < CG.DECK_SIZE
+      ? 'カードが まだ ' + ownIds.length + 'まい なので、たりない ぶんは かりた カードで たたかうよ。'
+      : deck.length < CG.DECK_SIZE
+        ? 'あと ' + (CG.DECK_SIZE - deck.length) + 'まい えらんでね。えらばないと、つよい じゅんに 入るよ。'
+        : 'デッキが できたよ！';
+    var slots = '';
+    for (var i = 0; i < CG.DECK_SIZE; i++) {
+      slots += deck[i]
+        ? '<button class="deck-slot" data-slot="' + i + '">' + cardHtml(deck[i], { cls: 'deck-card' }) + '</button>'
+        : '<span class="deck-slot empty">' + (i + 1) + '</span>';
+    }
+    app.innerHTML =
+      topBar('<button class="back-btn" id="btn-back">' + icon('arrow-left') + 'もどる</button>', 'デッキを つくる（5まい）') +
+      '<main class="deck-page">' +
+      '<section class="deck-top"><div class="deck-slots">' + slots + '</div>' +
+      '<div class="deck-side">' + deckRuleHtml(deck) +
+      '<div class="deck-btns"><button class="sub-btn" id="deck-auto">おまかせ</button>' +
+      '<button class="sub-btn" id="deck-clear">ぜんぶ はずす</button></div></div></section>' +
+      '<div class="deck-msg' + (msg ? ' warn' : '') + '" id="deck-msg">' + esc(msg || note) + '</div>' +
+      '<section class="deck-own">' +
+      (ownIds.length
+        ? '<div class="deck-grid">' + shown.map(function (id) {
+            var inDeck = deck.indexOf(id) >= 0;
+            return '<button class="deck-item' + (inDeck ? ' in' : '') + '" data-own="' + id + '">' +
+              cardHtml(id, { cls: 'deck-own-card', fx: false }) +
+              '<span class="deck-in-tag">' + (inDeck ? 'デッキに 入れた' : '') + '</span></button>';
+          }).join('') + '</div>'
+        : '<div class="zk-empty">まだ カードが ないよ。しまの さいごの チャレンジを クリアしてね。</div>') +
+      '<div class="zk-pager">' +
+      '<button class="sub-btn" id="dk-prev"' + (deckPage <= 0 ? ' disabled' : '') + '>◀ まえ</button>' +
+      '<span class="zk-page">' + (deckPage + 1) + '／' + pages + '</span>' +
+      '<button class="sub-btn" id="dk-next"' + (deckPage >= pages - 1 ? ' disabled' : '') + '>つぎ ▶</button>' +
+      '</div></section></main>';
+    bindTools();
+    document.getElementById('btn-back').onclick = function () { history.length > 1 ? history.back() : (location.hash = '#/'); };
+    function save(d, m) { store.deck = d; saveStore(); viewDeck(m); }
+    app.querySelectorAll('[data-slot]').forEach(function (el) {
+      el.onclick = function () {
+        var d = deck.slice(); d.splice(parseInt(el.getAttribute('data-slot'), 10), 1); save(d);
+      };
+    });
+    app.querySelectorAll('[data-own]').forEach(function (el) {
+      el.onclick = function () {
+        var id = parseInt(el.getAttribute('data-own'), 10), d = deck.slice(), at = d.indexOf(id);
+        if (at >= 0) { d.splice(at, 1); save(d); return; }
+        var why = CG.canAdd(d, id);
+        if (why) { viewDeck(why); return; }
+        d.push(id); save(d);
+      };
+    });
+    document.getElementById('deck-auto').onclick = function () {
+      save(fillDeck([], strongFirst(ownIds)));
+    };
+    document.getElementById('deck-clear').onclick = function () { save([]); };
+    document.getElementById('dk-prev').onclick = function () { deckPage--; viewDeck(); };
+    document.getElementById('dk-next').onclick = function () { deckPage++; viewDeck(); };
+  }
+
+  /* ---- たたかいコード（ともだちに わたす 13字） ---- */
+  function bcToAscii(code) {
+    return 'T' + Array.from(code).slice(1).map(function (c) { return AK_ASCII.charAt(AK.indexOf(c)); }).join('');
+  }
+  function bcFromAscii(s) {
+    if (!/^T[0-9a-v]{12}$/i.test(s)) return null;
+    return BC_HEAD + Array.from(s.slice(1).toLowerCase()).map(function (c) { return AK.charAt(AK_ASCII.indexOf(c)); }).join('');
+  }
+  function showBattleCode() {
+    var ids = battleDeck(), code = bcEncode(ids);
+    var url = location.href.split('#')[0] + '#t=' + bcToAscii(code);
+    var qrHtml = '';
+    try {
+      var qr = g.qrcode(0, 'M');
+      qr.addData(url); qr.make();
+      qrHtml = qr.createSvgTag({ cellSize: 8, margin: 4, scalable: true });
+    } catch (e) { qrHtml = ''; }
+    modal('<h2 class="modal-title">わたしの たたかいコード</h2>' +
+      '<p class="modal-text">ともだちの たんまつで 入れると、<br>この 5まいで たたかえるよ。' +
+      'カードは あげたり もらったり しないよ。</p>' +
+      '<div class="bc-deck">' + ids.map(function (id) { return cardHtml(id, { cls: 'bc-card', fx: false }); }).join('') + '</div>' +
+      '<div class="ak-show"><div class="ak-code bc-code">' + code.charAt(0) + ' ' + akGroups(code.slice(1)) + '</div>' +
+      (qrHtml ? '<div class="ak-qr bc-qr">' + qrHtml + '</div>' : '') + '</div>');
+  }
+
+  /* ---- たいせんの メニュー ---- */
+  var LEVELS = [{ id: 0, label: 'よわい' }, { id: 1, label: 'ふつう' }, { id: 2, label: 'つよい' }];
+  var battleMenu = { unit: null, level: 1 };
+  function viewBattleMenu() {
+    var open = UNITS.filter(function (u) { return isUnitOpen(u, teacher); });
+    if (!battleMenu.unit || !open.some(function (u) { return u.id === battleMenu.unit; })) {
+      battleMenu.unit = open.length ? open[0].id : null;
+    }
+    var deck = battleDeck();
+    app.innerHTML =
+      topBar('<button class="back-btn" id="btn-back">' + icon('arrow-left') + 'もどる</button>', 'たいせん') +
+      '<main class="battle-menu">' +
+      '<section class="bm-solo"><div class="bm-head">ひとりで たいせん：あいてを えらぼう</div>' +
+      '<div class="bm-bosses">' + UNITS.map(function (u) {
+        var rp = rpgOf(u.id), ok = isUnitOpen(u, teacher);
+        return '<button class="bm-boss' + (battleMenu.unit === u.id ? ' on' : '') + '" data-boss="' + u.id + '"' +
+          (ok ? '' : ' disabled') + '>' + sprite('bosses', rp.index, 'bm-boss-img') +
+          '<span>' + esc(rp.boss) + '</span></button>';
+      }).join('') + '</div>' +
+      '<div class="bm-row"><span class="bm-label">つよさ</span>' + LEVELS.map(function (l) {
+        return '<button class="bm-level' + (battleMenu.level === l.id ? ' on' : '') + '" data-level="' + l.id + '">' + l.label + '</button>';
+      }).join('') +
+      '<button class="main-btn" id="bm-start"' + (battleMenu.unit ? '' : ' disabled') + '>たいせん スタート</button></div>' +
+      '</section>' +
+      '<section class="bm-side">' +
+      '<button class="card-big-btn battle" id="bm-friend">ともだちと たいせん</button>' +
+      '<button class="sub-btn" id="bm-code">わたしの たたかいコード</button>' +
+      '<div class="bm-deck-head">わたしの デッキ</div>' +
+      '<button class="bm-deck" id="bm-deck">' + deck.map(function (id) {
+        return cardHtml(id, { cls: 'bm-deck-card', fx: false });
+      }).join('') + '</button>' +
+      '<button class="sub-btn" id="bm-deck-edit">デッキを かえる</button>' +
+      '<div class="bm-wins">ひとりで たいせんして かった 回数：' + store.state.wins +
+      (store.state.wins >= COUNTER_MAX ? '（いっぱい）' : '') + '</div>' +
+      '</section></main>';
+    bindTools();
+    document.getElementById('btn-back').onclick = function () { location.hash = '#/'; };
+    app.querySelectorAll('[data-boss]').forEach(function (el) {
+      el.onclick = function () { battleMenu.unit = el.getAttribute('data-boss'); viewBattleMenu(); };
+    });
+    app.querySelectorAll('[data-level]').forEach(function (el) {
+      el.onclick = function () { battleMenu.level = parseInt(el.getAttribute('data-level'), 10); viewBattleMenu(); };
+    });
+    document.getElementById('bm-start').onclick = function () { startCpuBattle(battleMenu.unit, battleMenu.level); };
+    document.getElementById('bm-friend').onclick = function () { location.hash = '#/battle/friend'; };
+    document.getElementById('bm-code').onclick = showBattleCode;
+    document.getElementById('bm-deck').onclick = function () { location.hash = '#/deck'; };
+    document.getElementById('bm-deck-edit').onclick = function () { location.hash = '#/deck'; };
+  }
+  /* ---- ともだちと たいせん：ともだちの たたかいコードを 入れる ---- */
+  function viewFriendSetup(prefill) {
+    app.innerHTML =
+      topBar('<button class="back-btn" id="btn-back">' + icon('arrow-left') + 'もどる</button>', 'ともだちと たいせん') +
+      '<main class="friend-setup"><div class="ak-form">' +
+      '<p class="fs-text">ともだちの「たたかいコード」（13字）を 入れてね。<br>' +
+      'ともだちは この たんまつの 上がわに すわってね。カードは あげたり もらったり しないよ。</p>' +
+      '<textarea id="bc-input" rows="1" placeholder="たたかいコード（13字）">' + escText(prefill || '') + '</textarea>' +
+      '<div class="ak-keyboard">' + Array.from(AK).map(function (c) {
+        return '<button type="button" class="ak-key" data-ak="' + c + '">' + c + '</button>';
+      }).join('') +
+      '<button type="button" class="ak-key ak-key-wide" id="bc-del">1字 けす</button>' +
+      '<button type="button" class="ak-key ak-key-wide" id="bc-clear">ぜんぶ けす</button></div>' +
+      '<div class="ak-error" id="bc-error"></div>' +
+      '<button class="main-btn" id="bc-start">この コードで たいせん</button></div></main>';
+    bindTools();
+    var input = document.getElementById('bc-input');
+    document.getElementById('btn-back').onclick = function () { location.hash = '#/battle'; };
+    app.querySelectorAll('[data-ak]').forEach(function (el) {
+      el.onclick = function () {
+        var cur = input.value.replace(/[\s　]/g, '');
+        if (Array.from(cur).length < BC_LEN) input.value = akGroups(cur + el.getAttribute('data-ak'));
+      };
+    });
+    document.getElementById('bc-del').onclick = function () {
+      var cur = Array.from(input.value.replace(/[\s　]/g, '')); cur.pop(); input.value = akGroups(cur.join(''));
+    };
+    document.getElementById('bc-clear').onclick = function () { input.value = ''; };
+    document.getElementById('bc-start').onclick = function () {
+      var res = bcDecode(input.value), err = document.getElementById('bc-error');
+      if (res.error === 'len') { err.textContent = '字の 数が ちがうよ。13字で 入れてね。'; return; }
+      if (res.error === 'app') { err.textContent = 'たたかいコードは「' + BC_HEAD + '」から はじまるよ。'; return; }
+      if (res.error === 'char') { err.textContent = 'つかえない 字が 入って いるよ。'; return; }
+      if (res.error === 'deck') { err.textContent = 'この コードの デッキは きまりに あって いないよ（' + res.why + '）。'; return; }
+      if (res.error) { err.textContent = 'コードが ちがうよ。もう いちど たしかめてね。'; return; }
+      startFriendBattle(res.ids);
+    };
+  }
+
+  /* ---- たいせん ----
+     ばんめんの むきは かえない（上＝画面の 上）。ともだちと たいせんする ときは、
+     上がわの 人の 手ふだと じょうほうだけを 180ど まわして 見せる。 */
+  var battle = null, battleGen = 0;
+  var SIDE_NAME = { cpu: ['あなた', 'あいて'], friend: ['下の 人', '上の 人'] };
+  function shuffleIds(ids) {
+    var a = ids.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function startCpuBattle(unitId, level) {
+    var first = Math.random() < 0.5 ? 0 : 1;
+    battle = {
+      kind: 'cpu', unit: unitId, level: level, sel: -1, intro: true, done: false,
+      b: CG.newBattle(battleDeck(), CG.cpuDeck(unitId, level, Math.random), first)
+    };
+    location.hash = '#/play';
+  }
+  function startFriendBattle(friendIds) {
+    var first = Math.random() < 0.5 ? 0 : 1;
+    battle = {
+      kind: 'friend', sel: -1, intro: true, done: false, friendIds: friendIds,
+      b: CG.newBattle(battleDeck(), friendIds, first)
+    };
+    location.hash = '#/play';
+  }
+  function sideName(p) { return SIDE_NAME[battle.kind][p]; }
+  function previewOn() { return cleanTeacher(teacher).flipPreview; }
+  function handHtml(p) {
+    var b = battle.b, myTurn = b.turn === p && !battle.intro && !CG.isOver(b);
+    var active = myTurn && (battle.kind === 'friend' || p === 0);
+    return '<div class="bt-hand p' + p + (active ? ' active' : ' waiting') + '">' +
+      '<div class="bt-hand-cards">' + b.hands[p].map(function (id, i) {
+        return '<button class="bt-hand-card' + (active && battle.sel === i ? ' sel' : '') + '" data-hand="' + p + ':' + i + '"' +
+          (active ? '' : ' disabled') + '>' + cardHtml(id, { cls: 'hand-card' }) + '</button>';
+      }).join('') + '</div>' +
+      (!active && !CG.isOver(b) && !battle.intro && (battle.kind === 'friend' || p === 0)
+        ? '<div class="bt-wait">あいての ばん</div>' : '') + '</div>';
+  }
+  function infoHtml(p) {
+    var b = battle.b, sc = CG.scoreOf(b), mark = p === 0 ? '○' : '△';
+    var turn = !CG.isOver(b) && !battle.intro && b.turn === p;
+    var who = battle.kind === 'cpu' && p === 1
+      ? sprite('bosses', rpgOf(battle.unit).index, 'bt-boss') +
+        '<div class="bt-who">' + esc(rpgOf(battle.unit).boss) + '<small>（' + LEVELS[battle.level].label + '）</small></div>'
+      : '<div class="bt-who">' + sideName(p) + '</div>';
+    return '<div class="bt-info p' + p + (turn ? ' turn' : '') + '">' + who +
+      '<div class="bt-score"><span class="bt-mark m' + p + '">' + mark + '</span>' + sc[p] + '</div>' +
+      '<div class="bt-turn">' + (turn ? (battle.kind === 'friend' || p === 0 ? 'あなたの ばん！' : 'かんがえ中…') : '') + '</div>' +
+      (p === 0 ? '<div class="bt-tools"><button class="sub-btn" id="bt-quit">やめる</button>' +
+        '<button class="tool' + (store.furigana ? ' on' : '') + '" id="btn-furigana" aria-label="ふりがな"><span class="tool-big">あ</span><span>ふりがな</span></button>' +
+        '<button class="tool' + (store.sound ? ' on' : '') + '" id="btn-sound" aria-label="音">' + icon(store.sound ? 'music' : 'music-off') + '<span>音</span></button></div>' : '') +
+      '</div>';
+  }
+  function boardHtml() {
+    var b = battle.b, last = b.last;
+    var selId = battle.sel >= 0 ? b.hands[b.turn][battle.sel] : null;
+    var cells = '';
+    for (var pos = 0; pos < 9; pos++) {
+      var x = b.board[pos];
+      if (x) {
+        var flipped = battle.fresh && last && last.flips.indexOf(pos) >= 0;
+        var placed = battle.fresh && last && last.pos === pos;
+        cells += '<div class="bt-cell own' + x.owner + (flipped ? ' flipped' : '') + (placed ? ' placed' : '') + '">' +
+          cardHtml(x.id, { cls: 'board-card', fx: false }) +
+          '<span class="bt-cell-mark m' + x.owner + '">' + (x.owner === 0 ? '○' : '△') + '</span></div>';
+      } else {
+        var can = selId !== null;
+        var n = can && previewOn() ? CG.flipsFor(b.board, pos, selId, b.turn).length : 0;
+        cells += '<button class="bt-cell empty' + (can ? ' can' : '') + '" data-cell="' + pos + '"' + (can ? '' : ' disabled') + '>' +
+          (can && previewOn() && n ? '<span class="bt-preview">' + n + 'まい<br>かえせる</span>' : '') + '</button>';
+      }
+    }
+    return '<div class="bt-board">' + cells + '</div>';
+  }
+  function viewPlay() {
+    if (!battle) { viewBattleMenu(); return; }
+    var gen = ++battleGen, b = battle.b, friend = battle.kind === 'friend';
+    app.innerHTML =
+      '<main class="battle' + (friend ? ' friend' : ' cpu') + '">' +
+      '<div class="bt-area top-hand' + (friend ? ' turned' : '') + '">' + handHtml(1) + '</div>' +
+      '<div class="bt-area center">' + boardHtml() + '</div>' +
+      '<div class="bt-area top-info' + (friend ? ' turned' : '') + '">' + infoHtml(1) + '</div>' +
+      '<div class="bt-area bottom-info">' + infoHtml(0) + '</div>' +
+      '<div class="bt-area bottom-hand">' + handHtml(0) + '</div>' +
+      '</main>';
+    battle.fresh = false;
+    bindTools();
+    document.getElementById('bt-quit').onclick = function () {
+      var w = modal('<p class="modal-text">たいせんを やめる？<br>かちまけは きろく しないよ。</p>' +
+        '<button class="main-btn" id="bt-quit-ok">やめる</button>');
+      w.querySelector('.modal-close').textContent = 'つづける';
+      w.querySelector('#bt-quit-ok').onclick = function () { battle = null; w.remove(); location.hash = '#/battle'; };
+    };
+    app.querySelectorAll('[data-hand]').forEach(function (el) {
+      el.onclick = function () {
+        var hi = parseInt(el.getAttribute('data-hand').split(':')[1], 10);
+        battle.sel = battle.sel === hi ? -1 : hi;
+        viewPlay();
+      };
+    });
+    app.querySelectorAll('[data-cell]').forEach(function (el) {
+      el.onclick = function () {
+        if (battle.sel < 0) return;
+        battle.b = CG.placeCard(battle.b, battle.sel, parseInt(el.getAttribute('data-cell'), 10));
+        battle.sel = -1;
+        beep(true);
+        afterMove();
+      };
+    });
+    if (battle.intro) { showFirstPlayer(); return; }
+    if (CG.isOver(b)) { if (!battle.done) finishBattle(); return; }
+    if (battle.kind === 'cpu' && b.turn === 1) {
+      setTimeout(function () {
+        if (gen !== battleGen || !battle || battle.b !== b) return;
+        var m = CG.cpuMove(b, battle.level, Math.random);
+        battle.b = CG.placeCard(b, m.hand, m.pos);
+        afterMove();
+      }, 1100);
+    }
+  }
+  function afterMove() { battle.fresh = true; viewPlay(); }
+  function bothWays(html) {
+    /* ともだちと たいせん：上の 人にも 読めるよう、さかさまの 文も 出す */
+    return battle.kind === 'friend' ? '<div class="bt-big turned">' + html + '</div><div class="bt-big">' + html + '</div>'
+      : '<div class="bt-big">' + html + '</div>';
+  }
+  function showFirstPlayer() {
+    var first = battle.b.turn;
+    var who = battle.kind === 'cpu' ? (first === 0 ? 'あなたが さき！' : 'あいてが さき！')
+      : (first === 0 ? '下の 人が さき！' : '上の 人が さき！');
+    var wrap = modal('<div class="bt-intro">' + bothWays('<div class="bt-janken">じゃんけん ぽん！</div>' +
+      '<div class="bt-first">' + who + '</div>' +
+      '<div class="bt-rule">あとの 人は 4まい おくよ。のこった 1まいも 1てんに なるよ。</div>') +
+      '<button class="main-btn" id="bt-go">はじめる</button></div>');
+    wrap.classList.add('bt-modal', battle.kind);
+    function go() { wrap.remove(); battle.intro = false; viewPlay(); }
+    wrap.querySelector('#bt-go').onclick = go;
+    wrap.querySelector('.modal-close').remove();
+    wrap.onclick = null;
+  }
+  function finishBattle() {
+    var b = battle.b, sc = CG.scoreOf(b), w = CG.winnerOf(b);
+    battle.done = true;
+    var head, extra = '';
+    if (battle.kind === 'cpu') {
+      head = w === 0 ? 'かち！' : w === 1 ? 'まけ…' : 'ひきわけ';
+      if (w === 0) {
+        var before = ownedSet();
+        store.state.wins = Math.min(COUNTER_MAX, store.state.wins + 1);
+        saveStore();
+        var fresh = ownedCards(store.state).filter(function (id) { return !before[id]; });
+        if (fresh.length) setTimeout(function () { celebrateCards(fresh, true); }, 50);
+        extra = 'かった 回数：' + store.state.wins;
+      } else {
+        extra = 'また ちょうせん してね。';
+      }
+    } else {
+      head = w === 0 ? '下の 人の かち！' : w === 1 ? '上の 人の かち！' : 'ひきわけ';
+    }
+    var wrap = modal('<div class="bt-result">' + bothWays('<div class="bt-result-head">' + head + '</div>' +
+      '<div class="bt-result-score"><span class="bt-mark m0">○</span> ' + sc[0] + ' たい ' + sc[1] + ' <span class="bt-mark m1">△</span></div>' +
+      '<div class="bt-result-sub">ばんめんの カードと、のこった 手ふだを かぞえたよ。' + (extra ? '<br>' + extra : '') + '</div>') +
+      '<div class="result-btns"><button class="sub-btn" id="bt-again">もう いちど</button>' +
+      '<button class="main-btn" id="bt-back">もどる</button></div></div>');
+    wrap.classList.add('bt-modal', battle.kind);
+    wrap.querySelector('.modal-close').remove();
+    wrap.onclick = null;
+    wrap.querySelector('#bt-again').onclick = function () {
+      wrap.remove();
+      if (battle.kind === 'cpu') startCpuBattle(battle.unit, battle.level);
+      else {
+        var friendIds = battle.friendIds;
+        startFriendBattle(friendIds);
+      }
+      viewPlay();
+    };
+    wrap.querySelector('#bt-back').onclick = function () {
+      var kind = battle.kind; battle = null; wrap.remove();
+      location.hash = kind === 'cpu' ? '#/battle' : '#/battle/friend';
+    };
+  }
+  /* ---- カードを 手に 入れた ときの おいわい ---- */
+  function celebrateCards(ids, special) {
+    if (!ids.length) return;
+    var id = ids[0], c = CG.BY_ID[id];
+    var big = special || c.rarity === 'super_rare' || c.rarity === 'legend';
+    var wrap = modal('<div class="get-card' + (big ? ' big' : '') + '">' +
+      '<div class="get-head">' + (special ? 'とくべつな カードを 手に 入れた！' : 'カードを 手に 入れた！') + '</div>' +
+      '<div class="get-stage"><span class="get-burst"></span>' + cardHtml(id, { cls: 'get-card-img' }) + '</div>' +
+      '<div class="get-name">' + esc(cardName(c)) + '<span class="rarity-tag r-' + c.rarity + '">' + RARITY_LABEL[c.rarity] + '</span></div>' +
+      (c.cond ? '<div class="get-why">' + esc(condLabel(c.cond)) + '　できた！</div>' : '') +
+      '</div>');
+    wrap.classList.add('get-modal');
+    wrap.querySelector('.modal-close').textContent = ids.length > 1 ? 'つぎへ' : 'とじる';
+    var close = function () { wrap.remove(); if (ids.length > 1) celebrateCards(ids.slice(1), special); };
+    wrap.querySelector('.modal-close').onclick = close;
+    wrap.onclick = function (e) { if (e.target === wrap) close(); };
   }
 
   /* ---- 学習画面の枠 ---- */
@@ -2872,9 +3098,11 @@
       (u.id === 'kokugo-10' ? '<p class="boss-kanji-note">さいごの チャレンジは 160字 ぜんぶの 中から 出るよ。</p>' : '') +
       '<p>' + count + 'もん ぜんぶ せいかいしたら クリア！<br>' +
       '1もんでも まちがえたら、もう いちど ちょうせんしてね。</p>' +
-      '<p class="boss-reward">' + sprite('rewards', rp.index, 'boss-reward-img') +
-      '<span>クリアしたら「' + esc(rp.medal) + '」と「' + esc(rp.reward) + '」が もらえるよ。' +
-      (cleared ? '<br>この しまは クリアずみ（メダルあり）。' : '') + '</span></p>' +
+      '<p class="boss-reward">' + medalHtml(rp.index, cleared, 'boss-reward-img') +
+      '<span>クリアすると「' + esc(rp.medal) + '」と、カードが 1まい もらえるよ。' +
+      (!unitHasCards(u.id) ? '<br>この しまの カードは じゅんびちゅう だよ。'
+        : !CG.poolLeft(store.state.seed, u.id, store.state.units[u.id].clears) ? '<br>この しまの カードは ぜんぶ あつめたよ。' : '') +
+      (cleared ? '<br>この しまは ' + store.state.units[u.id].clears + '回 クリアしたよ。' : '') + '</span></p>' +
       '<button class="main-btn" id="btn-boss-start">さいごの チャレンジを はじめる</button>' +
       '</div></div>');
     bindUnitShell(u);
@@ -2893,7 +3121,7 @@
     session = {
       unit: u, mode: mode, queue: queue, index: 0, total: count,
       correct: 0, wrongOnce: {}, retryLater: [], answered: 0, timer: null,
-      wasCleared: store.state.units[u.id].cleared, stageBefore: heroStage(store.state)
+      wasCleared: store.state.units[u.id].cleared
     };
     viewQuestion();
   }
@@ -3571,7 +3799,7 @@
   function viewResult() {
     var s = session, u = s.unit, rp = rpgOf(u.id);
     var st = store.state.units[u.id];
-    var msg, sub = '', bossWon = false;
+    var msg, sub = '', bossWon = false, newIsland = [], newSpecial = [];
     if (s.mode === 'yatte') {
       msg = 'よく がんばりました！';
       sub = 'つぎは れんしゅうに ちょうせんして みましょう。';
@@ -3585,12 +3813,24 @@
       bossWon = bossClear(s.correct, s.total);
       var result = bossWon ? 3 : s.correct >= passCount(s.total) ? 2 : 1;
       if (result > st.tashikame) st.tashikame = result;
-      if (bossWon) st.cleared = true;
+      if (bossWon) {
+        /* クリア 回数を 1 ふやす → その 回数で きまる カードを 1まい 手に 入れる
+           （同じ 回数なら いつも 同じ カード。あいことばから 同じように 作りなおせる） */
+        var before = ownedSet();
+        st.clears = Math.min(CLEAR_MAX, st.clears + 1);
+        st.cleared = true;
+        store.state.perfect = Math.min(COUNTER_MAX, store.state.perfect + 1);
+        ownedCards(store.state).forEach(function (id) {
+          if (!before[id]) (CG.BY_ID[id].cond ? newSpecial : newIsland).push(id);
+        });
+      }
       msg = bossWon ? 'しまを クリアしました！' : 'あと 少し！';
       sub = s.total + 'もん中 ' + s.correct + 'もん せいかい。' +
         (bossWon
-          ? (s.wasCleared ? 'とくべつメダルは もう もらっています。'
-            : '「' + rp.medal + '」と「' + rp.reward + '」を 手に 入れました！')
+          ? (s.wasCleared ? '' : '「' + rp.medal + '」を 手に 入れました！') +
+            (newIsland.length ? 'カードを 1まい 手に 入れたよ！'
+              : !unitHasCards(u.id) ? 'この しまの カードは じゅんびちゅう だよ。'
+              : 'この しまの カードは ぜんぶ あつめたよ！')
           : 'ぜんぶ せいかいしたら クリアです。れんしゅうして また ちょうせんしましょう。');
     }
     saveStore();
@@ -3600,7 +3840,8 @@
       '<div class="result">' +
       (s.mode === 'tashikame'
         ? '<div class="result-boss-art">' + sprite('bosses', rp.index, 'result-boss-img') +
-          (bossWon ? medalHtml(rp.index, true, 'result-medal') + sprite('rewards', rp.index, 'result-reward-img') : '') + '</div>'
+          (bossWon ? medalHtml(rp.index, true, 'result-medal') : '') +
+          (newIsland.length ? cardHtml(newIsland[0], { cls: 'result-card' }) : '') + '</div>'
         : img('star', 'result-img')) +
       '<div class="result-msg">' + esc(msg) + '</div>' +
       '<div class="result-sub">' + esc(sub) + '</div>' +
@@ -3614,7 +3855,7 @@
       '<button class="sub-btn" id="btn-again">' + (s.mode === 'tashikame' ? 'もう いちど ちょうせん' : 'もう いちど') + '</button>' +
       '<button class="sub-btn" id="btn-to-map">ちずへ</button>' +
       (s.mode === 'tashikame' && bossWon
-        ? '<button class="sub-btn" id="btn-to-island">自分の しまを 見る</button>' +
+        ? '<button class="sub-btn" id="btn-to-zukan">カードずかん</button>' +
           '<button class="sub-btn" id="btn-to-medals">メダルいちらん</button>' : '') +
       (nextMode ? '<button class="main-btn" id="btn-next-mode">' + nextLabel + '</button>' : '') +
       '</div></div>');
@@ -3623,8 +3864,13 @@
       if (s.mode === 'tashikame') viewBossIntro(u); else startSession(u, s.mode);
     };
     document.getElementById('btn-to-map').onclick = function () { location.hash = '#/map'; };
-    var ti = document.getElementById('btn-to-island');
-    if (ti) ti.onclick = function () { location.hash = '#/island'; };
+    var tz = document.getElementById('btn-to-zukan');
+    if (tz) tz.onclick = function () { location.hash = '#/cards'; };
+    if (newIsland.length) {
+      var rc = app.querySelector('.result-card');
+      if (rc) rc.onclick = function () { showCardDetail(newIsland[0]); };
+    }
+    if (newSpecial.length) setTimeout(function () { celebrateCards(newSpecial, true); }, 900);
     var tm = document.getElementById('btn-to-medals');
     if (tm) tm.onclick = function () { location.hash = '#/medals'; };
     var nm = document.getElementById('btn-next-mode');
@@ -3663,7 +3909,7 @@
       '下の 字を タッチして 入れることも できます。</p>' +
       '<div class="ak-form"><div class="ak-in-row"><label class="ak-num-label">ばんごう<select id="ak-num">' +
       numOptions() + '</select></label>' +
-      '<textarea id="ak-input" rows="2" placeholder="あいことば（39字）">' + escText(prefill || '') + '</textarea></div>' +
+      '<textarea id="ak-input" rows="2" placeholder="あいことば（' + AK_LEN + '字）">' + escText(prefill || '') + '</textarea></div>' +
       '<div class="ak-keyboard">' + Array.from(AK).map(function (c) {
         return '<button type="button" class="ak-key" data-ak="' + c + '">' + c + '</button>';
       }).join('') +
@@ -3676,7 +3922,7 @@
     wrap.querySelectorAll('[data-ak]').forEach(function (el) {
       el.onclick = function () {
         var cur = input.value.replace(/[\s　]/g, '');
-        if (Array.from(cur).length < AK_LEN) input.value = akGroups(cur + el.getAttribute('data-ak'));
+        if (Array.from(cur).length < 39) input.value = akGroups(cur + el.getAttribute('data-ak'));
         input.focus();
       };
     });
@@ -3690,7 +3936,7 @@
       var code = wrap.querySelector('#ak-input').value;
       var res = akDecodeFix(code, num);
       var err = wrap.querySelector('#ak-error');
-      if (res.error === 'len') { err.textContent = '字の 数が ちがいます。39字で 入れて ください。'; return; }
+      if (res.error === 'len') { err.textContent = '字の 数が ちがいます。' + AK_LEN + '字で 入れて ください。'; return; }
       if (res.error === 'app') { err.textContent = 'ちがう アプリの あいことばです。'; return; }
       if (res.error === 'char') { err.textContent = 'つかえない 字が 入って います。'; return; }
       if (res.error) { err.textContent = 'あいことばが ちがいます。しゅっせき ばんごうと 字を たしかめて ください。'; return; }
@@ -3699,9 +3945,9 @@
     };
   }
   function hasProgress(st) {
-    return st.hero !== null || UNIT_ORDER.some(function (id) {
+    return st.perfect > 0 || st.wins > 0 || UNIT_ORDER.some(function (id) {
       var u = st.units[id];
-      return u && (u.level > 0 || u.tashikame > 0 || u.cleared);
+      return u && (u.level > 0 || u.tashikame > 0 || u.clears > 0);
     });
   }
   /* 入れた あいことばの 中みを 見せて、いまの きろくと 入れかえて よいか たしかめる */
@@ -3716,13 +3962,26 @@
       (fixNote ? '<p class="modal-text ak-fix-note">' + esc(fixNote) + '<br>' +
         esc('正しい あいことばを {自由帳|じゆうちょう}に 書きなおしてね。') + '</p>' +
         '<div class="ak-code">' + akGroups(res.normalized) + '</div>' : '') +
-      '<p class="modal-text">' + num + '番　とくべつメダル ' + clearedCount(res.st) + '／32</p>' +
+      (res.old ? '<p class="modal-text ak-fix-note">まえの かたちの あいことばです。クリアした しまは 1回 クリアした ことに なります。' +
+        'この あと「あいことばを 見る」で、新しい あいことばを 書きなおしてね。</p>' : '') +
+      '<p class="modal-text">' + num + '番　とくべつメダル ' + clearedCount(res.st) + '／32　カード ' +
+        ownedCards(res.st).length + '／' + CG.CARDS.length + '</p>' +
       (hasProgress(cur) && !same
         ? '<p class="modal-text ak-warn">いま この たんまつに ある ' + cur.num + '番の きろく（とくべつメダル ' +
-          clearedCount(cur) + '／32）は、この あいことばの きろくに かわります。</p>' : '') +
+          clearedCount(cur) + '／32　カード ' + ownedCards(cur).length + '）は、この あいことばの きろくに かわります。</p>' : '') +
       '<button class="main-btn" id="ak-ok">この きろくで つづける</button>');
     wrap.querySelector('.modal-close').textContent = 'やめる';
     wrap.querySelector('#ak-ok').onclick = function () {
+      /* レベル・たしかめは この たんまつだけの きろく。同じ 人（同じ たね）なら のこす */
+      UNIT_ORDER.forEach(function (id) {
+        var nu = res.st.units[id], cu = cur.units[id];
+        if (cur.seed === res.st.seed && cu) {
+          nu.level = Math.max(nu.level, cu.level);
+          nu.tashikame = Math.max(nu.tashikame, cu.tashikame);
+        }
+        if (nu.clears > 0) nu.tashikame = 3;
+      });
+      if (cur.seed !== res.st.seed) store.deck = [];
       store.state = res.st;
       store.state.num = num;
       saveStore();
@@ -3911,6 +4170,9 @@
       '<div class="teacher-field"><span>深掘り練習へのリンク</span>' +
       '<label class="teacher-radio"><input type="checkbox" id="tc-links"' +
       (teacher.showLinks ? ' checked' : '') + '> 島クリア時に表示する</label></div>' +
+      '<div class="teacher-field"><span>カード対戦の「何枚かえせるか」表示</span>' +
+      '<label class="teacher-radio"><input type="checkbox" id="tc-preview"' +
+      (cleanTeacher(teacher).flipPreview ? ' checked' : '') + '> 置く前に表示する</label></div>' +
       '<p class="teacher-note" id="tc-saved">設定はこの端末に自動で保存されます。</p></section>' +
       '<section class="teacher-card"><h2>先生の数字（4けた）の変更</h2>' +
       '<div class="teacher-field"><span>今の数字</span>' +
@@ -3942,6 +4204,9 @@
     };
     document.getElementById('tc-links').onchange = function (e) {
       teacher.showLinks = e.target.checked; saved();
+    };
+    document.getElementById('tc-preview').onchange = function (e) {
+      teacher.flipPreview = e.target.checked; saved();
     };
     document.getElementById('btn-pin-change').onclick = function () {
       var now = document.getElementById('pin-now').value;
@@ -4035,7 +4300,7 @@
       '<p class="teacher-note">子どものあいことばを、1行に1人「出席番号 あいことば」の形で貼り付けてください。' +
       'この画面の中だけで処理し、サーバーには送りません。実名は入れないでください。</p>' +
       '<textarea id="class-input" class="teacher-textarea" rows="8" ' +
-      'placeholder="1 ま○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○&#10;2 ま○○○○ …"></textarea>' +
+      'placeholder="1 ま○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○ ○○○○&#10;2 ま○○○ …"></textarea>' +
       '<div class="teacher-actions"><button class="main-btn" id="btn-class-make">一覧を作る</button>' +
       '<button class="sub-btn" id="btn-class-sample">見本で試す（27人分）</button>' +
       '<button class="sub-btn" id="btn-class-csv" disabled>CSVを保存</button></div>' +
@@ -4045,11 +4310,13 @@
       var lines = [];
       for (var n = 1; n <= 27; n++) {
         var st = newState(n);
-        st.hero = n % 4;
+        st.seed = 1000 + n * 7919;
         UNIT_ORDER.forEach(function (id, i) {
-          var t = (n * 2 + i) % 4;
-          st.units[id] = { level: (n + i) % 4, tashikame: t, cleared: t === 3 };
+          var c = Math.max(0, ((n * 3 + i * 5) % 9) - 3);
+          st.units[id] = { level: 0, tashikame: 0, clears: c, cleared: c > 0 };
         });
+        st.perfect = Math.min(31, n);
+        st.wins = (n * 7) % 32;
         lines.push(n + ' ' + akGroups(akEncode(st, n)));
       }
       document.getElementById('class-input').value = lines.join('\n');
@@ -4067,36 +4334,27 @@
         html += '<p class="teacher-note">読み取れるあいことばがありませんでした。</p>';
       } else {
         html += '<p class="teacher-note">' + res.rows.length + '人分を表示しています。' +
-          '記号：メ＝特別メダル（島クリア） ◎満点 ○合格 △不合格 －未実施、数字はレベルです。</p>' +
-          '<div class="class-table-wrap"><table class="class-table"><thead><tr><th>番号</th><th>子</th><th>メダル</th>' +
+          '数字は、さいごのチャレンジ（全問正解）でその島をクリアした回数です（－は未クリア、15回まで記録）。' +
+          'カードは集めたカードの数（300枚中）、メダルは特別メダル（クリアした島の数）です。' +
+          'れんしゅうのレベルは、それぞれの端末の中だけに保存されます。</p>' +
+          '<div class="class-table-wrap"><table class="class-table"><thead><tr><th>番号</th><th>カード</th><th>メダル</th>' +
           UNITS.map(function (u) {
             return '<th title="' + escText(unitLabel(u)) + '">' +
               (u.subject === 'kokugo' ? '国' : '算') + u.order + '</th>';
-          }).join('') + '<th>合格</th></tr></thead><tbody>' +
+          }).join('') + '</tr></thead><tbody>' +
           res.rows.map(function (r) {
-            var passed = UNITS.filter(function (u) { return r.state.units[u.id].tashikame >= 2; }).length;
-            return '<tr><th>' + r.num + '</th><td title="' +
-              (r.state.hero === null ? '未選択' : HERO_PATTERNS[r.state.hero]) +
-              '">' +
-              (r.state.hero === null ? '－' : ['男剣', '男魔', '女剣', '女魔'][r.state.hero]) +
-              '</td><td>' + clearedCount(r.state) + '</td>' +
+            return '<tr><th>' + r.num + '</th><td>' + ownedCards(r.state).length + '/300</td><td>' +
+              clearedCount(r.state) + '</td>' +
               UNITS.map(function (u) {
-              var st = r.state.units[u.id];
-              var mark = st.cleared ? 'メ' : ['－', '△', '○', '◎'][st.tashikame];
-              return '<td class="ct-' + st.tashikame + '" title="' + escText(unitLabel(u)) +
-                '（' + esc(rpgOf(u.id).island) + '）レベル' + st.level + '・' +
-                TASHIKAME_LABEL[st.tashikame] + (st.cleared ? '・特別メダル' : '') + '">' +
-                mark + '<small>' + st.level + '</small></td>';
-            }).join('') + '<td>' + passed + '/32</td></tr>';
+                var c = r.state.units[u.id].clears;
+                return '<td class="ct-' + (c === 0 ? 0 : c === 1 ? 2 : 3) + '" title="' + escText(unitLabel(u)) +
+                  '（' + esc(rpgOf(u.id).island) + '）クリア' + c + '回">' + (c ? c : '－') + '</td>';
+              }).join('') + '</tr>';
           }).join('') +
-          '</tbody><tfoot><tr><th>合格者</th><td></td><td></td>' + UNITS.map(function (u) {
-            var c = res.rows.filter(function (r) { return r.state.units[u.id].tashikame >= 2; }).length;
+          '</tbody><tfoot><tr><th>クリアした人</th><td></td><td></td>' + UNITS.map(function (u) {
+            var c = res.rows.filter(function (r) { return r.state.units[u.id].clears > 0; }).length;
             return '<td>' + c + '</td>';
-          }).join('') + '<td></td></tr>' +
-          '<tr><th>特別メダル</th><td></td><td></td>' + UNITS.map(function (u) {
-            var c = res.rows.filter(function (r) { return r.state.units[u.id].cleared; }).length;
-            return '<td>' + c + '</td>';
-          }).join('') + '<td></td></tr></tfoot></table></div>' +
+          }).join('') + '</tr></tfoot></table></div>' +
           '<p class="teacher-note">単元名は、表の見出し（国1・算1など）にマウスを合わせると表示されます。</p>';
       }
       document.getElementById('class-result').innerHTML = html;
@@ -4262,6 +4520,13 @@
       inputAikotoba(code, knum >= 1 && knum <= 50 ? knum : null);
       return;
     }
+    if (hash.indexOf('#t=') === 0) {
+      var traw = decodeURIComponent(hash.slice(3));
+      history.replaceState(null, '', location.pathname + location.search + '#/battle/friend');
+      battle = null;
+      viewFriendSetup(akGroups(bcFromAscii(traw) || traw));
+      return;
+    }
     if (hash.indexOf('#s=') === 0) {
       var scode = decodeURIComponent(hash.slice(3));
       history.replaceState(null, '', location.pathname + location.search + '#/');
@@ -4280,15 +4545,17 @@
       if (parts[1] === 'present') { viewPresent(); return; }
       viewTeacher(parts[1] || 'units'); return;
     }
+    if (parts[0] !== 'play') battle = null;
     if (parts[0] === 'map') { viewRpgMap(); return; }
-    if (parts[0] === 'island') { viewOwnIsland(); return; }
     if (parts[0] === 'medals') { viewMedals(); return; }
-    if (parts[0] === 'hero') { heroSex = null; viewHeroSelect(); return; }
+    if (parts[0] === 'cards') { viewZukan(); return; }
+    if (parts[0] === 'deck') { viewDeck(); return; }
+    if (parts[0] === 'battle') { if (parts[1] === 'friend') viewFriendSetup(); else viewBattleMenu(); return; }
+    if (parts[0] === 'play') { viewPlay(); return; }
     if (parts[0] === 'unit') {
       var u = unitById(parts[1]);
       if (u && !isUnitOpen(u, teacher)) { viewRpgMap(); return; }
       if (u) {
-        if (store.state.hero === null) { viewHeroSelect(); return; }
         autoRuby = u.id !== 'kokugo-10'; /* かん字の 学習では 読みを 自分で 考える */
         var mode = parts[2] || 'wakaru';
         if (mode === 'wakaru') { viewWakaru(u); return; }
