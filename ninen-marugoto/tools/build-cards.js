@@ -23,10 +23,12 @@ const ISLAND = {
   'ひょうとグラフ': 'sansu-01', 'たし算とひき算': 'sansu-02', '時こくと時間': 'sansu-03', '長さ': 'sansu-04',
   'ひっ算(1)': 'sansu-05', '100をこえる数': 'sansu-06', 'かさ': 'sansu-07', 'ひっ算(2)': 'sansu-08',
   'しきと計算': 'sansu-09', 'かけ算(1)': 'sansu-10', 'かけ算(2)': 'sansu-11', '三角形と四角形': 'sansu-12',
-  'かけ算のきまり': 'sansu-13', '100cmをこえる長さ': 'sansu-14', '1000をこえる数': 'sansu-15'
+  'かけ算のきまり': 'sansu-13', '100cmをこえる長さ': 'sansu-14', '1000をこえる数': 'sansu-15',
+  'はこの形': 'sansu-16', '分数': 'sansu-17'
 };
+/* 「読む（せつめい文）」と 版1の「読む（せつめい文」の どちらでも 読めるように、とじかっこは 見ない */
 function shortName(text) {
-  return String(text).replace(/^.*／/, '').replace(/^(算数|国語)「/, '').replace(/」$/, '');
+  return String(text).replace(/^.*／/, '').replace(/^(算数|国語)「/, '').replace(/」$/, '').replace(/）$/, '');
 }
 function unitOf(text) {
   const id = ISLAND[shortName(text)];
@@ -60,10 +62,13 @@ const cards = catalog.map((c, i) => {
   };
 });
 
-const out = '/* カード 300まい（cards/card-catalog.json から tools/build-cards.js で 作った もの。手で 書きかえない）\n' +
-  '   版1：番号・数字・しまの プール・入手条件は この 版で 固定（かえると あいことばから 計算する\n' +
+/* 版2：301〜320（はこの形・分数）を うしろに たし、絵・名前・数字を 新しい カタログに した。
+   1〜300の 番号・レアリティ・しまの プール・抽選は 版1と 同じなので、もって いる カードの 番号は かわらない。 */
+const VERSION = 2;
+const out = '/* カード ' + cards.length + 'まい（cards/card-catalog.json から tools/build-cards.js で 作った もの。手で 書きかえない）\n' +
+  '   版' + VERSION + '：番号・しまの プール・入手条件は かえない（かえると あいことばから 計算する\n' +
   '   もちものが かわって しまう）。ふやす ときは 版を 上げて うしろに たす。 */\n' +
-  '(function (g) {\n  g.MarugotoCardData = { version: 1, cards: [\n' +
+  '(function (g) {\n  g.MarugotoCardData = { version: ' + VERSION + ', cards: [\n' +
   cards.map(c => '    ' + JSON.stringify(c)).join(',\n') + '\n  ] };\n' +
   '})(typeof globalThis !== \'undefined\' ? globalThis : this);\n';
 fs.writeFileSync(path.join(ROOT, 'data', 'cards.js'), out);

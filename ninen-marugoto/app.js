@@ -496,7 +496,11 @@
     'この しまの カードは ぜんぶ あつめたよ！', 'カードを 1まい 手に 入れたよ！',
     'カードを 手に 入れた！', 'とくべつな カードを 手に 入れた！', 'てに 入れる ほうほう',
     'A は 10の こと。', 'ノーマル', 'レア', 'スーパーレア', 'レジェンド',
-    'けんしの どうぐ', 'まほうつかいの どうぐ', 'かりうどの どうぐ', 'えとの モンスター',
+    'さんすうの モンスター', 'こくごの モンスター', 'えとの モンスター', 'にじいろの どうぐ',
+    'この なかには カードが ないよ。', '「しゅるい」や「しま」を「ぜんぶ」に してみよう。',
+    'カードが 新しく なったよ！', 'はこの しまと ピザの しまにも カードが できたよ。',
+    'どうぐの カードの 多くが、しまの モンスターに かわったよ。カードの 数字も かわったよ。',
+    'もって いた カードは なくならないよ。デッキを たしかめてね。',
     'どの むきも 同じくらいの つよさの カード', '1つの むきだけが とても つよい カード',
     'むかいあう 2つの むきが つよい カード', 'となりあう 2つの むきが つよい カード',
     'レジェンドは 1まいまで だよ', 'スーパーレアは 1まいまで だよ', 'レアは 2まいまで だよ',
@@ -731,7 +735,7 @@
   /* 一覧・CSV：あいことば（38字）に 入って いる クリア回数と、そこから 計算した カード数 */
   function classCsv(rows) {
     function cell(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
-    var head = ['出席番号', '集めたカード数（/300）', '特別メダル数', 'さいごのチャレンジ全問正解', 'ひとり対戦の勝ち']
+    var head = ['出席番号', '集めたカード数（/' + g.MarugotoCardGame.CARDS.length + '）', '特別メダル数', 'さいごのチャレンジ全問正解', 'ひとり対戦の勝ち']
       .concat(UNITS.map(function (u) {
         return (u.subject === 'kokugo' ? '国語' : '算数') + u.order + ' ' + plainText(u.name) +
           '（' + plainText(rpgOf(u.id).island) + '）クリア回数';
@@ -831,13 +835,16 @@
           kanjiGroup: Math.min(16, Math.max(0, s.kanjiGroup | 0)),
           kanjiStats: s.kanjiStats || {},
           /* デッキは この たんまつだけに おく（あいことばには 入らない） */
+          /* 見た カードの 版（お知らせを 1回だけ 出すため。ない ときは 版1） */
+          cardVer: s.cardVer | 0,
           deck: Array.isArray(s.deck) ? s.deck.filter(function (id) {
-            return typeof id === 'number' && id >= 1 && id <= 300;
+            return typeof id === 'number' && id >= 1 && id <= g.MarugotoCardGame.CARDS.length;
           }).slice(0, 5) : []
         };
       }
     } catch (e) { /* 保存が読めないときは最初から */ }
-    return { state: newState(1), furigana: true, sound: false, practice: {}, kanjiGroup: 0, kanjiStats: {}, deck: [] };
+    return { state: newState(1), furigana: true, sound: false, practice: {}, kanjiGroup: 0, kanjiStats: {}, deck: [],
+      cardVer: g.MarugotoCardGame.version };
   }
   function saveStore() {
     try { localStorage.setItem(LS_KEY, JSON.stringify(store)); } catch (e) { /* 保存できなくても続ける */ }
@@ -882,11 +889,18 @@
      アプリは わくを 足さず、レア度に あわせた 光の 動きだけを 絵の まん中に かさねる
      （数字の まるや 名前の 上には かさねない）。 ---- */
   var CG = g.MarugotoCardGame;
-  var SERIES_LABEL = {
-    '剣士の装備': 'けんしの どうぐ', '魔法使いの装備': 'まほうつかいの どうぐ',
-    '狩人の装備': 'かりうどの どうぐ', '干支モンスター': 'えとの モンスター'
+  /* カードの しゅるい（カタログの series を 4つに まとめる。版2：武器・防具は 虹色の 18まいだけ） */
+  var SERIES_GROUP = {
+    '算数のべんきょうモンスター': 'sansu', 'べんきょうモンスター': 'sansu',
+    '国語のべんきょうモンスター': 'kokugo', '干支モンスター': 'eto',
+    '剣士の装備': 'dougu', '魔法使いの装備': 'dougu', '狩人の装備': 'dougu'
   };
-  var SERIES_KEYS = ['剣士の装備', '魔法使いの装備', '狩人の装備', '干支モンスター'];
+  var SERIES_KEYS = ['sansu', 'kokugo', 'eto', 'dougu'];
+  var SERIES_LABEL = {
+    sansu: 'さんすうの モンスター', kokugo: 'こくごの モンスター',
+    eto: 'えとの モンスター', dougu: 'にじいろの どうぐ'
+  };
+  function seriesOf(c) { return SERIES_GROUP[c.series] || 'dougu'; }
   function cardFile(id) { return 'cards/card-' + ('00' + id).slice(-3) + '.svg'; }
   function repeatTag(tag, n) { var h = ''; for (var i = 0; i < n; i++) h += tag; return h; }
   function cardFx(rarity) {
@@ -914,7 +928,8 @@
       (opts.fx !== false && !locked ? cardFx(c.rarity) : '') +
       (locked ? '<span class="card-q">？</span>' : '') + '</span>';
   }
-  function cardName(c) { return '{' + c.name + '|' + c.reading + '}'; }
+  /* ひらがな・かたかなだけの 名前には ルビを つけない（同じ 字が 2回 ならぶため） */
+  function cardName(c) { return KANJI_CH.test(c.name) ? '{' + c.name + '|' + c.reading + '}' : c.name; }
   function ownedSet() {
     var set = {};
     ownedCards(store.state).forEach(function (id) { set[id] = true; });
@@ -1010,6 +1025,20 @@
       .filter(function (u) { return isUnitOpen(u, teacher); });
     return all.filter(function (u) { return !store.state.units[u.id].cleared; })[0] || all[0];
   }
+  /* カードの 版が 上がった ことを 1回だけ 知らせる（版2：320まいに ふえ、絵・名前・数字が かわった）。
+     カードを まだ もって いない 子には 出さない。 */
+  function cardNews(got) {
+    if ((store.cardVer | 0) >= CG.version) return;
+    store.cardVer = CG.version;
+    saveStore();
+    if (!got) return;
+    modal('<h2 class="modal-title">' + esc('カードが 新しく なったよ！') + '</h2>' +
+      '<div class="bubble card-news">' + [
+        'カードが ' + CG.CARDS.length + 'まいに ふえたよ。はこの しまと ピザの しまにも カードが できたよ。',
+        'どうぐの カードの 多くが、しまの モンスターに かわったよ。カードの 数字も かわったよ。',
+        'もって いた カードは なくならないよ。デッキを たしかめてね。'
+      ].map(esc).join('<br>') + '</div>');
+  }
   function viewHome() {
     var rec = recommended();
     var gold = clearedCount(store.state), got = ownedCards(store.state).length;
@@ -1055,6 +1084,7 @@
     document.getElementById('btn-ak-show').onclick = showAikotoba;
     document.getElementById('btn-ak-in').onclick = function () { inputAikotoba(''); };
     bindTeacherButton(document.getElementById('btn-teacher'));
+    cardNews(got);
   }
   /* しゅっせき ばんごう：まちがえて かわらないよう、見せるだけに して「かえる」で たしかめる */
   function numBox() {
@@ -1159,9 +1189,7 @@
   }
 
   /* ================= カード（ずかん・デッキ・たいせん） ================= */
-  var SERIES_SHORT = {
-    '剣士の装備': 'けんし', '魔法使いの装備': 'まほうつかい', '狩人の装備': 'かりうど', '干支モンスター': 'モンスター'
-  };
+  var SERIES_SHORT = { sansu: 'さんすう', kokugo: 'こくご', eto: 'えと', dougu: 'どうぐ' };
   var RARITY_LABEL = CG.RARITY_LABEL;
   function cardRecNow() { return cardRec(store.state); }
   /* 手に 入れる ほうほう（子ども むけの ことば） */
@@ -1194,7 +1222,7 @@
     var info = own
       ? '<div class="cd-name">' + esc(cardName(c)) + '</div>' +
         '<div class="cd-tags"><span class="rarity-tag r-' + c.rarity + '">' + RARITY_LABEL[c.rarity] + '</span>' +
-        '<span class="cd-series">' + SERIES_LABEL[c.series] + '</span></div>' +
+        '<span class="cd-series">' + SERIES_LABEL[seriesOf(c)] + '</span></div>' +
         '<div class="cd-nums"><span></span><b>' + numText(c.up) + '</b><span></span>' +
         '<b>' + numText(c.left) + '</b><span class="cd-nums-mid"></span><b>' + numText(c.right) + '</b>' +
         '<span></span><b>' + numText(c.down) + '</b><span></span></div>' +
@@ -1213,7 +1241,7 @@
   var ZUKAN_PER_PAGE = 24;
   function zukanList() {
     return CG.CARDS.filter(function (c) {
-      return (!zukan.series || c.series === zukan.series) &&
+      return (!zukan.series || seriesOf(c) === zukan.series) &&
         (!zukan.rarity || c.rarity === zukan.rarity) &&
         (!zukan.unit || (c.unit === zukan.unit && (c.pool || (c.cond && c.cond.type === 'island'))));
     });
@@ -1249,6 +1277,8 @@
       '<section class="zk-main">' +
       (zukan.unit && !unitHasCards(zukan.unit)
         ? '<div class="zk-empty">この しまの カードは じゅんびちゅう だよ。<br>クリアした 回数は、とくべつな カードの じょうけんに かぞえるよ。</div>'
+        : !list.length ? '<div class="zk-empty">' + esc('この なかには カードが ないよ。') + '<br>' +
+          esc('「しゅるい」や「しま」を「ぜんぶ」に してみよう。') + '</div>'
         : '<div class="zk-grid">' + shown.map(function (c) {
             var got = own[c.id];
             return '<button class="zk-item" data-card="' + c.id + '">' +
@@ -4359,7 +4389,7 @@
       } else {
         html += '<p class="teacher-note">' + res.rows.length + '人分を表示しています。' +
           '数字は、さいごのチャレンジ（全問正解）でその島をクリアした回数です（－は未クリア、15回まで記録）。' +
-          'カードは集めたカードの数（300枚中）、メダルは特別メダル（クリアした島の数）です。' +
+          'カードは集めたカードの数（' + CG.CARDS.length + '枚中）、メダルは特別メダル（クリアした島の数）です。' +
           'れんしゅうのレベルは、それぞれの端末の中だけに保存されます。</p>' +
           '<div class="class-table-wrap"><table class="class-table"><thead><tr><th>番号</th><th>カード</th><th>メダル</th>' +
           UNITS.map(function (u) {
@@ -4367,7 +4397,7 @@
               (u.subject === 'kokugo' ? '国' : '算') + u.order + '</th>';
           }).join('') + '</tr></thead><tbody>' +
           res.rows.map(function (r) {
-            return '<tr><th>' + r.num + '</th><td>' + ownedCards(r.state).length + '/300</td><td>' +
+            return '<tr><th>' + r.num + '</th><td>' + ownedCards(r.state).length + '/' + CG.CARDS.length + '</td><td>' +
               clearedCount(r.state) + '</td>' +
               UNITS.map(function (u) {
                 var c = r.state.units[u.id].clears;

@@ -3097,7 +3097,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   const row1 = csvLines[1].split(',').map(x => x.replace(/"/g, ''));
   t('先生：CSVは見出し＋27行、集めたカード数・メダル数・2つの回数＋32単元のクリア回数',
     csvLines.length === 28 && csvLines[0].split(',').length === 37 &&
-    csvLines[1].startsWith('"1"') && csv.includes('集めたカード数（/300）') &&
+    csvLines[1].startsWith('"1"') && csv.includes('集めたカード数（/320）') &&
     csv.includes('特別メダル数') && csv.includes('クリア回数') &&
     +row1[1] === M.ownedCards(parsed.rows[0].state).length && +row1[1] > 0 && +row1[4] === 1, csvLines[1]);
   /* 印刷プリント：問題と答えの一致（全単元） */
@@ -3676,25 +3676,40 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   const CG = box.MarugotoCardGame, C = CG.CARDS;
   const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, 'cards', 'card-catalog.json'), 'utf8'));
   const cnt = r => C.filter(c => c.rarity === r).length;
-  t('カード：300まい（ノーマル180・レア80・スーパーレア28・レジェンド12）、番号は1〜300',
-    C.length === 300 && cnt('normal') === 180 && cnt('rare') === 80 && cnt('super_rare') === 28 &&
-    cnt('legend') === 12 && C.every((c, i) => c.id === i + 1));
+  t('カード：320まい（ノーマル192・レア84・スーパーレア30・レジェンド14）、番号は1〜320、版2',
+    C.length === 320 && cnt('normal') === 192 && cnt('rare') === 84 && cnt('super_rare') === 30 &&
+    cnt('legend') === 14 && C.every((c, i) => c.id === i + 1) && CG.version === 2);
+  /* 版1（300まい）の 番号・しま・プール・レア度・条件は かえない（もって いる カードが かわらない） */
+  const v1 = JSON.stringify(C.slice(0, 300).map(c => [c.id, c.unit, c.pool, c.rarity, c.cond]));
+  let v1h = 0x811c9dc5;
+  for (let i = 0; i < v1.length; i++) v1h = Math.imul(v1h ^ v1.charCodeAt(i), 0x01000193) >>> 0;
+  t('カード：1〜300の しま・プール・レア度・入手条件は 版1と 同じ（もちものが かわらない）', v1h === 4040625025, v1h);
   const catNg = catalog.filter(k => {
     const c = CG.BY_ID[k.id];
     return !c || c.name !== k.name || c.rarity !== k.rarity || c.up !== k.numbers.up ||
       c.down !== k.numbers.down || c.left !== k.numbers.left || c.right !== k.numbers.right ||
       c.pattern !== k.pattern || c.pool !== (k.obtain_type === 'island_pool');
   }).map(k => k.id);
-  t('カード：数字・名前・レア度・入手方法は カタログ（card-catalog.json）と 同じ', catalog.length === 300 && catNg.length === 0, catNg);
+  t('カード：数字・名前・レア度・入手方法は カタログ（card-catalog.json）と 同じ', catalog.length === 320 && catNg.length === 0, catNg);
   t('カード：数字は 1〜9 と A（10）', C.every(c => ['up', 'down', 'left', 'right'].every(s => c[s] >= 1 && c[s] <= 10)));
-  t('カード：画像 cards/card-001〜300.svg が ぜんぶ ある',
+  t('カード：画像 cards/card-001〜320.svg が ぜんぶ ある',
     C.every(c => fs.existsSync(path.join(__dirname, 'cards', 'card-' + String(c.id).padStart(3, '0') + '.svg'))));
   t('カード：しまで 出るのは ノーマルと レアだけ、スーパーレアと レジェンドは とくべつな 条件',
     C.every(c => c.pool ? (c.rarity === 'normal' || c.rarity === 'rare') && !c.cond
       : !!c.cond && (c.rarity === 'super_rare' || c.rarity === 'legend' || c.rarity === 'rare')));
-  t('カード：はこの形（算16）・分数（算17）は いまは カードなし',
-    CG.poolOf('sansu-16').length === 0 && CG.poolOf('sansu-17').length === 0 &&
-    M.UNIT_ORDER.filter(id => id !== 'sansu-16' && id !== 'sansu-17').every(id => CG.poolOf(id).length >= 8));
+  t('カード：はこの形（算16）は 301〜308、分数（算17）は 311〜318、どの しまにも 8まい いじょう',
+    J(CG.poolOf('sansu-16').map(c => c.id)) === J([301, 302, 303, 304, 305, 306, 307, 308]) &&
+    J(CG.poolOf('sansu-17').map(c => c.id)) === J([311, 312, 313, 314, 315, 316, 317, 318]) &&
+    M.UNIT_ORDER.every(id => CG.poolOf(id).length >= 8));
+  t('たたかいコード：301〜320の カードも 行き来できる',
+    J(M.bcDecode(M.bcEncode([310, 319, 301, 312, 318])).ids) === J([310, 319, 301, 312, 318]) &&
+    M.bcDecode(M.bcEncode([310, 320, 301, 302, 303])).error === 'deck');
+  t('カード：309・310・319・320は はこの形・分数を 5回／10回 クリア',
+    J([309, 310, 319, 320].map(id => [CG.BY_ID[id].cond.unit, CG.BY_ID[id].cond.n])) ===
+    J([['sansu-16', 5], ['sansu-16', 10], ['sansu-17', 5], ['sansu-17', 10]]));
+  t('カード：数字の きまり（ノーマル7まで・レア8まで・スーパーレア9まで・Aは レジェンドに 1つだけ）',
+    C.every(c => { const v = [c.up, c.down, c.left, c.right], mx = Math.max(...v), a = v.filter(x => x === 10).length;
+      return c.rarity === 'legend' ? a === 1 : a === 0 && mx <= { normal: 7, rare: 8, super_rare: 9 }[c.rarity]; }));
   t('カード：レアの 出やすさ 5〜50％（10回目から 50％）',
     J([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 15].map(k => Math.round(CG.rareRate(k) * 100))) ===
     J([5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 50, 50]));
@@ -3751,9 +3766,9 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('とくべつ：ひとりで たいせんして 5回 かつと No.10', has(rec(0, 0, 5), 10) && !has(rec(0, 0, 4), 10));
   t('とくべつ：さいごの チャレンジ 3回 クリアで No.9', has(rec(0, 3, 0), 9) && !has(rec(0, 2, 0), 9));
   const isl = C.filter(c => c.cond && c.cond.type === 'island');
-  t('とくべつ：しまを 10回 クリアで その しまの カード（スーパーレア・レジェンド）',
-    isl.length >= 10 && isl.every(c => c.cond.n === 10 &&
-      has(rec(id => id === c.cond.unit ? 10 : 0), c.id) && !has(rec(id => id === c.cond.unit ? 9 : 0), c.id)));
+  t('とくべつ：しまを 10回（はこの形・分数の スーパーレアは 5回）クリアで その しまの カード',
+    isl.length >= 14 && isl.every(c => c.cond.n === ([309, 319].indexOf(c.id) >= 0 ? 5 : 10) &&
+      has(rec(id => id === c.cond.unit ? c.cond.n : 0), c.id) && !has(rec(id => id === c.cond.unit ? c.cond.n - 1 : 0), c.id)));
   t('とくべつ：のこりの 数が わかる（あと 3つの しま／あと 2回）',
     (() => { const p = CG.condProgress({ type: 'all', subject: '', n: 1 }, rec((id, i) => i < 29 ? 1 : 0), M.UNIT_ORDER);
       const q = CG.condProgress({ type: 'wins', n: 5 }, rec(0, 0, 3), M.UNIT_ORDER);
@@ -3882,10 +3897,11 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('たいせん：カードが 5まい そろうまでは たいせん できない（カードを かさない）',
     appC.includes('function viewBattleLocked') && appC.includes('if (!deckReady()) { viewBattleLocked(); return; }') &&
     (appC.match(/if \(!deckReady\(\)\)/g) || []).length >= 4 && !appC.includes('LOAN_ORDER'));
-  t('画面：はこの形・分数は「じゅんびちゅう」と 出す', appC.includes('この しまの カードは じゅんびちゅう だよ。'));
+  t('画面：カードの 版が 上がったら 1回だけ お知らせ（カードが ない 子には 出さない）',
+    appC.includes('function cardNews(got)') && appC.includes('store.cardVer = CG.version') && appC.includes('cardNews(got);'));
   t('画面：ぜんぶ あつめた しまは「ぜんぶ あつめたよ」', appC.includes('この しまの カードは ぜんぶ あつめたよ'));
-  t('先生：クラスの 進み具合に 集めた カード数（/300）が 出る',
-    appC.includes("'カード'") || appC.includes('/300'));
+  t('先生：クラスの 進み具合に 集めた カード数（/320）が 出る（300の 書きこみが ない）',
+    appC.includes("'/' + CG.CARDS.length") && !/\/300|300枚/.test(appC));
 }
 
 /* ---------- 結果 ---------- */
