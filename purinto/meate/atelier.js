@@ -155,6 +155,7 @@ const ATELIER_CARDS = {
     { grade: 'low', file: 'muse-shinbun', name: 'おしごと しんぶん' },
     { grade: 'high', file: 'muse-hotchkiss', name: 'おしごと ホッチキス' },
     { grade: 'low', file: 'muse-mitsubachi', name: 'ミツバチの チーム' },
+    { grade: 'low', file: 'muse-omise', name: 'おしごと おみせやさん' },
   ],
   shoujou: [
     { grade: 'low', file: 'muse-nijishoujou', name: 'にじの しょうじょう（カラー）' },
