@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#a9defc">
+<meta name="description" content="答えが 100に なる 計算は どれ？ 仲間を ふやしながら 進む、2年生の 計算 3D ゲーム。">
+<title>けいさんクエスト</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@800&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="assets/app-icon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/app-icon-180.png">
+</head>
+<body data-scr="load">
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
+<div id="redflash" aria-hidden="true"></div>
+
+<section id="load"><p id="loadText">じゅんび中… <b>0</b>%</p></section>
+
+<!-- ========== はじめの 画面 ========== -->
+<section id="menu">
+  <h1>けいさん<span>クエスト</span></h1>
+  <div id="stage"></div>
+  <div id="panel">
+    <div id="heroTabs" role="group" aria-label="キャラクター"></div>
+    <div id="heroCard">
+      <p class="skill"><b id="heroName"></b><span id="heroSkill"></span></p>
+      <p id="heroText"></p>
+      <p id="heroRate"></p>
+    </div>
+    <div class="seg" id="modeSeg" role="group" aria-label="時間"></div>
+    <button id="startBtn" class="start">この 子で スタート！</button>
+    <div class="opts">
+      <button class="snd" data-snd="bgm"></button>
+      <button class="snd" data-snd="sfx"></button>
+      <button id="liteBtn"></button>
+    </div>
+    <p id="bestLine"></p>
+  </div>
+</section>
+
+<!-- ========== あそんで いる ときの 表示 ========== -->
+<div id="hud">
+  <div id="topbar">
+    <div id="hearts" role="img"></div>
+    <div id="goal"><i></i><span></span></div>
+    <button id="pauseBtn" aria-label="ひとやすみ">Ⅱ</button>
+  </div>
+  <div id="board"><em id="tag"></em><div id="q1"></div><div id="q2"></div></div>
+  <div id="count"></div>
+  <div id="toast"></div>
+  <div id="praise"><div></div><small></small></div>
+  <!-- 答えの 札は 仲間の 札の 上に つみかさねる（2だんに なっても かさならない） -->
+  <div id="low">
+    <div id="miss"><div class="mt"></div><div class="mx"></div><div class="my"></div></div>
+    <div id="team"></div>
+  </div>
+  <div id="ctrl">
+    <button id="btnL"><i>◀</i><b></b></button>
+    <button id="btnR"><b></b><i>▶</i></button>
+  </div>
+</div>
+
+<!-- ========== ひとやすみ ========== -->
+<section id="pause" class="sheet">
+  <div class="card">
+    <h2>ひとやすみ</h2>
+    <div class="opts"><button class="snd" data-snd="bgm"></button><button class="snd" data-snd="sfx"></button></div>
+    <button id="resumeBtn" class="start">つづける</button>
+    <button id="quitBtn" class="sub">やめる</button>
+  </div>
+</section>
+
+<!-- ========== おしまい ========== -->
+<section id="result" class="sheet">
+  <div class="card">
+    <h2 id="rTitle"></h2>
+    <p id="rLead"></p>
+    <div class="score">自分の 力で <b id="rOwn"></b> 問 せいかい</div>
+    <p id="rBest"></p>
+    <ul id="rStats"></ul>
+    <div id="rReview"><h3>おさらい</h3><div id="rChips"></div></div>
+    <button id="againBtn" class="start">もういちど</button>
+    <button id="menuBtn" class="sub">キャラクターを えらぶ</button>
+  </div>
+</section>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/gltf-loader.js"></script>
+<script src="lib/plinkfx.js"></script>
+<script src="logic.js"></script>
+<script src="world3d.js"></script>
+<script src="sound.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

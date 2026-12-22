@@ -20,6 +20,7 @@ Microsoft Fluent Emoji（3D）
                 matsuri-rhythm/assets/emoji/（おまつり リズム の たいこ・ちょうちんの 絵）
                 mukashi-banashi/assets/emoji/（むかしばなし文庫 の おはなしの ばめん・ひょうし・じてんの 絵）
                 hyakumasu/assets/（百マス計算 の はなまる・アイコン：White flower）
+                keisan-quest/assets/heart.png（けいさんクエスト の ハート）
                 ninen-marugoto/assets/img/owl.svg・star.svg（2ねん まるごと の 案内役の フクロウ・★）
   入手もと: https://github.com/microsoft/fluentui-emoji
   ライセンス: MIT License
@@ -438,3 +439,57 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+================================================================
+plinkfx（プログラムは MIT・音の データは CC0）
+  つかう ところ: keisan-quest/lib/plinkfx.js（けいさんクエスト の 効果音）
+  入手もと: npm の plinkfx https://www.npmjs.com/package/plinkfx
+================================================================
+MIT License
+
+Copyright (c) 2026 Maximilian Feix
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The sounds (sound definitions and rendered audio) are CC0 1.0, see LICENSE-SOUNDS.
+================================================================
+Three.js r158（GLTFLoader を ふくむ）
+  つかう ところ: keisan-quest/lib/three.min.js・gltf-loader.js（けいさんクエスト）／ kuku-run/lib/three.min.js（九九ラン）
+  入手もと: https://github.com/mrdoob/three.js （npm の three 0.158.0）
+================================================================
+The MIT License
+
+Copyright © 2010-2023 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
