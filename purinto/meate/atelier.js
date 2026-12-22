@@ -211,6 +211,7 @@ const ATELIER_CARDS = {
     { grade: 'high', file: 'muse-natsumatsuribingo', name: '夏祭りわっしょいビンゴ' },
     { grade: 'low', file: 'muse-fuyutedukuribingo', name: 'ふゆやすみ てづくりビンゴ' },
     { grade: 'low', file: 'muse-fuyuyasumibingo', name: 'ふゆやすみ ビンゴ' },
+    { grade: 'high', file: 'muse-sukinamono-bingo', name: 'なかよし すきなものビンゴ' },
   ],
   sugoroku: [
     { grade: 'low', file: 'muse-oshougatsu', name: 'おしょうがつ すごろく', landscape: true },
