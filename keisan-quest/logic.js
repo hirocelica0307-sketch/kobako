@@ -7,8 +7,6 @@
     const LIVES = 3;
     const GATE_SEC = 8;                 /* 1問の 時間（びょう）。さいごまで かわらない */
     const CHEST_NEED = 6;               /* 宝箱までの ポイント（ふつう 1・金の 問題 2） */
-    const JOIN_RATE = 0.14;             /* 自分で 正解した とき、仲間が 来る わりあい */
-    const JOIN_FROM = 2, JOIN_BY = 15;  /* 2問めから。15問めまでに かならず 1体は 来る */
     const MODES = [
         { id: 'm3', name: '3分', gates: Math.floor(180 / GATE_SEC) },
         { id: 'm5', name: '5分', gates: Math.floor(300 / GATE_SEC) },
@@ -17,20 +15,19 @@
     const modeById = id => MODES.find(m => m.id === id) || MODES[0];
 
     /* ---------- キャラクター ----------
-       rate：レベル 1〜3 の 力が 出る わりあい。くまは rate の かわりに ふっかつまでの 正解数 */
+       rate：いつもの 技が 出る わりあい（アイテム 0〜3こ）。くまは rate の かわりに ふっかつまでの 正解数。
+       special：必殺技（自分で 10問 正解で まんたん。ボス戦でも つかえる。アイテムとは かんけい ない） */
+    const ITEM_KINDS = ['weapon', 'hat', 'cape'];
+    const GAUGE_MAX = 10;
     const CHARS = [
-        { id: 'knight', name: '剣士', color: '#d8433b', skill: 'つきやぶり斬り',
-          text: 'まちがえても、たまに 剣で パネルを 切って 進める！', rate: [0.20, 0.35, 0.50],
-          weapons: ['剣と たて', '強い たて', '大きな 剣'] },
-        { id: 'mage', name: '魔法使い', color: '#6a4bc4', skill: 'まほうの たま',
-          text: 'たまに パネルが 来る 前に 魔法で こわして クリア！', rate: [0.10, 0.18, 0.25],
-          weapons: ['小さな つえ', '長い つえ', '魔法の 本'] },
-        { id: 'archer', name: '弓使い', color: '#1f8f4d', skill: 'ねらいうち',
-          text: 'たまに まちがいの パネルを うちぬいて 教えてくれる！', rate: [0.15, 0.25, 0.35],
-          weapons: ['小さな 弓', '大きな 弓', '弓と ナイフ'] },
-        { id: 'bear', name: 'くま戦士', color: '#8a5a2b', skill: 'がっちり ガード',
-          text: 'ミスを 1回 かならず 守ってくれる！ 正解を つづけると ふっかつ', recharge: [10, 7, 5],
-          weapons: ['おの', 'おのと たて', '大きな おの'] },
+        { id: 'knight', name: '剣士', color: '#d8433b', text: 'まちがえても、たまに 剣で パネルを 切って 進める！', rate: [0.20, 0.25, 0.30, 0.35],
+          special: '一刀両断', specialText: '今の 問題を 切って 突破！', items: { weapon: 'でんせつの 大剣', hat: '金の かぶと', cape: '青い マント' } },
+        { id: 'mage', name: '魔法使い', color: '#6a4bc4', text: 'たまに パネルが 来る 前に 魔法で こわして クリア！', rate: [0.10, 0.13, 0.16, 0.20],
+          special: '時の魔法', specialText: 'パネルを 10秒 止めて ゆっくり 考えられる！', items: { weapon: '大魔法の つえ', hat: '赤い ぼうし', cape: '海の マント' } },
+        { id: 'archer', name: '弓使い', color: '#1f8f4d', text: 'たまに まちがいの パネルを うちぬいて 教えてくれる！', rate: [0.15, 0.20, 0.25, 0.30],
+          special: '必中の矢', specialText: '今の 問題の まちがいを かならず うちぬく！', items: { weapon: '大きな 弓', hat: 'むらさきの ずきん', cape: '夕日の マント' } },
+        { id: 'bear', name: 'くま戦士', color: '#8a5a2b', text: 'ミスを 1回 守ってくれる！ 正解を つづけると ふっかつ', recharge: [10, 9, 8, 6],
+          special: '鉄のかべ', specialText: 'つぎの ミスを 1回 かならず 守る！', items: { weapon: '大きな おの', hat: '白くまの ぼうし', cape: '赤い マント' } },
     ];
     const charById = id => CHARS.find(c => c.id === id) || CHARS[0];
 
@@ -247,21 +244,143 @@
         }
     }
 
+    /* ======================================================================
+       ストーリーの ステージ
+       SKILLS：問題の「たね」。式を 1つ つくって かえす。むずかしさの じゅんに ステージへ 入れる
+       ====================================================================== */
+    const kukuOf = list => rng => { const [a, b] = pick(rng, list); return `${a}×${b}`; };
+    const dan = (a, from, to) => Array.from({ length: to - from + 1 }, (_, i) => [a, from + i]);
+    /* まちがえやすい 九九：6・7・8の だんと、4（し）と 7（しち）、7と 8（はち）の 組 */
+    const HARD_KUKU = [[6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [8, 7], [4, 7], [7, 4], [6, 9], [9, 6], [7, 9], [9, 7], [8, 9], [9, 8], [4, 8], [8, 4]];
+    const SKILLS = {
+        plus1(r) { const a = int(r, 1, 8); return `${a}+${int(r, 1, 9 - a)}`; },                                  /* 3+4 */
+        plus1c(r) { const a = int(r, 2, 9); return `${a}+${int(r, 11 - a, 9)}`; },                               /* 8+5 */
+        minus1(r) { const a = int(r, 3, 10); return `${a}-${int(r, 1, a - 1)}`; },                                /* 9-4 */
+        minus1b(r) { const o = int(r, 1, 8); return `${10 + o}-${int(r, o + 1, 9)}`; },                           /* 15-8 */
+        tens(r) { const a = int(r, 1, 9), b = int(r, 1, 9); return a + b <= 10 ? `${a * 10}+${b * 10}` : `${Math.max(a, b) * 10}-${(Math.min(a, b) === Math.max(a, b) ? 1 : Math.min(a, b)) * 10}`; },
+        plus21(r) { const o = int(r, 1, 8); return `${int(r, 1, 9) * 10 + o}+${int(r, 1, 9 - o)}`; },             /* 23+5 */
+        minus21(r) { const o = int(r, 2, 9); return `${int(r, 1, 9) * 10 + o}-${int(r, 1, o - 1)}`; },            /* 48-6 */
+        plus21c(r) { const o = int(r, 2, 9); return `${int(r, 1, 8) * 10 + o}+${int(r, 11 - o, 9)}`; },           /* 27+5 */
+        plus22(r) { const o = int(r, 1, 7), t = int(r, 1, 7); return `${t * 10 + o}+${int(r, 1, 8 - t) * 10 + int(r, 1, 9 - o)}`; },   /* 34+25 */
+        minus21b(r) { const o = int(r, 1, 8); return `${int(r, 2, 9) * 10 + o}-${int(r, o + 1, 9)}`; },           /* 32-7 */
+        minus22(r) { const o = int(r, 2, 9), t = int(r, 3, 9); return `${t * 10 + o}-${int(r, 1, t - 1) * 10 + int(r, 1, o - 1)}`; },  /* 68-25 */
+        hundreds(r) { const a = int(r, 1, 9), b = int(r, 1, 9); return a + b <= 10 ? `${a * 100}+${b * 100}` : `${Math.max(a, b) * 100}-${(a === b ? 1 : Math.min(a, b)) * 100}`; },
+        plus22c(r) { const o = int(r, 2, 9), t = int(r, 1, 7); return `${t * 10 + o}+${int(r, 1, 8 - t) * 10 + int(r, 11 - o, 9)}`; }, /* 47+38 */
+        make100(r) { const a = int(r, 11, 89); return a % 10 ? `${a}+${100 - a}` : `${a + 5}+${95 - a}`; },       /* 65+35 */
+        three(r) { return FORMS.three(r, int(r, 30, 98)); },                                                      /* 27+3+40 */
+        minus22b(r) { const o = int(r, 1, 8), t = int(r, 3, 9); return `${t * 10 + o}-${int(r, 1, t - 2) * 10 + int(r, o + 1, 9)}`; }, /* 62-37 */
+        minus100(r) { const b = int(r, 11, 89); return `100-${b % 10 ? b : b + 3}`; },                            /* 100-36 */
+        paren(r) { return FORMS.paren(r, int(r, 35, 98)); },                                                      /* 34+(8+12) */
+        plus3(r) { const o = int(r, 2, 9), t = int(r, 3, 9); return `${t * 10 + o}+${int(r, 11 - t, 9) * 10 + int(r, 11 - o, 9)}`; },   /* 85+47 */
+        minus3(r) { const a = int(r, 111, 158), o = a % 10; return o === 9 ? 'x' : `${a}-${int(r, 6, 9) * 10 + int(r, o + 1, 9)}`; },     /* 132-85 */
+        kukuPlus(r) { return `${int(r, 3, 9)}×${int(r, 3, 9)}+${int(r, 2, 9)}`; },                                /* 5×6+7 */
+        kukuMinus(r) { const a = int(r, 4, 9), b = int(r, 4, 9); return `${a}×${b}-${int(r, 2, Math.min(19, a * b - 2))}`; },            /* 9×6-18 */
+        kuku100(r) { return FORMS.kukuPlus(r, 100); },                                                            /* 7×8+44 */
+        k1: kukuOf(dan(1, 1, 9)), k5: kukuOf(dan(5, 1, 9)), k2a: kukuOf(dan(2, 1, 5)), k2: kukuOf(dan(2, 1, 9)),
+        k3: kukuOf(dan(3, 1, 9)), k4: kukuOf(dan(4, 1, 9)), k69a: kukuOf(dan(6, 1, 5).concat(dan(9, 1, 5))),
+        k69: kukuOf(dan(6, 2, 9).concat(dan(9, 2, 9))), k78: kukuOf(dan(7, 2, 9).concat(dan(8, 2, 9))), kHard: kukuOf(HARD_KUKU),
+    };
+    /* pool：[たね, 重さ]。blank：□の 問題の わりあい。treasure：[はじめての クリア, 2回め] */
+    const STAGES = [
+        { name: '緑の森', boss: 'こがいこつ', pool: [['plus1', 3], ['plus1c', 3], ['minus1', 3], ['k1', 1]], blank: 0, treasure: ['four_leaf_clover', 'feather'] },
+        { name: '食べ物の国', boss: 'くいしんぼう がいこつ', pool: [['minus1b', 3], ['tens', 2], ['k5', 2], ['k2a', 2]], blank: 0, treasure: ['teapot', 'bell'] },
+        { name: 'にぎやかな町', boss: 'いたずら がいこつ', pool: [['plus21', 3], ['minus21', 3], ['k2', 2], ['tens', 1]], blank: 0.05, treasure: ['key', 'compass'] },
+        { name: '秋の森', boss: 'がいこつの 弓使い', pool: [['plus21c', 3], ['plus22', 3], ['k3', 3]], blank: 0.08, treasure: ['maple_leaf', 'amphora'] },
+        { name: '夕やけの岩山', boss: 'がいこつ戦士', pool: [['minus21b', 3], ['minus22', 3], ['hundreds', 2], ['k4', 3]], blank: 0.1, treasure: ['gem_stone', 'moai'] },
+        { name: 'かぼちゃ畑', boss: 'がいこつ魔法使い', pool: [['plus22c', 4], ['three', 2], ['make100', 2], ['k69a', 3]], blank: 0.1, treasure: ['hourglass_done', 'old_key'] },
+        { name: '夜の森', boss: '影の がいこつ', pool: [['minus22b', 4], ['make100', 1], ['k69', 4]], blank: 0.25, treasure: ['glowing_star', 'telescope'] },
+        { name: 'おばけの野原', boss: 'がいこつ隊長', pool: [['minus100', 3], ['paren', 2], ['k78', 4], ['minus22b', 1]], blank: 0.12, treasure: ['crystal_ball', 'nazar_amulet'] },
+        { name: '地下の城', boss: '大王の 右うで', pool: [['plus3', 3], ['minus3', 2], ['kHard', 3], ['kukuPlus', 3]], blank: 0.12, treasure: ['world_map', 'magic_wand'] },
+        { name: '大王の城', boss: 'がいこつ大王', pool: [['kuku100', 2], ['kukuMinus', 3], ['kukuPlus', 2], ['minus3', 2], ['plus3', 1], ['kHard', 2], ['paren', 1], ['minus100', 1]], blank: 0.15, treasure: ['trophy', 'dragon'] },
+    ];
+    const ROAD_GATES = 15, BOSS_GATES = 5;
+    const TREASURES = {
+        four_leaf_clover: '四つ葉の クローバー', feather: 'かぜの 羽', teapot: 'まほうの ティーポット', bell: '金の ベル',
+        key: '町の 金の かぎ', compass: 'たびびとの コンパス', maple_leaf: 'まっかな もみじ', amphora: '大むかしの つぼ',
+        gem_stone: '青い ダイヤ', moai: 'なぞの 石ぞう', hourglass_done: '時の すなどけい', old_key: 'ひみつの かぎ',
+        glowing_star: '夜空の 星', telescope: '星見の ぼうえんきょう', crystal_ball: 'うらないの 水晶', nazar_amulet: 'おまもりの 目',
+        world_map: '宝の 地図', magic_wand: '光の つえ', trophy: '黄金の 宝物', dragon: '緑の りゅう',
+    };
+    const TREASURE_IDS = STAGES.flatMap(x => x.treasure);
+
+    /** おなじ「たね」から、答えが 近くて ちがう 式を さがす（まちがいの パネル用） */
+    function rival(rng, make, expr) {
+        const v = evaluate(expr), big = v >= 200, list = [];
+        for (let i = 0; i < 60; i++) {
+            const e = make(rng);
+            if (!e || !/^[\d(]/.test(e)) continue;
+            const d = Math.abs(evaluate(e) - v);
+            if (d > 0 && e !== expr) list.push({ e, d: big ? d / 100 : d === 10 ? 1 : d });
+        }
+        if (!list.length) return null;
+        list.sort((a, b) => a.d - b.d);
+        return pick(rng, list.slice(0, 4)).e;
+    }
+    /** 式から 問題を 1つ つくる */
+    function questionFrom(rng, make, expr, blankRate) {
+        const v = evaluate(expr), m = /^(\d+)([+\-×])(\d+)$/.exec(expr), isKuku = !!m && m[2] === '×';
+        if (m && rng() < blankRate) {
+            const left = rng() < 0.5 && m[2] !== '-' && !isKuku;
+            const ans = Number(left ? m[1] : m[3]);
+            if (ans <= 60) {
+                const text = left ? `□${m[2]}${m[3]}=${v}` : `${m[1]}${m[2]}□=${v}`;
+                let bad = ans + pick(rng, ans > 12 ? [10, -10, 1, -1] : [1, -1, 2]);
+                if (bad < 1 || isKuku && bad > 9) bad = ans > 1 ? ans - 1 : ans + 1;
+                if (!(isKuku && m[1] === '1')) return { kind: 'blank', lines: ['□に 入る 数は？', text], good: String(ans), bad: String(bad), full: `${expr}=${v}` };
+            }
+        }
+        const kind = weighted(rng, [['target', 55], ['answer', 27], ['compare', 18]]);
+        if (kind === 'answer') {
+            let bad;
+            if (isKuku) bad = v + Number(m[1]) * (rng() < 0.5 ? -1 : 1);
+            else bad = v < 20 ? v + pick(rng, [1, -1, 2, -2]) : nearValue(rng, v, v >= 200);
+            if (bad < 1) bad = v + 1;
+            return { kind, lines: ['つぎの 答えは？', expr], good: String(v), bad: String(bad), full: `${expr}=${v}` };
+        }
+        const other = rival(rng, make, expr);
+        if (!other) return null;
+        if (kind === 'compare') {
+            const big = rng() < 0.65, exprBig = v > evaluate(other);
+            return { kind, lines: ['答えが', `${big ? '大きい' : '小さい'}のは どっち？`], good: big === exprBig ? expr : other, bad: big === exprBig ? other : expr };
+        }
+        return { kind, lines: [`答えが ${v}に なる`, `${isKuku ? '九九' : '計算'}は どれ？`], good: expr, bad: other };
+    }
+    /** ステージ n（1〜10）の 問題。30% は まえの ステージから（ボス戦は その ステージだけ） */
+    function stageQuestion(rng, n, boss) {
+        for (;;) {
+            const from = !boss && n > 1 && rng() < 0.3 ? Math.max(1, n - int(rng, 1, 3)) : n;
+            const st = STAGES[from - 1], skill = weighted(rng, st.pool);
+            /* 100を つくる たねは あいてが 100に ならない ように、にた 計算を まぜる */
+            const make = skill === 'make100' ? SKILLS.plus22c : skill === 'kuku100' ? SKILLS.kukuPlusBig : skill === 'minus100' ? SKILLS.minus100 : SKILLS[skill];
+            const expr = SKILLS[skill](rng);
+            if (!expr || !/^[\d(]/.test(expr)) continue;
+            const q = questionFrom(rng, make, expr, STAGES[n - 1].blank);
+            if (!q || q.good === q.bad) continue;
+            q.tier = 'normal'; q.skill = skill;
+            q.key = q.lines.join('') + '|' + q.good;
+            q.explain = q.full ? [q.full] : [withAns(q.good), withAns(q.bad)];
+            return arrange(rng, q);
+        }
+    }
+    /* 7×8+44 の あいて（答えが 100の 近く） */
+    SKILLS.kukuPlusBig = r => FORMS.kukuPlus(r, pick(r, [90, 98, 99, 101, 102, 110]));
+
     /** 出題の じゅんばん。さいしょの 2問は やさしく。まちがえた 問題は 3問ほど あとに もういちど */
-    function createDeck(rng) {
+    function createDeck(rng, stage) {
         rng = rng || Math.random;
+        const fresh = stage ? boss => stageQuestion(rng, stage, boss) : () => makeQuestion(rng, n <= 2 ? 'easy' : null, n === 1 ? 'target' : null);
         let n = 0;
         const recent = [], again = [];
         return {
-            next() {
+            next(boss) {
                 n++;
-                const i = again.findIndex(x => x.at <= n);
+                const i = boss ? -1 : again.findIndex(x => x.at <= n);
                 if (i >= 0) {
                     const q = Object.assign({}, again.splice(i, 1)[0].q, { review: true });
                     return arrange(rng, q);
                 }
                 let q;
-                do { q = makeQuestion(rng, n <= 2 ? 'easy' : null, n === 1 ? 'target' : null); } while (recent.includes(q.key));
+                do { q = fresh(boss); } while (recent.includes(q.key));
                 recent.push(q.key);
                 if (recent.length > 12) recent.shift();
                 return q;
@@ -270,55 +389,81 @@
         };
     }
 
-    /* ---------- 仲間 ---------- */
-    function createParty(heroId, rng) {
+    /* ---------- 仲間 ----------
+       start：[{id, items:['weapon', …]}]（1人めが 先頭） */
+    const JOIN = { story: 0.01, free: 0.25 }, ITEM = { story: 0.01, free: 0.15 };
+    function createParty(start, rng) {
         rng = rng || Math.random;
-        const members = [{ id: charById(heroId).id, lv: 1, charge: 0 }];
+        const make = m => ({ id: m.id, items: (m.items || []).slice(), charge: 0, gauge: 0 });
+        const members = start.map(make);
         const get = id => members.find(m => m.id === id);
         const roll = id => {
             const m = get(id);
-            return !!m && rng() < charById(id).rate[m.lv - 1];
+            return !!m && rng() < charById(id).rate[m.items.length];
+        };
+        const recharge = m => charById('bear').recharge[m.items.length];
+        const missing = () => members.flatMap(m => ITEM_KINDS.filter(k => !m.items.includes(k)).map(k => ({ id: m.id, kind: k })));
+        const give = x => {
+            const m = get(x.id);
+            m.items.push(x.kind);
+            if (m.id === 'bear') m.charge = Math.min(m.charge, recharge(m));
+            return { type: 'item', id: x.id, kind: x.kind, name: charById(x.id).items[x.kind] };
         };
         return {
             members, get,
-            /** パネルが 来る 前に 出る 力：'mage' ／ 'archer' ／ null（1問に 1つまで） */
+            wall: false,            /* 鉄のかべを はって いるか */
+            /** パネルが 来る 前に 出る いつもの 技：'mage' ／ 'archer' ／ null（1問に 1つまで） */
             before() {
                 if (roll('mage')) return 'mage';
                 if (roll('archer')) return 'archer';
                 return null;
             },
-            /** まちがえた ときに 助ける 仲間：'knight' ／ 'bear' ／ null。
-                used：もう この 問題で 力が 出たか（くまの ガードは やくそくなので いつでも 出る） */
-            onMiss(used) {
+            /** まちがえた とき 助ける もの：'wall'（必殺技）／ 'knight' ／ 'bear' ／ null。
+                used：もう この 問題で 技が 出たか。boss：ボス戦では いつもの 技は 出ない */
+            onMiss(used, boss) {
+                if (this.wall) { this.wall = false; return 'wall'; }
+                if (boss) return null;
                 if (!used && roll('knight')) return 'knight';
                 const b = get('bear');
-                if (b && b.charge <= 0) { b.charge = charById('bear').recharge[b.lv - 1]; return 'bear'; }
+                if (b && b.charge <= 0) { b.charge = recharge(b); return 'bear'; }
                 return null;
             },
-            /** 自分で 正解：くまの ガードが ふっかつしたら true */
+            /** 自分で 正解：ゲージが たまる。まんたんに なった 人の id と、くまが ふっかつしたか */
             onCorrect() {
+                const full = this.addGauge(1);
                 const b = get('bear');
-                if (b && b.charge > 0) { b.charge--; return b.charge === 0; }
-                return false;
+                let back = false;
+                if (b && b.charge > 0) { b.charge--; back = b.charge === 0; }
+                return { full, back };
             },
-            /** 仲間が 来るか（count：いま なん問めか）。来る ときは その id */
-            tryJoin(count) {
+            addGauge(n) {
+                const full = [];
+                for (const m of members) {
+                    const old = m.gauge;
+                    m.gauge = Math.min(GAUGE_MAX, m.gauge + n);
+                    if (old < GAUGE_MAX && m.gauge === GAUGE_MAX) full.push(m.id);
+                }
+                return full;
+            },
+            ready(id) { const m = get(id); return !!m && m.gauge >= GAUGE_MAX; },
+            spend(id) { get(id).gauge = 0; },
+            /** 仲間が 来るか（いつでも 1問に つき おなじ わりあい）。来る ときは その id */
+            tryJoin(rate) {
                 const rest = CHARS.filter(c => !get(c.id));
-                if (!rest.length || count < JOIN_FROM) return null;
-                const must = members.length === 1 && count >= JOIN_BY;
-                if (!must && rng() >= JOIN_RATE) return null;
-                return pick(rng, rest).id;
+                return rest.length && rng() < rate ? pick(rng, rest).id : null;
             },
-            join(id) { if (!get(id)) members.push({ id, lv: 1, charge: 0 }); },
-            /** 宝箱の なかみ：{type:'heart'} か {type:'weapon', id, lv, name} か {type:'star'} */
-            openChest(lives) {
-                const up = members.filter(m => m.lv < 3);
-                if (lives < LIVES && (!up.length || rng() < 0.4)) return { type: 'heart' };
-                if (!up.length) return { type: 'star' };
-                const m = pick(rng, up);
-                m.lv++;
-                if (m.id === 'bear') m.charge = Math.min(m.charge, charById('bear').recharge[m.lv - 1]);
-                return { type: 'weapon', id: m.id, lv: m.lv, name: charById(m.id).weapons[m.lv - 1] };
+            join(id) { if (!get(id)) members.push(make({ id })); },
+            /** アイテムが 出るか。いる 仲間の まだ もって いない ものだけ */
+            tryItem(rate) {
+                const l = missing();
+                return l.length && rng() < rate ? give(pick(rng, l)) : null;
+            },
+            /** 道の 宝箱。ストーリー：ハートか ゲージ／自由：ハートか アイテム */
+            openChest(lives, story) {
+                const l = missing();
+                if (lives < LIVES && (rng() < 0.5 || !story && !l.length)) return { type: 'heart' };
+                if (story) return { type: 'gauge', n: 2 };
+                return l.length ? give(pick(rng, l)) : { type: 'star' };
             },
         };
     }
@@ -326,6 +471,79 @@
     const PRAISE = ['せいかい！', 'いいね！', 'すごい！', 'さえてる！', 'でんせつ！！'];
     function praiseOf(combo) {
         return PRAISE[combo >= 20 ? 4 : combo >= 12 ? 3 : combo >= 7 ? 2 : combo >= 3 ? 1 : 0];
+    }
+
+    /* ---------- ストーリーの きろく ----------
+       hero：先頭の id（はじめる 前は null）／ team：{id:[もって いる アイテム]} ／ cleared：クリアした ステージ数 ／
+       crowns：ノーミスで クリアした ステージ ／ treasures：手に 入れた 宝物 */
+    const newStory = () => ({ hero: null, team: {}, cleared: 0, crowns: [], treasures: [] });
+    function sanitizeStory(o) {
+        const s = newStory();
+        if (!o || typeof o !== 'object' || !o.team || typeof o.team !== 'object') return s;
+        for (const c of CHARS) if (Array.isArray(o.team[c.id])) s.team[c.id] = ITEM_KINDS.filter(k => o.team[c.id].includes(k));
+        const ids = Object.keys(s.team);
+        if (!ids.length) return s;
+        s.hero = s.team[o.hero] ? o.hero : ids[0];
+        s.cleared = Math.max(0, Math.min(STAGES.length, Math.floor(Number(o.cleared)) || 0));
+        s.crowns = [...new Set((Array.isArray(o.crowns) ? o.crowns : []).filter(n => Number.isInteger(n) && n >= 1 && n <= s.cleared))].sort((x, y) => x - y);
+        s.treasures = TREASURE_IDS.filter(t => Array.isArray(o.treasures) && o.treasures.includes(t));
+        return s;
+    }
+    /** ステージ クリア：もらえる 宝物の id（もう 2つとも もって いたら null） */
+    function clearStage(story, n, noMiss) {
+        story.cleared = Math.max(story.cleared, n);
+        if (noMiss && !story.crowns.includes(n)) story.crowns.push(n);
+        const t = STAGES[n - 1].treasure.find(x => !story.treasures.includes(x)) || null;
+        if (t) story.treasures.push(t);
+        return t;
+    }
+
+    /* ---------- 合言葉（ひらがな 12字 ＝ 72ビット） ----------
+       きろく 52ビット（先頭 2・仲間 4・アイテム 12・ステージ 4・王冠 10・宝物 20）＋ たしかめ 20ビット。
+       たしかめの 数で ぜんたいを まぜるので、書きまちがいは ほぼ かならず わかる */
+    const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだでどばびぶべぼ';
+    const MASK52 = (1n << 52n) - 1n, MASK20 = (1n << 20n) - 1n, MASK64 = (1n << 64n) - 1n;
+    function mix(x) {
+        x = (x + 0x9E3779B97F4A7C15n) & MASK64;
+        x = ((x ^ (x >> 30n)) * 0xBF58476D1CE4E5B9n) & MASK64;
+        x = ((x ^ (x >> 27n)) * 0x94D049BB133111EBn) & MASK64;
+        return x ^ (x >> 31n);
+    }
+    function encodeStory(story) {
+        let v = 0n;
+        const add = (n, bits) => { v = (v << BigInt(bits)) | BigInt(n); };
+        add(Math.max(0, CHARS.findIndex(c => c.id === story.hero)), 2);
+        for (const c of CHARS) add(story.team[c.id] ? 1 : 0, 1);
+        for (const c of CHARS) for (const k of ITEM_KINDS) add(story.team[c.id] && story.team[c.id].includes(k) ? 1 : 0, 1);
+        add(story.cleared, 4);
+        for (let n = 1; n <= 10; n++) add(story.crowns.includes(n) ? 1 : 0, 1);
+        for (const t of TREASURE_IDS) add(story.treasures.includes(t) ? 1 : 0, 1);
+        const check = mix(v) & MASK20;
+        let w = (check << 52n) | (v ^ (mix(check + 77n) & MASK52)), out = '';
+        for (let i = 0; i < 12; i++) { out = KANA[Number(w & 63n)] + out; w >>= 6n; }
+        return out;
+    }
+    /** 合言葉 → きろく。ちがって いたら null */
+    function decodeStory(text) {
+        const s = String(text || '').normalize('NFC').replace(/[\s　・ー-]/g, '');
+        if (s.length !== 12) return null;
+        let w = 0n;
+        for (const ch of s) { const i = KANA.indexOf(ch); if (i < 0) return null; w = (w << 6n) | BigInt(i); }
+        const check = w >> 52n;
+        let v = (w & MASK52) ^ (mix(check + 77n) & MASK52);
+        if ((mix(v) & MASK20) !== check) return null;
+        const bits = [];
+        for (let i = 51; i >= 0; i--) bits.push(Number((v >> BigInt(i)) & 1n));
+        let p = 0;
+        const take = n => { let x = 0; while (n--) x = x * 2 + bits[p++]; return x; };
+        const o = { hero: CHARS[take(2)].id, team: {}, crowns: [], treasures: [] };
+        for (const c of CHARS) if (take(1)) o.team[c.id] = [];
+        for (const c of CHARS) for (const k of ITEM_KINDS) if (take(1)) { if (!o.team[c.id]) return null; o.team[c.id].push(k); }
+        o.cleared = take(4);
+        for (let n = 1; n <= 10; n++) if (take(1)) o.crowns.push(n);
+        for (const t of TREASURE_IDS) if (take(1)) o.treasures.push(t);
+        if (!o.team[o.hero] || o.cleared > 10) return null;
+        return sanitizeStory(o);
     }
 
     /* ---------- きろく（こわれた データでも うごく ように） ---------- */
@@ -336,11 +554,12 @@
             const v = Number(o.best && o.best[m.id]);
             best[m.id] = Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
         }
-        return { hero: charById(o.hero).id, mode: modeById(o.mode).id, lite: o.lite === true, best };
+        return { hero: charById(o.hero).id, mode: modeById(o.mode).id, lite: o.lite === true, best, story: sanitizeStory(o.story) };
     }
 
     root.KeisanQuestLogic = {
-        LIVES, GATE_SEC, CHEST_NEED, JOIN_BY, MODES, CHARS, FORMS, TIER_FORMS, KINDS,
+        LIVES, GATE_SEC, CHEST_NEED, JOIN, ITEM, GAUGE_MAX, ITEM_KINDS, MODES, CHARS, FORMS, KINDS,
+        STAGES, SKILLS, TREASURES, TREASURE_IDS, ROAD_GATES, BOSS_GATES, KANA, stageQuestion, newStory, sanitizeStory, clearStage, encodeStory, decodeStory,
         modeById, charById, evaluate, makeQuestion, createDeck, createParty, praiseOf, sanitize,
     };
 })(typeof window !== 'undefined' ? window : globalThis);

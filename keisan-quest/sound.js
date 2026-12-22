@@ -5,7 +5,7 @@
     const P = root.PlinkFX;
     const on = { bgm: false, sfx: false };
     /* くりかえしの 長さ（びょう）。mp3 の 前後の すきまを とばす ため */
-    const LOOP = { 'bgm-run': 41.142880, 'bgm-menu': 21.333356 };
+    const LOOP = { 'bgm-run': 41.142880, 'bgm-menu': 21.333356, 'bgm-dark': 56.1039, 'bgm-boss': 71.72415 };
     const buffers = {}, wait = {};
     let gain = null, cur = null, want = null;
 
@@ -44,7 +44,7 @@
         if (cur && cur.name === name) return;
         stopBgm();
         load(name).then(() => {
-            if (want === name && on.bgm && !cur) cur = playBuffer(name, name === 'bgm-run' ? 0.16 : 0.2);
+            if (want === name && on.bgm && !cur) cur = playBuffer(name, name === 'bgm-menu' ? 0.2 : 0.16);
         }).catch(() => { /* 音が なくても あそべる */ });
     }
     /** みじかい 曲（クリア・おしまい・宝箱）。音楽が オンの とき */
@@ -60,7 +60,7 @@
             const c = ctx();
             if (c.state !== 'running') c.resume();
             if (kind === 'sfx') { P.preload(Object.values(P.sounds), 1); sfx('toggleOn'); }
-            else { bgm(want); ['victory', 'game_over', 'treasure', 'bgm-run'].forEach(n => load(n).catch(() => {})); }
+            else { bgm(want); ['victory', 'game_over', 'treasure', 'bgm-run', 'bgm-boss'].forEach(n => load(n).catch(() => {})); }
         } else if (kind === 'bgm') stopBgm(0.1);
         else P.stopAll();
     }
