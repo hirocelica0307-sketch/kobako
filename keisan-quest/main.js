@@ -766,6 +766,9 @@
     $('pauseBtn').addEventListener('click', pause);
     $('resumeBtn').addEventListener('click', resume);
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+    /* スマホは たて画面だけ：よこに したら ひとやすみ（かくす 画面は style.css の #turn と おなじ 条件） */
+    const sideways = matchMedia('(orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse)');
+    sideways.addEventListener('change', () => { if (sideways.matches) pause(); });
     $('btnL').addEventListener('pointerdown', () => choose(0));
     $('btnR').addEventListener('pointerdown', () => choose(1));
     $('btnL').addEventListener('click', () => choose(0));
@@ -804,7 +807,7 @@
     function frame(now) {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
-        if (scr !== 'pause') { update(dt); world.render(); }
+        if (scr !== 'pause' && !sideways.matches) { update(dt); world.render(); }
         requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);

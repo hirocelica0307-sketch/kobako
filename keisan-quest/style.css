@@ -192,7 +192,7 @@ body[data-scr="pass"] #pass, body[data-scr="enter"] #enter { display: grid; }
 #kana button:active { background: #ffd44d; }
 #enterOk:not(:disabled) { background: var(--orange); color: #fff; }
 
-/* ---------- よこ長（Chromebook・タブレット・スマホの よこむき） ---------- */
+/* ---------- よこ長（Chromebook・タブレット） ---------- */
 @media (min-aspect-ratio: 1/1) {
     #menu { display: none; grid-template: auto 1fr / 1fr minmax(320px, 42%); column-gap: 12px; }
     body[data-scr="menu"] #menu { display: grid; }
@@ -269,4 +269,7 @@ body[data-scr="pass"] #pass, body[data-scr="enter"] #enter { display: grid; }
     .opts button { min-height: 38px; font-size: 13px; }
     #bestLine { margin-top: 5px; font-size: 12px; }
 }
+/* ---------- スマホは たて画面だけ（ゆびで さわる 小さな 画面が よこの とき） ---------- */
+#turn { display: none; position: fixed; inset: 0; z-index: 10; place-items: center; background: #a9defc; font-size: 30px; text-align: center; }
+@media (orientation: landscape) and (max-height: 500px) and (hover: none) and (pointer: coarse) { #turn { display: grid; } }
 @media (prefers-reduced-motion: reduce) { #flash, #redflash { display: none; } }
