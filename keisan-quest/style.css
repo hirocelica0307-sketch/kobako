@@ -162,7 +162,7 @@ body[data-scr="pause"] #pause, body[data-scr="result"] #result { display: grid; 
     #pauseBtn { position: absolute; right: 0; top: 0; }
     #team { top: calc(var(--sat) + 30px + 15.7vh); gap: 3px; }
     #team span { font-size: 12px; padding: 2px 8px; }
-    #toast { top: calc(var(--sat) + 46px + 15.7vh); font-size: 16px; padding: 5px 14px; }
+    #toast { top: calc(var(--sat) + 46px + 15.7vh); max-width: 49%; font-size: 15px; padding: 5px 14px; }
     #ctrl button { height: 74px; }
     #miss { padding: 2px 10px 4px; }
     #miss .mt { font-size: 13px; }
