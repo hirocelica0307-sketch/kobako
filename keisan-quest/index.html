@@ -18,21 +18,27 @@
 <div id="flash" aria-hidden="true"></div>
 <div id="redflash" aria-hidden="true"></div>
 
-<section id="load"><p id="loadText">じゅんび中… <b>0</b>%</p></section>
+<section id="load"><p id="loadText">じゅんび中…</p></section>
 
 <!-- ========== はじめの 画面 ========== -->
 <section id="menu">
   <h1>けいさん<span>クエスト</span></h1>
   <div id="stage"></div>
   <div id="panel">
+    <div class="seg two" id="gameSeg" role="group" aria-label="あそびかた"></div>
     <div id="heroTabs" role="group" aria-label="キャラクター"></div>
     <div id="heroCard">
-      <p class="skill"><b id="heroName"></b><span id="heroSkill"></span></p>
+      <p class="skill"><b id="heroName"></b><span id="heroRate"></span></p>
       <p id="heroText"></p>
-      <p id="heroRate"></p>
+      <p class="sp"><b id="heroSp"></b><span id="heroSpText"></span></p>
     </div>
     <div class="seg" id="modeSeg" role="group" aria-label="時間"></div>
-    <button id="startBtn" class="start">この 子で スタート！</button>
+    <button id="startBtn" class="start"></button>
+    <div class="opts" id="storyBtns">
+      <button id="bookBtn">図鑑</button>
+      <button id="keepBtn">合言葉に 残す</button>
+      <button id="enterBtn">合言葉を 入れる</button>
+    </div>
     <div class="opts">
       <button class="snd" data-snd="bgm"></button>
       <button class="snd" data-snd="sfx"></button>
@@ -50,6 +56,7 @@
     <button id="pauseBtn" aria-label="ひとやすみ">Ⅱ</button>
   </div>
   <div id="board"><em id="tag"></em><div id="q1"></div><div id="q2"></div></div>
+  <div id="stopBar" hidden><span id="stopSec"></span><button id="goBtn">すすむ</button></div>
   <div id="count"></div>
   <div id="toast"></div>
   <div id="praise"><div></div><small></small></div>
@@ -81,10 +88,53 @@
     <p id="rLead"></p>
     <div class="score">自分の 力で <b id="rOwn"></b> 問 せいかい</div>
     <p id="rBest"></p>
+    <div id="rPrize"></div>
     <ul id="rStats"></ul>
     <div id="rReview"><h3>おさらい</h3><div id="rChips"></div></div>
+    <button id="nextBtn" class="start">つぎの ステージへ</button>
     <button id="againBtn" class="start">もういちど</button>
-    <button id="menuBtn" class="sub">キャラクターを えらぶ</button>
+    <div class="duo"><button id="menuBtn" class="sub"></button><button id="rKeep" class="sub">合言葉に 残す</button></div>
+  </div>
+</section>
+
+<!-- ========== ステージを えらぶ ========== -->
+<section id="map" class="sheet">
+  <div class="card wide">
+    <h2>大王の 城への 道</h2>
+    <p id="mapMsg"></p>
+    <div id="stages"></div>
+    <button id="mapBack" class="sub">もどる</button>
+  </div>
+</section>
+
+<!-- ========== 図鑑 ========== -->
+<section id="book" class="sheet">
+  <div class="card wide">
+    <h2>宝物図鑑 <small id="bookN"></small></h2>
+    <div id="bookT"></div>
+    <h2>仲間</h2>
+    <div id="bookM"></div>
+    <button id="bookBack" class="sub">もどる</button>
+  </div>
+</section>
+
+<!-- ========== 合言葉 ========== -->
+<section id="pass" class="sheet">
+  <div class="card">
+    <h2>合言葉</h2>
+    <div class="word" id="passWord"></div>
+    <p>ノートに 書いて おこう。</p>
+    <p>ステージや 宝物が ふえると 合言葉も かわるよ。おわる 前に 書きなおしてね。</p>
+    <button id="passBack" class="start">書けた！</button>
+  </div>
+</section>
+<section id="enter" class="sheet">
+  <div class="card wide">
+    <h2>合言葉を 入れる</h2>
+    <div class="word" id="typed"></div>
+    <p id="enterMsg"></p>
+    <div id="kana"></div>
+    <div class="opts"><button id="enterBack">もどる</button><button id="delBtn">1字 けす</button><button id="enterOk">この きろくで あそぶ</button></div>
   </div>
 </section>
 
