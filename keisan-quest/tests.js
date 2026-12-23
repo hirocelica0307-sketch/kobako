@@ -161,7 +161,7 @@
                 .every(([id, it, want]) => Math.abs(rate(id, it) - want) < 0.015));
             const r = seeded(3), q = L.createParty(one('knight'), r);
             let j = 0, it = 0;
-            for (let i = 0; i < 100000; i++) { if (q.tryJoin(L.JOIN.story)) j++; const x = L.createParty(one('knight'), r).tryItem(L.ITEM.story); if (x) it++; }
+            for (let i = 0; i < 100000; i++) { if (q.tryJoin(L.PACES[0].rate)) j++; const x = L.createParty(one('knight'), r).tryItem(L.PACES[0].rate); if (x) it++; }
             t('ストーリー：仲間も アイテムも 1問 1%', Math.abs(j / 1e5 - 0.01) < 0.0015 && Math.abs(it / 1e5 - 0.01) < 0.0015, `${j} ${it}`);
             const got = new Set(); for (let i = 0; i < 3; i++) got.add(q.tryItem(1).kind);
             t('アイテムは おなじ ものが 出ない・いる 仲間だけ', got.size === 3 && q.tryItem(1) === null);

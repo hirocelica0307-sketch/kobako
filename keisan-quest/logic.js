@@ -391,9 +391,15 @@
 
     /* ---------- 仲間 ----------
        start：[{id, items:['weapon', …]}]（1人めが 先頭） */
-    /* fast：2ばい速モード（ストーリーを ぜんぶ クリアすると ひらく） */
-    const JOIN = { story: 0.01, fast: 0.05, free: 0.25 }, ITEM = { story: 0.01, fast: 0.05, free: 0.15 };
-    const FAST = 2;
+    const JOIN = { free: 0.25 }, ITEM = { free: 0.15 };
+    /* ストーリーの はやさ。sec：1問の びょう数、rate：仲間・アイテムが 1問で 出る わりあい。
+       2つめからは ストーリーを ぜんぶ クリアすると ひらく */
+    const PACES = [
+        { id: 'normal', name: 'ふつう', sec: GATE_SEC, rate: 0.01, text: '1問 8びょうの いつもの はやさ' },
+        { id: 'fast', name: '1.5ばい速', sec: 6, rate: 0.03, text: '1問 6びょう！ 仲間と アイテムは 3ばい 出やすい' },
+        { id: 'turbo', name: '2ばい速', sec: 4, rate: 0.05, text: '1問 4びょう！ 仲間と アイテムは 5ばい 出やすい' },
+    ];
+    const paceById = id => PACES.find(p => p.id === id) || PACES[0];
     function createParty(start, rng) {
         rng = rng || Math.random;
         const make = m => ({ id: m.id, items: (m.items || []).slice(), charge: 0, gauge: 0 });
@@ -556,11 +562,11 @@
             const v = Number(o.best && o.best[m.id]);
             best[m.id] = Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
         }
-        return { hero: charById(o.hero).id, mode: modeById(o.mode).id, lite: o.lite === true, fast: o.fast === true, best, story: sanitizeStory(o.story) };
+        return { hero: charById(o.hero).id, mode: modeById(o.mode).id, lite: o.lite === true, pace: paceById(o.pace).id, best, story: sanitizeStory(o.story) };
     }
 
     root.KeisanQuestLogic = {
-        LIVES, GATE_SEC, CHEST_NEED, JOIN, ITEM, FAST, GAUGE_MAX, ITEM_KINDS, MODES, CHARS, FORMS, KINDS,
+        LIVES, GATE_SEC, CHEST_NEED, JOIN, ITEM, PACES, paceById, GAUGE_MAX, ITEM_KINDS, MODES, CHARS, FORMS, KINDS,
         STAGES, SKILLS, TREASURES, TREASURE_IDS, ROAD_GATES, BOSS_GATES, KANA, stageQuestion, newStory, sanitizeStory, clearStage, encodeStory, decodeStory,
         modeById, charById, evaluate, makeQuestion, createDeck, createParty, praiseOf, sanitize,
     };

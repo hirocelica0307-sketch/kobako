@@ -9,7 +9,7 @@
     const pic = (src, alt) => { const im = new Image(); im.src = src; im.alt = alt || ''; return im; };
 
     const GAP = 56;                       /* パネルと パネルの あいだ */
-    const SPEED = GAP / L.GATE_SEC;       /* はやさ（さいごまで おなじ） */
+    const SPEED = GAP / L.GATE_SEC;       /* いつもの はやさ */
     const MAGE_AT = -GAP * 0.62, ARCHER_AT = -GAP * 0.55;   /* いつもの 技を 出す ところ */
     const GOLD_STOP = -4.2;               /* 黄金の 宝箱の 前で 止まる ところ */
     const STOP_SEC = 10;                  /* 時の魔法で 止まる びょう数 */
@@ -132,22 +132,21 @@
 
     /* ---------- ステージを えらぶ ---------- */
     const STAGE_COLOR = ['#5fb544', '#e8a33a', '#4b9fd0', '#d0782a', '#c4562e', '#8a5a94', '#34508c', '#4f6b62', '#5a4038', '#74204e'];
-    const canFast = () => story().cleared >= L.STAGES.length, isFast = () => canFast() && saved.fast;
-    for (const [v, name] of [[false, 'ふつう'], [true, '2ばい速']]) {
-        const b = el('button', '', name);
-        b.dataset.v = v;
-        b.addEventListener('click', () => { saved.fast = v; save(); SND.sfx('click'); refreshFast(); });
-        $('fastSeg').append(b);
+    const canFast = () => story().cleared >= L.STAGES.length, paceNow = () => L.paceById(canFast() ? saved.pace : 'normal');
+    for (const x of L.PACES) {
+        const b = el('button', '', x.name);
+        b.dataset.id = x.id;
+        b.addEventListener('click', () => { saved.pace = x.id; save(); SND.sfx('click'); refreshPace(); });
+        $('paceSeg').append(b);
     }
-    function refreshFast() {
-        $('fastSeg').hidden = !canFast();
-        for (const b of $('fastSeg').children) b.setAttribute('aria-pressed', b.dataset.v === String(isFast()));
-        $('fastMsg').textContent = !canFast() ? 'ステージ10まで クリアすると「2ばい速モード」が ひらくよ'
-            : isFast() ? 'はやさ 2ばい！ 仲間と アイテムは 5ばい 出やすい' : '1問 8びょうの いつもの はやさ';
+    function refreshPace() {
+        $('paceSeg').hidden = !canFast();
+        for (const b of $('paceSeg').children) b.setAttribute('aria-pressed', b.dataset.id === paceNow().id);
+        $('paceMsg').textContent = canFast() ? paceNow().text : 'ステージ10まで クリアすると「はやい モード」が ひらくよ';
     }
     function openMap(msg) {
         const st = story(), list = $('stages');
-        refreshFast();
+        refreshPace();
         list.textContent = '';
         $('mapMsg').textContent = msg || (st.cleared >= 10 ? 'ぜんぶ クリア！ 何回でも あそべるよ' : 'クリアした ステージは 何回でも あそべるよ');
         L.STAGES.forEach((s, i) => {
@@ -255,7 +254,7 @@
         again = startFree;
         world.setTheme(0);
         const mode = L.modeById(saved.mode);
-        begin({ mode, stage: 0, fast: false, speed: SPEED, road: mode.gates }, [{ id: saved.hero }]);
+        begin({ mode, stage: 0, sec: L.GATE_SEC, join: L.JOIN.free, item: L.ITEM.free, road: mode.gates }, [{ id: saved.hero }]);
     }
     let busy = false;
     async function startStory(n) {
@@ -272,10 +271,10 @@
             return;
         } finally { busy = false; }
         const st = story(), ids = [st.hero, ...Object.keys(st.team).filter(id => id !== st.hero)];
-        const fast = isFast();
-        begin({ mode: null, stage: n, fast, speed: SPEED * (fast ? L.FAST : 1), road: L.ROAD_GATES }, ids.map(id => ({ id, items: st.team[id] })));
+        const pace = paceNow();
+        begin({ mode: null, stage: n, sec: pace.sec, join: pace.rate, item: pace.rate, road: L.ROAD_GATES }, ids.map(id => ({ id, items: st.team[id] })));
         world.warmUp();
-        toast(`ステージ${n}　${L.STAGES[n - 1].name}${fast ? '　2ばい速' : ''}`, 2400);
+        toast(`ステージ${n}　${L.STAGES[n - 1].name}${pace.sec < L.GATE_SEC ? '　' + pace.name : ''}`, 2400);
     }
     function spawn(g, z) {
         if (R.made >= R.road) {
@@ -460,8 +459,7 @@
     }
     /** 仲間と アイテムの くじ（すすんだ 問題ごとに 1回ずつ） */
     function rollLuck() {
-        const k = !R.stage ? 'free' : R.fast ? 'fast' : 'story';
-        const id = R.party.tryJoin(L.JOIN[k]);
+        const id = R.party.tryJoin(R.join);
         if (id) {
             R.party.join(id);
             world.setLook(id, []);
@@ -473,7 +471,7 @@
             R.got.push(`${c.name}が 仲間に なった`);
             note(`${c.name}が 仲間に なった！ 必殺技は「${c.special}」`);
         }
-        const it = R.party.tryItem(L.ITEM[k]);
+        const it = R.party.tryItem(R.item);
         if (it) gotItem(it, '');
     }
     function gotItem(it, from) {
@@ -661,7 +659,7 @@
         tickTimers(dt); tickNotes(dt);
         if (R.phase === 'run') {
             if (stopped(dt)) return;
-            world.step(dt, R.speed);
+            world.step(dt, GAP / R.sec);
             steps(dt);
             const g = nearest();
             if (g) {
@@ -692,7 +690,7 @@
         if (R.phase === 'boss') {
             if (stopped(dt)) return;
             const g = nearest();
-            world.step(dt, 0, g ? -world.BOSS_PANEL_Z / L.GATE_SEC * R.speed / SPEED : SPEED);
+            world.step(dt, 0, g ? -world.BOSS_PANEL_Z / R.sec : SPEED);
             if (g) { if (!g.resolved && g.z >= -0.9) resolve(g); }
             else if ((R.wait -= dt) <= 0) bossAsk();
             return;
@@ -701,7 +699,7 @@
             R.wait -= dt;
             if (R.wait > 0) { world.step(dt, 0, SPEED); return; }
             if (world.boss) { world.removeBoss(); world.placeChest(world.gold, -20); world.setMoving(true); }
-            world.step(dt, R.speed);
+            world.step(dt, GAP / R.sec);
             steps(dt);
             reachGold(dt);
             return;
@@ -723,7 +721,7 @@
             const boss = L.STAGES[n - 1].boss;
             $('rTitle').textContent = R.cleared ? n === 10 && R.first ? '大王を たおした！' : `ステージ${n} クリア！` : R.lostTo ? 'ボスに やられた…' : 'おしまい！';
             lead = R.cleared
-                ? n === 10 && R.first ? '空が はれて、黄金の 宝物が もどって きた！ 世界で いちばんの ぼうけん者だ！ ステージを えらぶ 画面に「2ばい速モード」が ひらいたよ！' : `${boss}に 勝った！`
+                ? n === 10 && R.first ? '空が はれて、黄金の 宝物が もどって きた！ 世界で いちばんの ぼうけん者だ！ ステージを えらぶ 画面に「はやい モード」が ひらいたよ！' : `${boss}に 勝った！`
                 : R.lostTo ? `${boss}まで あと ${R.bossLeft}問で 勝てたよ。必殺技を ためて もういちど！` : `${R.passed}問めまで すすんだよ。もういちど ちょうせんしよう！`;
         } else {
             const old = saved.best[R.mode.id], isBest = R.own > old;
