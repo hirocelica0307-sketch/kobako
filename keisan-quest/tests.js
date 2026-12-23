@@ -161,7 +161,7 @@
                 .every(([id, it, want]) => Math.abs(rate(id, it) - want) < 0.015));
             const r = seeded(3), q = L.createParty(one('knight'), r);
             let j = 0, it = 0;
-            for (let i = 0; i < 100000; i++) { if (q.tryJoin(L.JOIN.story)) j++; const x = L.createParty(one('knight'), r).tryItem(L.ITEM.story); if (x) it++; }
+            for (let i = 0; i < 100000; i++) { if (q.tryJoin(L.PACES[0].rate)) j++; const x = L.createParty(one('knight'), r).tryItem(L.PACES[0].rate); if (x) it++; }
             t('ストーリー：仲間も アイテムも 1問 1%', Math.abs(j / 1e5 - 0.01) < 0.0015 && Math.abs(it / 1e5 - 0.01) < 0.0015, `${j} ${it}`);
             const got = new Set(); for (let i = 0; i < 3; i++) got.add(q.tryItem(1).kind);
             t('アイテムは おなじ ものが 出ない・いる 仲間だけ', got.size === 3 && q.tryItem(1) === null);
@@ -181,6 +181,7 @@
                 s.cleared = Math.floor(r() * 11);
                 for (let n = 1; n <= s.cleared; n++) if (r() < 0.5) s.crowns.push(n);
                 s.treasures = L.TREASURE_IDS.filter(() => r() < 0.5);
+                s.friends = L.FRIENDS.map(f => f.id).filter(() => r() < 0.5);
                 const w = L.encodeStory(s);
                 if (w.length !== 12 || JSON.stringify(L.decodeStory(w)) !== JSON.stringify(L.sanitizeStory(s))) same = false;
                 for (let k = 0; k < 5; k++) {
@@ -191,6 +192,18 @@
             }
             t('合言葉で まったく おなじ ところから', same);
             t('1字の 書きまちがいは わかる', wrong <= 1, `${wrong}/${tries}`);
+            {
+                const a = L.decodeStory('よららばのふこおへねごも'), b = L.decodeStory('たうつおおぐぞまんぎふず');
+                t('まえの 合言葉も つかえる', !!a && a.cleared === 10 && Object.keys(a.team).join() === 'knight' && !!b && b.cleared === 9 && Object.keys(b.team).length === 4 && !a.friends.length);
+                const r2 = seeded(8), all = L.CHARS.map(c => ({ id: c.id })), n = 40000;
+                const q = L.createParty(all, r2, ['skmage', 'king']); let m = 0, k = 0;
+                for (let i = 0; i < n; i++) { if (q.friendSkill('skmage')) m++; if (q.friendSkill('king')) k++; }
+                t('とくべつな 仲間の 技の わりあい', Math.abs(m / n - 0.15) < 0.01 && Math.abs(k / n - 0.1) < 0.01, `${m / n} ${k / n}`);
+                const e = L.createParty(all, r2);
+                t('とくべつな 仲間は はやい モードだけ', e.tryJoin(1) === null && ['skmage', 'king'].includes(e.tryJoin(1, true)) && !e.friendSkill('king'));
+                e.join('king'); e.join('king'); e.onCorrect(L.KING_GAUGE);
+                t('とくべつな 仲間は 4体と べつ・ゲージ 3ばい', e.members.length === 4 && e.friends.join() === 'king' && e.get('mage').gauge === 3);
+            }
             t('あいだの あき・ちがう 字', L.decodeStory('') === null && L.decodeStory('アアアアアアアアアアアア') === null);
             const s = L.newStory(); s.hero = 'knight'; s.team.knight = [];
             const w = L.encodeStory(s);

@@ -66,6 +66,7 @@
   <!-- 答えの 札は 仲間の 札の 上に つみかさねる（2だんに なっても かさならない） -->
   <div id="low">
     <div id="miss"><div class="mt"></div><div class="mx"></div><div class="my"></div></div>
+    <div id="kingBar" hidden></div>
     <div id="team"></div>
   </div>
   <div id="ctrl">
@@ -105,6 +106,8 @@
   <div class="card wide">
     <h2>大王の 城への 道</h2>
     <p id="mapMsg"></p>
+    <div class="seg" id="paceSeg" role="group" aria-label="はやさ"></div>
+    <p id="paceMsg"></p>
     <div id="stages"></div>
     <button id="mapBack" class="sub">もどる</button>
   </div>

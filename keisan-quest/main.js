@@ -9,7 +9,7 @@
     const pic = (src, alt) => { const im = new Image(); im.src = src; im.alt = alt || ''; return im; };
 
     const GAP = 56;                       /* パネルと パネルの あいだ */
-    const SPEED = GAP / L.GATE_SEC;       /* はやさ（さいごまで おなじ） */
+    const SPEED = GAP / L.GATE_SEC;       /* いつもの はやさ */
     const MAGE_AT = -GAP * 0.62, ARCHER_AT = -GAP * 0.55;   /* いつもの 技を 出す ところ */
     const GOLD_STOP = -4.2;               /* 黄金の 宝箱の 前で 止まる ところ */
     const STOP_SEC = 10;                  /* 時の魔法で 止まる びょう数 */
@@ -104,7 +104,7 @@
     for (const [id, name] of [['story', 'ストーリー'], ['free', 'じゆうモード']]) {
         const b = el('button', '', name);
         b.dataset.id = id;
-        b.addEventListener('click', () => { game = id; SND.sfx('click'); world.showMenu(heroNow(), lookOf()); refreshMenu(); fitStage(); });
+        b.addEventListener('click', () => { game = id; SND.sfx('click'); showLineup(); refreshMenu(); fitStage(); });
         $('gameSeg').appendChild(b);
     }
     for (const m of L.MODES) {
@@ -118,22 +118,39 @@
         refreshSound();
     }));
     $('liteBtn').addEventListener('click', () => { saved.lite = !saved.lite; save(); world.setLite(saved.lite); refreshMenu(); });
+    const friendsNow = () => game === 'story' ? story().friends : [];
+    const showLineup = () => world.showMenu(heroNow(), lookOf(), friendsNow());
     const fitStage = () => world.setStage($('stage').getBoundingClientRect());
 
     function toMenu() {
         R = null;
         setScreen('menu');
         world.setTheme(0);
-        world.showMenu(heroNow(), lookOf());
+        showLineup();
         refreshMenu();
         fitStage();
         SND.bgm('bgm-menu');
+        /* とくべつな 仲間は 読みこめたら 出て くる */
+        if (story().friends.some(id => !world.friends[id])) world.loadFriends(story().friends).then(() => { if (scr === 'menu') showLineup(); }).catch(() => {});
     }
 
     /* ---------- ステージを えらぶ ---------- */
     const STAGE_COLOR = ['#5fb544', '#e8a33a', '#4b9fd0', '#d0782a', '#c4562e', '#8a5a94', '#34508c', '#4f6b62', '#5a4038', '#74204e'];
+    const canFast = () => story().cleared >= L.STAGES.length, paceNow = () => L.paceById(canFast() ? saved.pace : 'normal');
+    for (const x of L.PACES) {
+        const b = el('button', '', x.name);
+        b.dataset.id = x.id;
+        b.addEventListener('click', () => { saved.pace = x.id; save(); SND.sfx('click'); refreshPace(); });
+        $('paceSeg').append(b);
+    }
+    function refreshPace() {
+        $('paceSeg').hidden = !canFast();
+        for (const b of $('paceSeg').children) b.setAttribute('aria-pressed', b.dataset.id === paceNow().id);
+        $('paceMsg').textContent = canFast() ? paceNow().text : 'ステージ10まで クリアすると「はやい モード」が ひらくよ';
+    }
     function openMap(msg) {
         const st = story(), list = $('stages');
+        refreshPace();
         list.textContent = '';
         $('mapMsg').textContent = msg || (st.cleared >= 10 ? 'ぜんぶ クリア！ 何回でも あそべるよ' : 'クリアした ステージは 何回でも あそべるよ');
         L.STAGES.forEach((s, i) => {
@@ -172,6 +189,12 @@
             d.append(el('small', '', it ? `いつもの技：${rateText(c, it.length)}` : 'まだ 会って いない 仲間'));
             b.append(d);
         }
+        for (const f of L.FRIENDS) {
+            const has = st.friends.includes(f.id), d = el('div', has ? 'got' : '');
+            d.style.setProperty('--c', f.color);
+            d.append(el('b', '', has ? f.name : '？？？'), el('span', has ? 'has' : '', has ? f.skill : '？'), el('small', '', has ? f.text : 'はやい モードで 会えるかも…？'));
+            b.append(d);
+        }
         setScreen('book');
     }
 
@@ -190,7 +213,7 @@
         const m = $('enterMsg');
         m.className = typed.length === 12 && !found ? 'ng' : '';
         m.textContent = found
-            ? `クリア ${found.cleared}/10・宝物 ${found.treasures.length}こ・仲間 ${Object.keys(found.team).length}人・アイテム ${Object.values(found.team).flat().length}こ。${story().hero ? '今の きろくは 入れかわるよ。' : ''}`
+            ? `クリア ${found.cleared}/10・宝物 ${found.treasures.length}こ・仲間 ${Object.keys(found.team).length + found.friends.length}人・アイテム ${Object.values(found.team).flat().length}こ。${story().hero ? '今の きろくは 入れかわるよ。' : ''}`
             : typed.length === 12 ? 'ちがう 字が あるみたい。ノートと 見くらべて みよう' : `あと ${12 - typed.length}字`;
         $('enterOk').disabled = !found;
     }
@@ -222,12 +245,12 @@
     let again = () => {};
     function begin(opts, members) {
         R = Object.assign({
-            deck: L.createDeck(null, opts.stage), party: L.createParty(members), lives: L.LIVES,
+            deck: L.createDeck(null, opts.stage), party: L.createParty(members, null, opts.friends), king: 0, lives: L.LIVES,
             made: 0, passed: 0, own: 0, helped: 0, combo: 0, maxCombo: 0, points: 0, chests: 0, wrongs: [], got: [],
             countN: -1, countT: 0, stepT: 0, phase: 'count', endT: 0, stopT: 0, cleared: false, bossLeft: L.BOSS_GATES, wait: 0, treasure: null,
         }, opts);
         timers = []; notes = []; noteT = 0;
-        world.startRun(R.party.members, true);
+        world.startRun(R.party.members, R.party.friends);
         world.setLane(-1);
         world.gates.forEach((g, i) => spawn(g, -GAP * (i + 1)));
         ['praise', 'miss', 'toast'].forEach(id => $(id).getAnimations().forEach(a => a.cancel()));
@@ -241,7 +264,7 @@
         again = startFree;
         world.setTheme(0);
         const mode = L.modeById(saved.mode);
-        begin({ mode, stage: 0, road: mode.gates }, [{ id: saved.hero }]);
+        begin({ mode, stage: 0, sec: L.GATE_SEC, join: L.JOIN.free, item: L.ITEM.free, road: mode.gates }, [{ id: saved.hero }]);
     }
     let busy = false;
     async function startStory(n) {
@@ -251,6 +274,8 @@
         loading(0); setScreen('load');
         try {
             await world.loadTheme(n, loading);
+            /* はやい モードでは とちゅうで 会うかも しれないので、2人とも 読みこんで おく */
+            await world.loadFriends(paceNow().sec < L.GATE_SEC ? L.FRIENDS.map(f => f.id) : story().friends);
             world.setTheme(n);
         } catch (e) {
             console.error(e);
@@ -258,9 +283,10 @@
             return;
         } finally { busy = false; }
         const st = story(), ids = [st.hero, ...Object.keys(st.team).filter(id => id !== st.hero)];
-        begin({ mode: null, stage: n, road: L.ROAD_GATES }, ids.map(id => ({ id, items: st.team[id] })));
+        const pace = paceNow();
+        begin({ mode: null, stage: n, sec: pace.sec, join: pace.rate, item: pace.rate, special: pace.sec < L.GATE_SEC, friends: st.friends, road: L.ROAD_GATES }, ids.map(id => ({ id, items: st.team[id] })));
         world.warmUp();
-        toast(`ステージ${n}　${L.STAGES[n - 1].name}`, 2400);
+        toast(`ステージ${n}　${L.STAGES[n - 1].name}${pace.sec < L.GATE_SEC ? '　' + pace.name : ''}`, 2400);
     }
     function spawn(g, z) {
         if (R.made >= R.road) {
@@ -301,6 +327,8 @@
         $('goal').lastElementChild.textContent = inBoss ? `ボス あと ${R.bossLeft}問`
             : !fin ? `${R.passed}問 すすんだ`
             : left > 0 ? `${R.stage ? 'ボス' : '宝物'}まで あと ${left}問` : R.stage ? 'ボスが 来る…！' : '宝物は もうすぐ！';
+        $('kingBar').hidden = R.king <= 0;
+        $('kingBar').textContent = `大王タイム あと${R.king}問　ゲージ 3ばい`;
         for (const b of $('team').children) {
             const c = L.charById(b.dataset.id), m = R.party.get(c.id), full = R.party.ready(c.id);
             b.classList.toggle('full', full);
@@ -388,15 +416,10 @@
         flash('flash', 0.8, 600);
         pop(L.charById(id).special + '！');
         if (id === 'knight') {
-            g.busy = g.acted = true;
+            g.busy = g.acted = g.cut = true;
             SND.sfx('swordHit');
             world.showSlash();
-            later(0.4, () => {
-                if (g.resolved) return;
-                SND.sfx('glassBreak');
-                world.breakPanel(g, 0); world.breakPanel(g, 1);
-                helped(g, '剣士が 切った！ 正しくは');
-            });
+            later(0.4, () => cut(g));
         } else if (id === 'mage') {
             SND.sfx('spellCast');
             R.stopT = STOP_SEC; world.setMoving(false);
@@ -408,6 +431,12 @@
             R.party.wall = true; world.setWall(true);
         }
         updateHud();
+    }
+    function cut(g) {
+        if (g.resolved) return;
+        SND.sfx('glassBreak');
+        world.breakPanel(g, 0); world.breakPanel(g, 1);
+        helped(g, '剣士が 切った！ 正しくは');
     }
     /** まちがいの パネルを うちぬく */
     function aim(g) {
@@ -429,6 +458,7 @@
     function finishGate(g) {
         g.resolved = true;
         endStop();
+        if (R.king > 0) R.king--;
         R.passed++;
         if (R.phase === 'boss') { R.bossLeft--; R.wait = 1.7; }
         world.setLane(-1);
@@ -444,20 +474,20 @@
     }
     /** 仲間と アイテムの くじ（すすんだ 問題ごとに 1回ずつ） */
     function rollLuck() {
-        const k = R.stage ? 'story' : 'free';
-        const id = R.party.tryJoin(L.JOIN[k]);
+        const id = R.party.tryJoin(R.join, R.special);
         if (id) {
             R.party.join(id);
-            world.setLook(id, []);
+            const sp = L.FRIENDS.find(f => f.id === id);
+            if (!sp) world.setLook(id, []);
             world.addToParty(id, R.phase === 'boss' ? -10 : -24);
-            if (R.stage) { story().team[id] = []; save(); }
+            if (R.stage) { if (sp) story().friends.push(id); else story().team[id] = []; save(); }
             buildTeam();
-            const c = L.charById(id);
+            const c = L.personById(id);
             SND.sfx('levelUp');
             R.got.push(`${c.name}が 仲間に なった`);
-            note(`${c.name}が 仲間に なった！ 必殺技は「${c.special}」`);
+            note(sp ? `なんと！ ${c.name}が 仲間に なった！ 技は「${c.skill}」` : `${c.name}が 仲間に なった！ 必殺技は「${c.special}」`);
         }
-        const it = R.party.tryItem(L.ITEM[k]);
+        const it = R.party.tryItem(R.item);
         if (it) gotItem(it, '');
     }
     function gotItem(it, from) {
@@ -468,6 +498,37 @@
         const c = L.charById(it.id);
         R.got.push(`${c.name}の「${it.name}」`);
         note(`${from}${c.name}の「${it.name}」を 手に 入れた！ いつもの技が パワーアップ`);
+    }
+    /** がいこつ魔法使い・がいこつ大王の 技（つぎの 問題が 見えた すぐ あと。考えはじめる 前に） */
+    function tryFriends(g) {
+        if (g.met) return;
+        g.met = true;
+        if (R.king <= 0 && R.party.friendSkill('king')) {
+            R.king = L.KING_GATES;
+            world.cheer('king'); SND.sfx('levelUp');
+            flash('flash', 0.8, 700);
+            toast('大王「ワシに ついて こい！」 正解で ゲージ 3ばい！');
+            updateHud();
+        }
+        /* ステージ1は もう やさしいので 出さない */
+        if (R.stage > 1 && R.party.friendSkill('skmage')) {
+            g.busy = g.acted = true; g.power = null;
+            world.skill('skmage'); SND.sfx('spellCast', { volume: 0.7 });
+            toast('がいこつ魔法使いの いたずら！ 問題が かわった！');
+            later(0.25, () => {
+                SND.sfx('magicMissile');
+                world.shoot('mage', 'skmage', g, -1, 0.45, () => {
+                    if (g.resolved) return;
+                    world.assignGate(g, L.stageQuestion(Math.random, 1, true), g.z);
+                    g.met = g.acted = true; g.power = null;
+                    world.burst(-2, 1.6, g.z, 20, [0xc58bff, 0xffffff, 0x9c2f55], 1.1);
+                    world.burst(2, 1.6, g.z, 20, [0xc58bff, 0xffffff, 0x9c2f55], 1.1);
+                    SND.sfx('glassBreak', { volume: 0.5 });
+                    world.setLane(-1);
+                    showQuestion();
+                });
+            });
+        }
     }
     /** 魔法使い・弓使いの いつもの 技（パネルが 来る 前） */
     function tryPower(g) {
@@ -494,7 +555,8 @@
         }
     }
     function resolve(g) {
-        const q = g.q, lane = world.party.lane, ok = lane === q.correct, boss = R.phase === 'boss';
+        if (g.cut) return cut(g);         /* 一刀両断を 出した すぐ あとに パネルが 来た */
+        const q = g.q, lane = world.party.lane, ok = lane === q.correct, boss = R.phase === 'boss', kingOn = R.king > 0;
         finishGate(g);
         world.markGate(g);
         if (ok) {
@@ -504,7 +566,7 @@
             pop(q.review ? 'おぼえたね！' : L.praiseOf(R.combo), R.combo >= 2 ? `${R.combo} れんぞく！` : '');
             if (R.combo % 5 === 0) flash('flash', 0.6, 500);
             /* ゲージは 弓使いの ヒントで 正解した ときも たまる（自分で えらんで いるので） */
-            const r = R.party.onCorrect();
+            const r = R.party.onCorrect(kingOn ? L.KING_GAUGE : 1);
             if (r.back) { SND.sfx('heal', { volume: 0.6 }); toast('くま戦士の 守りが ふっかつ！'); }
             if (r.full.length) { SND.sfx('unlock'); toast(`必殺技が たまった！ ${r.full.map(id => L.charById(id).name).join('・')}`); }
             if (g.hinted) R.helped++;
@@ -605,7 +667,6 @@
             c.textContent = ['3', '2', '1', 'GO!'][n] || '';
             if (n < 4) c.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: 0.25 }, { opacity: 0 }], { duration: 780 });
             SND.sfx(n < 3 ? 'countdown' : 'countdownGo');
-            if (n === 2) world.endLook();
             if (n >= 3) R.phase = 'run';
         }
         world.step(dt, 0);
@@ -645,10 +706,11 @@
         tickTimers(dt); tickNotes(dt);
         if (R.phase === 'run') {
             if (stopped(dt)) return;
-            world.step(dt, SPEED);
+            world.step(dt, GAP / R.sec);
             steps(dt);
             const g = nearest();
             if (g) {
+                if (R.stage) tryFriends(g);
                 tryPower(g);
                 if (!g.resolved && g.z >= -0.9) resolve(g);
             }
@@ -676,7 +738,7 @@
         if (R.phase === 'boss') {
             if (stopped(dt)) return;
             const g = nearest();
-            world.step(dt, 0, g ? -world.BOSS_PANEL_Z / L.GATE_SEC : SPEED);
+            world.step(dt, 0, g ? -world.BOSS_PANEL_Z / R.sec : SPEED);
             if (g) { if (!g.resolved && g.z >= -0.9) resolve(g); }
             else if ((R.wait -= dt) <= 0) bossAsk();
             return;
@@ -685,7 +747,7 @@
             R.wait -= dt;
             if (R.wait > 0) { world.step(dt, 0, SPEED); return; }
             if (world.boss) { world.removeBoss(); world.placeChest(world.gold, -20); world.setMoving(true); }
-            world.step(dt, SPEED);
+            world.step(dt, GAP / R.sec);
             steps(dt);
             reachGold(dt);
             return;
@@ -707,7 +769,7 @@
             const boss = L.STAGES[n - 1].boss;
             $('rTitle').textContent = R.cleared ? n === 10 && R.first ? '大王を たおした！' : `ステージ${n} クリア！` : R.lostTo ? 'ボスに やられた…' : 'おしまい！';
             lead = R.cleared
-                ? n === 10 && R.first ? '空が はれて、黄金の 宝物が もどって きた！ 世界で いちばんの ぼうけん者だ！' : `${boss}に 勝った！`
+                ? n === 10 && R.first ? '空が はれて、黄金の 宝物が もどって きた！ 世界で いちばんの ぼうけん者だ！ ステージを えらぶ 画面に「はやい モード」が ひらいたよ！' : `${boss}に 勝った！`
                 : R.lostTo ? `${boss}まで あと ${R.bossLeft}問で 勝てたよ。必殺技を ためて もういちど！` : `${R.passed}問めまで すすんだよ。もういちど ちょうせんしよう！`;
         } else {
             const old = saved.best[R.mode.id], isBest = R.own > old;

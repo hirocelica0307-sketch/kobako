@@ -29,7 +29,14 @@
         { id: 'bear', name: 'くま戦士', color: '#8a5a2b', text: 'ミスを 1回 守ってくれる！ 正解を つづけると ふっかつ', recharge: [10, 9, 8, 6],
           special: '鉄のかべ', specialText: 'つぎの ミスを 1回 かならず 守る！', items: { weapon: '大きな おの', hat: '白くまの ぼうし', cape: '赤い マント' } },
     ];
+    /* とくべつな 仲間：はやい モードでだけ 出会う。必殺技と アイテムは なく、いつもの 技だけ（道だけ） */
+    const FRIENDS = [
+        { id: 'skmage', name: 'がいこつ魔法使い', color: '#9c2f55', rate: 0.15, skill: 'いたずら変身', text: 'たまに 問題を やさしい 問題に かえちゃう！' },
+        { id: 'king', name: 'がいこつ大王', color: '#b07400', rate: 0.10, skill: '大王タイム', text: '3問の あいだ、正解すると ゲージが 3ばい たまる！' },
+    ];
+    const KING_GATES = 3, KING_GAUGE = 3;
     const charById = id => CHARS.find(c => c.id === id) || CHARS[0];
+    const personById = id => FRIENDS.find(c => c.id === id) || charById(id);
 
     /* ---------- 乱数の どうぐ ---------- */
     const int = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
@@ -391,8 +398,16 @@
 
     /* ---------- 仲間 ----------
        start：[{id, items:['weapon', …]}]（1人めが 先頭） */
-    const JOIN = { story: 0.01, free: 0.25 }, ITEM = { story: 0.01, free: 0.15 };
-    function createParty(start, rng) {
+    const JOIN = { free: 0.25 }, ITEM = { free: 0.15 };
+    /* ストーリーの はやさ。sec：1問の びょう数、rate：仲間・アイテムが 1問で 出る わりあい。
+       2つめからは ストーリーを ぜんぶ クリアすると ひらく */
+    const PACES = [
+        { id: 'normal', name: 'ふつう', sec: GATE_SEC, rate: 0.01, text: '1問 8びょうの いつもの はやさ' },
+        { id: 'fast', name: '1.5ばい速', sec: 6, rate: 0.03, text: '1問 6びょう！ 仲間と アイテムは 3ばい 出やすい' },
+        { id: 'turbo', name: '2ばい速', sec: 4, rate: 0.05, text: '1問 4びょう！ 仲間と アイテムは 5ばい 出やすい' },
+    ];
+    const paceById = id => PACES.find(p => p.id === id) || PACES[0];
+    function createParty(start, rng, friends) {
         rng = rng || Math.random;
         const make = m => ({ id: m.id, items: (m.items || []).slice(), charge: 0, gauge: 0 });
         const members = start.map(make);
@@ -410,7 +425,9 @@
             return { type: 'item', id: x.id, kind: x.kind, name: charById(x.id).items[x.kind] };
         };
         return {
-            members, get,
+            members, get, friends: (friends || []).slice(),
+            /** とくべつな 仲間の 技が 出るか */
+            friendSkill(id) { return this.friends.includes(id) && rng() < personById(id).rate; },
             wall: false,            /* 鉄のかべを はって いるか */
             /** パネルが 来る 前に 出る いつもの 技：'mage' ／ 'archer' ／ null（1問に 1つまで） */
             before() {
@@ -429,8 +446,8 @@
                 return null;
             },
             /** 自分で 正解：ゲージが たまる。まんたんに なった 人の id と、くまが ふっかつしたか */
-            onCorrect() {
-                const full = this.addGauge(1);
+            onCorrect(n) {
+                const full = this.addGauge(n || 1);
                 const b = get('bear');
                 let back = false;
                 if (b && b.charge > 0) { b.charge--; back = b.charge === 0; }
@@ -448,11 +465,11 @@
             ready(id) { const m = get(id); return !!m && m.gauge >= GAUGE_MAX; },
             spend(id) { get(id).gauge = 0; },
             /** 仲間が 来るか（いつでも 1問に つき おなじ わりあい）。来る ときは その id */
-            tryJoin(rate) {
-                const rest = CHARS.filter(c => !get(c.id));
+            tryJoin(rate, special) {
+                const rest = CHARS.filter(c => !get(c.id)).concat(special ? FRIENDS.filter(f => !this.friends.includes(f.id)) : []);
                 return rest.length && rng() < rate ? pick(rng, rest).id : null;
             },
-            join(id) { if (!get(id)) members.push(make({ id })); },
+            join(id) { if (FRIENDS.some(f => f.id === id)) { if (!this.friends.includes(id)) this.friends.push(id); } else if (!get(id)) members.push(make({ id })); },
             /** アイテムが 出るか。いる 仲間の まだ もって いない ものだけ */
             tryItem(rate) {
                 const l = missing();
@@ -476,7 +493,7 @@
     /* ---------- ストーリーの きろく ----------
        hero：先頭の id（はじめる 前は null）／ team：{id:[もって いる アイテム]} ／ cleared：クリアした ステージ数 ／
        crowns：ノーミスで クリアした ステージ ／ treasures：手に 入れた 宝物 */
-    const newStory = () => ({ hero: null, team: {}, cleared: 0, crowns: [], treasures: [] });
+    const newStory = () => ({ hero: null, team: {}, cleared: 0, crowns: [], treasures: [], friends: [] });
     function sanitizeStory(o) {
         const s = newStory();
         if (!o || typeof o !== 'object' || !o.team || typeof o.team !== 'object') return s;
@@ -486,6 +503,7 @@
         s.hero = s.team[o.hero] ? o.hero : ids[0];
         s.cleared = Math.max(0, Math.min(STAGES.length, Math.floor(Number(o.cleared)) || 0));
         s.crowns = [...new Set((Array.isArray(o.crowns) ? o.crowns : []).filter(n => Number.isInteger(n) && n >= 1 && n <= s.cleared))].sort((x, y) => x - y);
+        s.friends = FRIENDS.map(f => f.id).filter(id => Array.isArray(o.friends) && o.friends.includes(id));
         s.treasures = TREASURE_IDS.filter(t => Array.isArray(o.treasures) && o.treasures.includes(t));
         return s;
     }
@@ -499,10 +517,13 @@
     }
 
     /* ---------- 合言葉（ひらがな 12字 ＝ 72ビット） ----------
-       きろく 52ビット（先頭 2・仲間 4・アイテム 12・ステージ 4・王冠 10・宝物 20）＋ たしかめ 20ビット。
+       きろく 54ビット（先頭 2・仲間 4・アイテム 12・ステージ 4・王冠 10・宝物 20・とくべつな 仲間 2）＋ たしかめ 18ビット。
+       まえの 合言葉（とくべつな 仲間が なく、きろく 52・たしかめ 20）も 読める。
        たしかめの 数で ぜんたいを まぜるので、書きまちがいは ほぼ かならず わかる */
     const KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだでどばびぶべぼ';
-    const MASK52 = (1n << 52n) - 1n, MASK20 = (1n << 20n) - 1n, MASK64 = (1n << 64n) - 1n;
+    const MASK64 = (1n << 64n) - 1n;
+    const FORMATS = [{ body: 54n, salt: 991n }, { body: 52n, salt: 77n }];      /* あたらしい・まえの */
+    const low = n => (1n << n) - 1n;
     function mix(x) {
         x = (x + 0x9E3779B97F4A7C15n) & MASK64;
         x = ((x ^ (x >> 30n)) * 0xBF58476D1CE4E5B9n) & MASK64;
@@ -518,8 +539,9 @@
         add(story.cleared, 4);
         for (let n = 1; n <= 10; n++) add(story.crowns.includes(n) ? 1 : 0, 1);
         for (const t of TREASURE_IDS) add(story.treasures.includes(t) ? 1 : 0, 1);
-        const check = mix(v) & MASK20;
-        let w = (check << 52n) | (v ^ (mix(check + 77n) & MASK52)), out = '';
+        for (const f of FRIENDS) add(story.friends.includes(f.id) ? 1 : 0, 1);
+        const { body, salt } = FORMATS[0], check = mix(v) & low(72n - body);
+        let w = (check << body) | (v ^ (mix(check + salt) & low(body))), out = '';
         for (let i = 0; i < 12; i++) { out = KANA[Number(w & 63n)] + out; w >>= 6n; }
         return out;
     }
@@ -529,19 +551,24 @@
         if (s.length !== 12) return null;
         let w = 0n;
         for (const ch of s) { const i = KANA.indexOf(ch); if (i < 0) return null; w = (w << 6n) | BigInt(i); }
-        const check = w >> 52n;
-        let v = (w & MASK52) ^ (mix(check + 77n) & MASK52);
-        if ((mix(v) & MASK20) !== check) return null;
+        for (const f of FORMATS) {
+            const check = w >> f.body, v = (w & low(f.body)) ^ (mix(check + f.salt) & low(f.body));
+            if ((mix(v) & low(72n - f.body)) === check) return readBits(v, Number(f.body));
+        }
+        return null;
+    }
+    function readBits(v, size) {
         const bits = [];
-        for (let i = 51; i >= 0; i--) bits.push(Number((v >> BigInt(i)) & 1n));
+        for (let i = size - 1; i >= 0; i--) bits.push(Number((v >> BigInt(i)) & 1n));
         let p = 0;
         const take = n => { let x = 0; while (n--) x = x * 2 + bits[p++]; return x; };
-        const o = { hero: CHARS[take(2)].id, team: {}, crowns: [], treasures: [] };
+        const o = { hero: CHARS[take(2)].id, team: {}, crowns: [], treasures: [], friends: [] };
         for (const c of CHARS) if (take(1)) o.team[c.id] = [];
         for (const c of CHARS) for (const k of ITEM_KINDS) if (take(1)) { if (!o.team[c.id]) return null; o.team[c.id].push(k); }
         o.cleared = take(4);
         for (let n = 1; n <= 10; n++) if (take(1)) o.crowns.push(n);
         for (const t of TREASURE_IDS) if (take(1)) o.treasures.push(t);
+        if (size === 54) for (const f of FRIENDS) if (take(1)) o.friends.push(f.id);
         if (!o.team[o.hero] || o.cleared > 10) return null;
         return sanitizeStory(o);
     }
@@ -554,11 +581,11 @@
             const v = Number(o.best && o.best[m.id]);
             best[m.id] = Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
         }
-        return { hero: charById(o.hero).id, mode: modeById(o.mode).id, lite: o.lite === true, best, story: sanitizeStory(o.story) };
+        return { hero: charById(o.hero).id, mode: modeById(o.mode).id, lite: o.lite === true, pace: paceById(o.pace).id, best, story: sanitizeStory(o.story) };
     }
 
     root.KeisanQuestLogic = {
-        LIVES, GATE_SEC, CHEST_NEED, JOIN, ITEM, GAUGE_MAX, ITEM_KINDS, MODES, CHARS, FORMS, KINDS,
+        LIVES, GATE_SEC, CHEST_NEED, JOIN, ITEM, PACES, paceById, FRIENDS, KING_GATES, KING_GAUGE, personById, GAUGE_MAX, ITEM_KINDS, MODES, CHARS, FORMS, KINDS,
         STAGES, SKILLS, TREASURES, TREASURE_IDS, ROAD_GATES, BOSS_GATES, KANA, stageQuestion, newStory, sanitizeStory, clearStage, encodeStory, decodeStory,
         modeById, charById, evaluate, makeQuestion, createDeck, createParty, praiseOf, sanitize,
     };
