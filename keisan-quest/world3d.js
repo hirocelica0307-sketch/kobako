@@ -422,7 +422,7 @@
             gates.push({ group, panels, z: -999, q: null, active: false, resolved: true });
         }
         function assignGate(g, q, z) {
-            Object.assign(g, { q, z, active: true, resolved: false, broken: [false, false], acted: false, hinted: false, busy: false, aimed: false, power: undefined });
+            Object.assign(g, { q, z, active: true, resolved: false, broken: [false, false], acted: false, hinted: false, busy: false, aimed: false, cut: false, power: undefined });
             g.group.visible = true; g.group.position.z = z;
             g.panels.forEach((p, k) => {
                 p.group.visible = true; p.ring.visible = false; p.mat.opacity = 1;
@@ -590,7 +590,6 @@
 
         /* ---------- カメラ ---------- */
         let viewW = 1, viewH = 1, mode = 'menu', lite = !!opts.lite, shake = 0, camDist = 15, stage = null, menuHero = 'knight';
-        let bossView = 0, lookFar = false;
         function resize() {
             const r = canvas.getBoundingClientRect();
             viewW = Math.max(1, r.width); viewH = Math.max(1, r.height);
@@ -615,10 +614,10 @@
                 const half = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
                 camDist = Math.max(12.5, 4.5 / (half * camera.aspect));
                 const sx = shake > 0 ? rnd(-1, 1) * shake * 0.4 : 0, sy = shake > 0 ? rnd(-1, 1) * shake * 0.4 : 0;
-                /* k：ボス戦では カメラを ひくくして、ボスを 見上げる 感じに */
-                const k = bossView, mix = (a, b) => a + (b - a) * k, tall = camera.aspect < 0.8;
-                camera.position.set(sx, camDist * mix(0.6, 0.4) + sy, camDist * mix(0.8, tall ? 0.95 : 0.98));
-                camera.lookAt(0, mix(0, tall ? 2.4 : 2.7), mix(tall ? -5.5 : -7.5, -8));
+                /* ひくい カメラ：とおくの パネルも ボスも、問題の 板に かくれず 見える */
+                const tall = camera.aspect < 0.8;
+                camera.position.set(sx, camDist * 0.4 + sy, camDist * (tall ? 0.95 : 0.98));
+                camera.lookAt(0, tall ? 2.4 : 2.7, -8);
             }
             camera.updateProjectionMatrix();
         }
@@ -652,7 +651,7 @@
             gates.forEach(hideGate);
             for (const c of [chest, gold]) { c.active = false; c.group.visible = false; }
             shots.length = 0; orb.visible = arrow.visible = slash.visible = guard.visible = false;
-            slashT = guardT = shake = 0; wallOn = false; moving = true; bossView = 0;
+            slashT = guardT = shake = 0; wallOn = false; moving = true;
             if (boss) { boss.state = 'off'; boss = null; }
             for (const k in bosses) { bosses[k].state = 'off'; bosses[k].group.visible = false; }
             bit.forEach((b, i) => { b.life = 0; M.makeScale(0, 0, 0); bits.setMatrixAt(i, M); });
@@ -663,9 +662,8 @@
             }
             party.ids = []; party.lane = -1; party.x = 0;
         }
-        /** far：はじめの カウントの あいだ、とおくの お城を 見せる */
-        function startRun(members, far) {
-            mode = 'run'; clear(); lookFar = !!far; bossView = far ? 1 : 0;
+        function startRun(members) {
+            mode = 'run'; clear();
             for (const m of members) { setLook(m.id, m.items); addToParty(m.id); }
             placeCamera();
         }
@@ -693,8 +691,6 @@
             updateActors(dt); updateBits(dt, dz); updateShots(dt); updateChests(dt, dz);
             if (slashT > 0) { slashT -= dt; slash.material.opacity = Math.max(0, slashT / 0.35); slash.rotation.z = -slashT * 7; slash.visible = slashT > 0; }
             if (guard.visible) { guardT = Math.max(0, guardT - dt); guard.material.opacity = Math.max(guardT / 0.9 * 0.55, wallOn ? 0.2 : 0); guard.position.set(party.x, 1, 0.5); guard.visible = guardT > 0 || wallOn; }
-            const want = boss || lookFar ? 1 : 0;
-            if (mode === 'run' && bossView !== want) { bossView = want > bossView ? Math.min(1, bossView + dt * 1.2) : Math.max(0, bossView - dt * 1.2); placeCamera(); }
             if (shake > 0) { shake = Math.max(0, shake - dt * 1.8); placeCamera(); }
         }
 
@@ -711,7 +707,6 @@
             gates, chest, gold, party, actors, BOSS_PANEL_Z,
             loadTheme: (n, p) => loadFiles(filesFor(n), p),
             get boss() { return boss; },
-            endLook() { lookFar = false; },
             setTheme, setLight, setMoving, setWall, setLook, placeBoss, bossDo, bossDie, removeBoss,
             render() { renderer.render(scene, camera); },
             warmUp() { gates.forEach(g => { g.group.visible = true; }); renderer.compile(scene, camera); gates.forEach(g => { g.group.visible = g.active; }); },

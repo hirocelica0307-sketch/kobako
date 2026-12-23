@@ -132,8 +132,22 @@
 
     /* ---------- ステージを えらぶ ---------- */
     const STAGE_COLOR = ['#5fb544', '#e8a33a', '#4b9fd0', '#d0782a', '#c4562e', '#8a5a94', '#34508c', '#4f6b62', '#5a4038', '#74204e'];
+    const canFast = () => story().cleared >= L.STAGES.length, isFast = () => canFast() && saved.fast;
+    for (const [v, name] of [[false, 'ふつう'], [true, '2ばい速']]) {
+        const b = el('button', '', name);
+        b.dataset.v = v;
+        b.addEventListener('click', () => { saved.fast = v; save(); SND.sfx('click'); refreshFast(); });
+        $('fastSeg').append(b);
+    }
+    function refreshFast() {
+        $('fastSeg').hidden = !canFast();
+        for (const b of $('fastSeg').children) b.setAttribute('aria-pressed', b.dataset.v === String(isFast()));
+        $('fastMsg').textContent = !canFast() ? 'ステージ10まで クリアすると「2ばい速モード」が ひらくよ'
+            : isFast() ? 'はやさ 2ばい！ 仲間と アイテムは 5ばい 出やすい' : '1問 8びょうの いつもの はやさ';
+    }
     function openMap(msg) {
         const st = story(), list = $('stages');
+        refreshFast();
         list.textContent = '';
         $('mapMsg').textContent = msg || (st.cleared >= 10 ? 'ぜんぶ クリア！ 何回でも あそべるよ' : 'クリアした ステージは 何回でも あそべるよ');
         L.STAGES.forEach((s, i) => {
@@ -227,7 +241,7 @@
             countN: -1, countT: 0, stepT: 0, phase: 'count', endT: 0, stopT: 0, cleared: false, bossLeft: L.BOSS_GATES, wait: 0, treasure: null,
         }, opts);
         timers = []; notes = []; noteT = 0;
-        world.startRun(R.party.members, true);
+        world.startRun(R.party.members);
         world.setLane(-1);
         world.gates.forEach((g, i) => spawn(g, -GAP * (i + 1)));
         ['praise', 'miss', 'toast'].forEach(id => $(id).getAnimations().forEach(a => a.cancel()));
@@ -241,7 +255,7 @@
         again = startFree;
         world.setTheme(0);
         const mode = L.modeById(saved.mode);
-        begin({ mode, stage: 0, road: mode.gates }, [{ id: saved.hero }]);
+        begin({ mode, stage: 0, fast: false, speed: SPEED, road: mode.gates }, [{ id: saved.hero }]);
     }
     let busy = false;
     async function startStory(n) {
@@ -258,9 +272,10 @@
             return;
         } finally { busy = false; }
         const st = story(), ids = [st.hero, ...Object.keys(st.team).filter(id => id !== st.hero)];
-        begin({ mode: null, stage: n, road: L.ROAD_GATES }, ids.map(id => ({ id, items: st.team[id] })));
+        const fast = isFast();
+        begin({ mode: null, stage: n, fast, speed: SPEED * (fast ? L.FAST : 1), road: L.ROAD_GATES }, ids.map(id => ({ id, items: st.team[id] })));
         world.warmUp();
-        toast(`ステージ${n}　${L.STAGES[n - 1].name}`, 2400);
+        toast(`ステージ${n}　${L.STAGES[n - 1].name}${fast ? '　2ばい速' : ''}`, 2400);
     }
     function spawn(g, z) {
         if (R.made >= R.road) {
@@ -388,15 +403,10 @@
         flash('flash', 0.8, 600);
         pop(L.charById(id).special + '！');
         if (id === 'knight') {
-            g.busy = g.acted = true;
+            g.busy = g.acted = g.cut = true;
             SND.sfx('swordHit');
             world.showSlash();
-            later(0.4, () => {
-                if (g.resolved) return;
-                SND.sfx('glassBreak');
-                world.breakPanel(g, 0); world.breakPanel(g, 1);
-                helped(g, '剣士が 切った！ 正しくは');
-            });
+            later(0.4, () => cut(g));
         } else if (id === 'mage') {
             SND.sfx('spellCast');
             R.stopT = STOP_SEC; world.setMoving(false);
@@ -408,6 +418,12 @@
             R.party.wall = true; world.setWall(true);
         }
         updateHud();
+    }
+    function cut(g) {
+        if (g.resolved) return;
+        SND.sfx('glassBreak');
+        world.breakPanel(g, 0); world.breakPanel(g, 1);
+        helped(g, '剣士が 切った！ 正しくは');
     }
     /** まちがいの パネルを うちぬく */
     function aim(g) {
@@ -444,7 +460,7 @@
     }
     /** 仲間と アイテムの くじ（すすんだ 問題ごとに 1回ずつ） */
     function rollLuck() {
-        const k = R.stage ? 'story' : 'free';
+        const k = !R.stage ? 'free' : R.fast ? 'fast' : 'story';
         const id = R.party.tryJoin(L.JOIN[k]);
         if (id) {
             R.party.join(id);
@@ -494,6 +510,7 @@
         }
     }
     function resolve(g) {
+        if (g.cut) return cut(g);         /* 一刀両断を 出した すぐ あとに パネルが 来た */
         const q = g.q, lane = world.party.lane, ok = lane === q.correct, boss = R.phase === 'boss';
         finishGate(g);
         world.markGate(g);
@@ -605,7 +622,6 @@
             c.textContent = ['3', '2', '1', 'GO!'][n] || '';
             if (n < 4) c.animate([{ opacity: 0, transform: 'scale(1.5)' }, { opacity: 1, transform: 'scale(1)', offset: 0.25 }, { opacity: 0 }], { duration: 780 });
             SND.sfx(n < 3 ? 'countdown' : 'countdownGo');
-            if (n === 2) world.endLook();
             if (n >= 3) R.phase = 'run';
         }
         world.step(dt, 0);
@@ -645,7 +661,7 @@
         tickTimers(dt); tickNotes(dt);
         if (R.phase === 'run') {
             if (stopped(dt)) return;
-            world.step(dt, SPEED);
+            world.step(dt, R.speed);
             steps(dt);
             const g = nearest();
             if (g) {
@@ -676,7 +692,7 @@
         if (R.phase === 'boss') {
             if (stopped(dt)) return;
             const g = nearest();
-            world.step(dt, 0, g ? -world.BOSS_PANEL_Z / L.GATE_SEC : SPEED);
+            world.step(dt, 0, g ? -world.BOSS_PANEL_Z / L.GATE_SEC * R.speed / SPEED : SPEED);
             if (g) { if (!g.resolved && g.z >= -0.9) resolve(g); }
             else if ((R.wait -= dt) <= 0) bossAsk();
             return;
@@ -685,7 +701,7 @@
             R.wait -= dt;
             if (R.wait > 0) { world.step(dt, 0, SPEED); return; }
             if (world.boss) { world.removeBoss(); world.placeChest(world.gold, -20); world.setMoving(true); }
-            world.step(dt, SPEED);
+            world.step(dt, R.speed);
             steps(dt);
             reachGold(dt);
             return;
@@ -707,7 +723,7 @@
             const boss = L.STAGES[n - 1].boss;
             $('rTitle').textContent = R.cleared ? n === 10 && R.first ? '大王を たおした！' : `ステージ${n} クリア！` : R.lostTo ? 'ボスに やられた…' : 'おしまい！';
             lead = R.cleared
-                ? n === 10 && R.first ? '空が はれて、黄金の 宝物が もどって きた！ 世界で いちばんの ぼうけん者だ！' : `${boss}に 勝った！`
+                ? n === 10 && R.first ? '空が はれて、黄金の 宝物が もどって きた！ 世界で いちばんの ぼうけん者だ！ ステージを えらぶ 画面に「2ばい速モード」が ひらいたよ！' : `${boss}に 勝った！`
                 : R.lostTo ? `${boss}まで あと ${R.bossLeft}問で 勝てたよ。必殺技を ためて もういちど！` : `${R.passed}問めまで すすんだよ。もういちど ちょうせんしよう！`;
         } else {
             const old = saved.best[R.mode.id], isBest = R.own > old;

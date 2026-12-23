@@ -391,7 +391,9 @@
 
     /* ---------- 仲間 ----------
        start：[{id, items:['weapon', …]}]（1人めが 先頭） */
-    const JOIN = { story: 0.01, free: 0.25 }, ITEM = { story: 0.01, free: 0.15 };
+    /* fast：2ばい速モード（ストーリーを ぜんぶ クリアすると ひらく） */
+    const JOIN = { story: 0.01, fast: 0.05, free: 0.25 }, ITEM = { story: 0.01, fast: 0.05, free: 0.15 };
+    const FAST = 2;
     function createParty(start, rng) {
         rng = rng || Math.random;
         const make = m => ({ id: m.id, items: (m.items || []).slice(), charge: 0, gauge: 0 });
@@ -554,11 +556,11 @@
             const v = Number(o.best && o.best[m.id]);
             best[m.id] = Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
         }
-        return { hero: charById(o.hero).id, mode: modeById(o.mode).id, lite: o.lite === true, best, story: sanitizeStory(o.story) };
+        return { hero: charById(o.hero).id, mode: modeById(o.mode).id, lite: o.lite === true, fast: o.fast === true, best, story: sanitizeStory(o.story) };
     }
 
     root.KeisanQuestLogic = {
-        LIVES, GATE_SEC, CHEST_NEED, JOIN, ITEM, GAUGE_MAX, ITEM_KINDS, MODES, CHARS, FORMS, KINDS,
+        LIVES, GATE_SEC, CHEST_NEED, JOIN, ITEM, FAST, GAUGE_MAX, ITEM_KINDS, MODES, CHARS, FORMS, KINDS,
         STAGES, SKILLS, TREASURES, TREASURE_IDS, ROAD_GATES, BOSS_GATES, KANA, stageQuestion, newStory, sanitizeStory, clearStage, encodeStory, decodeStory,
         modeById, charById, evaluate, makeQuestion, createDeck, createParty, praiseOf, sanitize,
     };
