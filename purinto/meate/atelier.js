@@ -231,6 +231,7 @@ const ATELIER_CARDS = {
     { grade: 'low', file: 'muse-campsugoroku', name: 'キャンプ すごろく', landscape: true },
     { grade: 'high', file: 'muse-hoshizorasugoroku', name: '冬の星空すごろく', landscape: true },
     { grade: 'low', file: 'muse-fuyuyasumisugoroku', name: 'ふゆやすみ すごろく', landscape: true },
+    { grade: 'low', file: 'muse-doubutsuensugoroku', name: 'どうぶつえん すごろく', landscape: true },
   ],
   marathon: [
     { grade: 'high', file: 'muse-boukenmarathon', name: 'ぼうけん マラソン', landscape: true },
