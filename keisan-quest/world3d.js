@@ -56,6 +56,11 @@
         { file: 'Skeleton_Mage', scale: 2.35, tint: 0xc8a0ff, gear: 'Skeleton_Staff' },
         { file: 'Skeleton_Warrior', scale: 2.75, tint: 0xffc860, gear: 'Skeleton_Axe' },
     ];
+    /* とくべつな 仲間。ボスと 同時に 出るので、おなじ ファイルを べつに 読みこむ */
+    const FRIENDS = {
+        skmage: { file: 'Skeleton_Mage', gear: 'Skeleton_Staff', scale: 1, slot: [-1.9, 2.5], menuX: -2.2 },
+        king: { file: 'Skeleton_Warrior', gear: 'Skeleton_Axe', scale: 1.05, tint: 0xffc860, slot: [1.9, 2.5], menuX: 2.2 },
+    };
     const BOSS_Z = -17, BOSS_PANEL_Z = -15;
     /** ステージに いる モデルの 名前 */
     function filesFor(n) {
@@ -85,7 +90,7 @@
     async function loadFiles(files, onProgress) {
         let done = 0;
         await Promise.all(files.map(async f => {
-            cache[f] = cache[f] || loader.loadAsync(`assets/models/${f}.glb`).catch(e => { delete cache[f]; throw e; });
+            cache[f] = cache[f] || loader.loadAsync(`assets/models/${FRIENDS[f] ? FRIENDS[f].file : f}.glb`).catch(e => { delete cache[f]; throw e; });
             const m = await cache[f];
             if (!m.ready) { m.ready = true; m.scene.traverse(o => { if (o.isMesh) o.material = light(o.material); }); }
             models[f] = m;
@@ -265,6 +270,20 @@
             return { id, group, model, mixer, act, loop: null, once: 0, x: 0, z: 0, slotX: 0, slotZ: 0, state: 'off', turn: 0 };
         }
         for (const id in CHAR_FILE) actors[id] = makeActor(id, models[CHAR_FILE[id]].scene);
+        /* とくべつな 仲間（はじめて ひつように なった ときに 読みこむ） */
+        const friends = {};
+        const who = id => actors[id] || friends[id];
+        async function loadFriends(ids) {
+            const need = ids.filter(id => !friends[id]);
+            await loadFiles(need.flatMap(id => [id, FRIENDS[id].gear]));
+            for (const id of need) {
+                if (friends[id]) continue;
+                const f = FRIENDS[id], a = friends[id] = makeActor(id, models[id].scene);
+                a.model.traverse(o => { if (o.isMesh && f.tint && o.material.map) { o.material = o.material.clone(); o.material.color.setHex(f.tint); } });
+                a.model.getObjectByName('handslotr').add(models[f.gear].scene.clone());
+                a.group.scale.setScalar(f.scale);
+            }
+        }
         /* アイテムの 色ちがいの 材質（はじめて つかう ときに 1回だけ つくる） */
         const dyed = {};
         function dyeMaterial(id, kind, base) {
@@ -305,7 +324,7 @@
         }
         /** 1回だけの うごき（おわったら もとの うごきに もどる） */
         function playOnce(id, name, speed) {
-            const a = typeof id === 'string' ? actors[id] : id, x = a.act[name];
+            const a = typeof id === 'string' ? who(id) : id, x = a.act[name];
             if (a.onceAct && a.onceAct !== x) a.onceAct.stop();
             x.reset().setLoop(T.LoopOnce, 1); x.clampWhenFinished = true;
             x.setEffectiveTimeScale(speed || 1).setEffectiveWeight(1).fadeIn(0.08).play();
@@ -313,7 +332,7 @@
             a.onceAct = x; a.once = x.getClip().duration / (speed || 1) - 0.1;
         }
         function updateActors(dt) {
-            for (const a of [...Object.values(actors), ...Object.values(bosses)]) {
+            for (const a of [...Object.values(actors), ...Object.values(friends), ...Object.values(bosses)]) {
                 a.group.visible = a.state !== 'off';
                 if (a.state === 'off') continue;
                 if (a.once > 0) {
@@ -422,7 +441,7 @@
             gates.push({ group, panels, z: -999, q: null, active: false, resolved: true });
         }
         function assignGate(g, q, z) {
-            Object.assign(g, { q, z, active: true, resolved: false, broken: [false, false], acted: false, hinted: false, busy: false, aimed: false, cut: false, power: undefined });
+            Object.assign(g, { q, z, active: true, resolved: false, broken: [false, false], acted: false, hinted: false, busy: false, aimed: false, cut: false, met: false, power: undefined });
             g.group.visible = true; g.group.position.z = z;
             g.panels.forEach((p, k) => {
                 p.group.visible = true; p.ring.visible = false; p.mat.opacity = 1;
@@ -492,7 +511,7 @@
         arrow.visible = false; scene.add(arrow);
         /** とばす（sec びょうで ゲート g の k の パネルへ。k＝-1 は まん中） */
         function shoot(kind, from, g, k, sec, onHit) {
-            const mesh = kind === 'mage' ? orb : arrow, a = actors[from];
+            const mesh = kind === 'arrow' || kind === 'archer' ? arrow : orb, a = who(from);
             mesh.visible = true;
             shots.push({ mesh, g, sec, t: 0, onHit, x0: a.x, z0: a.z - 0.8, x1: k < 0 ? 0 : k ? LANE_X : -LANE_X });
         }
@@ -561,11 +580,11 @@
         function setMoving(v) {
             if (v === moving) return;
             moving = v;
-            for (const id of party.ids) if (actors[id].state === 'run') setLoop(actors[id], v ? 'Running_A' : 'Idle');
+            for (const id of party.ids) if (who(id).state === 'run') setLoop(who(id), v ? 'Running_A' : 'Idle');
         }
         const SLOTS = [[0, -0.5], [-1.25, 0.9], [1.25, 0.9], [0, 2.1]];
         function addToParty(id, z) {
-            const a = actors[id], s = SLOTS[party.ids.length];
+            const a = who(id), s = FRIENDS[id] ? FRIENDS[id].slot : SLOTS[party.ids.filter(x => !FRIENDS[x]).length];
             party.ids.push(id);
             Object.assign(a, { slotX: s[0], slotZ: s[1], x: z === undefined ? s[0] : 0, z: z === undefined ? s[1] : z, state: z === undefined ? 'run' : 'wait' });
             a.turn = z === undefined ? Math.PI : 0;
@@ -577,12 +596,14 @@
             const tx = party.lane < 0 ? 0 : party.lane ? LANE_X : -LANE_X;
             party.x += (tx - party.x) * Math.min(1, dt * 9);
             for (const id of party.ids) {
-                const a = actors[id];
+                const a = who(id);
                 if (a.state === 'wait') {
                     a.z += Math.max(dz, dt * 7);
                     if (a.z >= a.slotZ - 1.2) { a.state = 'run'; a.turn = Math.PI; setLoop(a, moving ? 'Running_A' : 'Idle'); }
                 } else if (a.state === 'run') {
-                    a.x += (party.x + a.slotX - a.x) * Math.min(1, dt * 11);
+                    /* とくべつな 仲間は 道の はしから はみ出さない */
+                    const to = party.x + a.slotX, edge = FRIENDS[id] ? 3.2 : 9;
+                    a.x += (Math.max(-edge, Math.min(edge, to)) - a.x) * Math.min(1, dt * 11);
                     a.z += (a.slotZ - a.z) * Math.min(1, dt * 5);
                 }
             }
@@ -624,13 +645,19 @@
 
         /* ---------- 画面の きりかえ ---------- */
         const MENU_X = { knight: -3.3, mage: -1.1, archer: 1.1, bear: 3.3 };
-        /** look：{id: {items, locked}} */
-        function showMenu(hero, look) {
+        /** look：{id: {items, locked}} ／ extra：いる とくべつな 仲間（うしろに 立つ） */
+        function showMenu(hero, look, extra) {
             mode = 'menu'; clear();
             for (const id in actors) {
                 const a = actors[id];
                 setLook(id, look[id].items, look[id].locked);
                 a.state = 'menu'; a.turn = 0; a.group.rotation.y = 0; a.x = MENU_X[id]; a.z = 0;
+                setLoop(a, 'Idle');
+            }
+            for (const id of extra || []) {
+                const a = friends[id];
+                if (!a) continue;
+                a.state = 'menu'; a.turn = 0; a.group.rotation.y = 0; a.x = FRIENDS[id].menuX; a.z = -2.6;
                 setLoop(a, 'Idle');
             }
             pickHero(hero, false);
@@ -656,15 +683,15 @@
             for (const k in bosses) { bosses[k].state = 'off'; bosses[k].group.visible = false; }
             bit.forEach((b, i) => { b.life = 0; M.makeScale(0, 0, 0); bits.setMatrixAt(i, M); });
             bits.instanceMatrix.needsUpdate = true; bitsAlive = 0;
-            for (const id in actors) {
-                const a = actors[id];
+            for (const a of [...Object.values(actors), ...Object.values(friends)]) {
                 a.mixer.stopAllAction(); a.loop = null; a.once = 0; a.onceAct = null; a.state = 'off';
             }
             party.ids = []; party.lane = -1; party.x = 0;
         }
-        function startRun(members) {
+        function startRun(members, extra) {
             mode = 'run'; clear();
             for (const m of members) { setLook(m.id, m.items); addToParty(m.id); }
+            for (const id of extra || []) addToParty(id);
             placeCamera();
         }
 
@@ -705,6 +732,7 @@
 
         return {
             gates, chest, gold, party, actors, BOSS_PANEL_Z,
+            loadFriends, friends,
             loadTheme: (n, p) => loadFiles(filesFor(n), p),
             get boss() { return boss; },
             setTheme, setLight, setMoving, setWall, setLook, placeBoss, bossDo, bossDie, removeBoss,
@@ -712,17 +740,18 @@
             warmUp() { gates.forEach(g => { g.group.visible = true; }); renderer.compile(scene, camera); gates.forEach(g => { g.group.visible = g.active; }); },
             refreshGlyphs() { drawAtlas(); atlasTex.needsUpdate = true; },
             setStage(r) { stage = r; placeCamera(); },
-            crash() { shake = 0.6; for (const id of party.ids) if (actors[id].state === 'run') playOnce(id, 'Hit_A', 0.9); },
-            skill(id) { playOnce(id, SKILL_ANIM[id], id === 'mage' ? 1.4 : 1.2); },
+            crash() { shake = 0.6; for (const id of party.ids) if (who(id).state === 'run') playOnce(id, 'Hit_A', 0.9); },
+            cheer(id) { playOnce(id, 'Cheer', 1.6); },
+            skill(id) { playOnce(id, SKILL_ANIM[id] || 'Spellcast_Shoot', id === 'mage' ? 1.4 : 1.2); },
             /** ゴールで よろこぶ／ちからつきて すわる */
             finish(win) {
                 for (const id of party.ids) {
-                    const a = actors[id];
+                    const a = who(id);
                     a.state = 'end';
                     if (win) { a.turn = 0; setLoop(a, 'Cheer'); } else setLoop(a, 'Sit_Floor_Idle');
                 }
             },
-            idle() { for (const id of party.ids) setLoop(actors[id], 'Idle'); },
+            idle() { for (const id of party.ids) setLoop(who(id), 'Idle'); },
             setLane(k) { party.lane = k; },
             resize, setLite, step, showMenu, pickHero, charAt, startRun, addToParty, assignGate, markGate, breakPanel,
             hideGate, burst, shoot, showSlash, showGuard, placeChest, openChest,

@@ -122,6 +122,7 @@ body[data-scr="pass"] #pass, body[data-scr="enter"] #enter { display: grid; }
 #team small { position: relative; font-size: 11px; }
 #team .full { background: var(--c); color: #fff; border-color: #ffe066; cursor: pointer; animation: ready .8s ease-in-out infinite alternate; }
 @keyframes ready { from { box-shadow: 0 0 0 0 #ffe066; } to { box-shadow: 0 0 0 5px #ffe066; } }
+#kingBar { background: #ffd44d; color: #5c3a00; border: 3px solid #b07400; border-radius: 13px; padding: 1px 12px; font-size: 15px; white-space: nowrap; }
 #stopBar {
     position: absolute; left: 50%; top: calc(var(--sat) + 196px); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; white-space: nowrap;
     background: #6a4bc4; color: #fff; border-radius: 16px; padding: 6px 8px 6px 16px; font-size: 17px; z-index: 2;
@@ -209,6 +210,7 @@ body[data-scr="pass"] #pass, body[data-scr="enter"] #enter { display: grid; }
     #team[data-n="1"] { grid-template-columns: minmax(0, 170px); }
     #team b { font-size: 16px; }
     #kana { grid-template-columns: repeat(20, 1fr); }
+    #bookM { grid-template-columns: repeat(3, 1fr); }
     #low { left: 33%; right: 33%; bottom: calc(var(--sab) + 12px); }
     #ctrl button { max-width: 32%; font-size: clamp(22px, 3.6vw, 44px); }
     #miss .mx { font-size: clamp(18px, 2.9vw, 38px); }
