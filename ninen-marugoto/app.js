@@ -91,19 +91,24 @@
      units[id]：level（れんしゅうの レベル 0〜3）・tashikame（いちばん よかった さいごの チャレンジ）
      ・clears（さいごの チャレンジを クリアした 回数 0〜15）・cleared（1回でも クリア＝とくべつメダル）。
      seed：子ごとの 種（カードの 抽選に つかう 20ビット）。perfect：さいごの チャレンジを
-     ぜんもん せいかいした 回数、wins：ひとり対戦で 勝った 回数（どちらも 0〜31）。 */
-  var CLEAR_MAX = 15, COUNTER_MAX = 31, SEED_MAX = 0xfffff;
+     ぜんもん せいかいした 回数、wins：ひとり対戦で 勝った 回数（どちらも 0〜31）。
+     pass：さいごの チャレンジを まちがえて ごうかく（8わり いじょう）した 回数（0〜127。
+     1回ごとに ノーマルの カードが 1まい）。gift：はじめの プレゼント（ノーマル5まい）を もらった。 */
+  var CLEAR_MAX = 15, COUNTER_MAX = 31, PASS_MAX = 127, SEED_MAX = 0xfffff;
   function newSeed() { return 1 + Math.floor(Math.random() * SEED_MAX); }
   function newState(num) {
     var units = {};
     UNIT_ORDER.forEach(function (id) { units[id] = { level: 0, tashikame: 0, clears: 0, cleared: false }; });
-    return { num: num || 1, seed: newSeed(), units: units, perfect: 0, wins: 0 };
+    return { num: num || 1, seed: newSeed(), units: units, perfect: 0, wins: 0, pass: 0, gift: false };
   }
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v | 0)); }
   function cleanState(st) {
     var out = newState(st && st.num ? clamp(st.num, 1, 50) : 1);
     if (st && (st.seed | 0) >= 1 && (st.seed | 0) <= SEED_MAX) out.seed = st.seed | 0;
-    if (st) { out.perfect = clamp(st.perfect, 0, COUNTER_MAX); out.wins = clamp(st.wins, 0, COUNTER_MAX); }
+    if (st) {
+      out.perfect = clamp(st.perfect, 0, COUNTER_MAX); out.wins = clamp(st.wins, 0, COUNTER_MAX);
+      out.pass = clamp(st.pass, 0, PASS_MAX); out.gift = !!st.gift;
+    }
     if (st && st.units) UNIT_ORDER.forEach(function (id) {
       var u = st.units[id] || {};
       var tashikame = clamp(u.tashikame, 0, 3);
@@ -114,28 +119,30 @@
     });
     return out;
   }
-  /* カードの もちもの：あいことばに 入る 記録（種・クリア回数・2つの 回数）だけから 計算する */
+  /* カードの もちもの：あいことばに 入る 記録（種・クリア回数・回数・プレゼント）だけから 計算する */
   function cardRec(state) {
     var st = cleanState(state), clears = {};
     UNIT_ORDER.forEach(function (id) { clears[id] = st.units[id].clears; });
-    return { seed: st.seed, clears: clears, perfect: st.perfect, wins: st.wins };
+    return { seed: st.seed, clears: clears, perfect: st.perfect, wins: st.wins, pass: st.pass, gift: st.gift };
   }
   function ownedCards(state) {
     return g.MarugotoCardGame ? g.MarugotoCardGame.ownedIds(cardRec(state), UNIT_ORDER) : [];
   }
 
-  /* ---- あいことば（38字、版数3） ----
-     先頭1字「ま」＝このアプリの印。残り37字×5ビット＝185ビットに
+  /* ---- あいことば（39字、版数4） ----
+     先頭1字「ま」＝このアプリの印。残り38字×5ビット＝190ビットに
      版数4＋種20＋32単元の クリア回数（4ビットずつ）128＋ぜんもん せいかいの 回数5＋
-     ひとり対戦で 勝った 回数5＋照合20（＋0が 3ビット）を入れる。
+     ひとり対戦で 勝った 回数5＋まちがえて ごうかくした 回数7＋プレゼント1＋照合20を入れる。
      もって いる カードは 種と クリア回数から 計算しなおす（カードの 番号は 入れない）。
      れんしゅうの レベル・たしかめの 記録・デッキは この 端末の 中だけ。
      出席番号は入れず、照合と混ぜる（他人のあいことばは自分の番号では開けない）。
-     旧版39字（版数2）・32字（版数1）も読み込める（クリア済みの しまは 1回 クリアと する）。 */
+     旧版38字（版数3）・39字（版数2）・32字（版数1）も読み込める（版数2・1は
+     クリア済みの しまを 1回 クリアと する。版数3は まちがえて ごうかくの 回数0・プレゼント なし）。
+     版数4と 版数2は 同じ 39字で、照合を とく 前の 版数で 見わける。 */
   var AK = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみ';
   var AK_HEAD = 'ま';
-  var AK_LEN = 38;
-  var AK_LENS = [38, 39, 32]; /* 今の 版・旧版2・旧版1 */
+  var AK_LEN = 39;
+  var AK_LENS = [39, 38, 32]; /* 今の 版（と 旧版2）・旧版3・旧版1 */
   function hashBits(str, bits) {
     var h1 = 0x811c9dc5, h2 = 0x01000193;
     for (var i = 0; i < str.length; i++) {
@@ -171,13 +178,15 @@
   }
   function akEncode(state, num) {
     var st = cleanState(state);
-    var bits = [0, 0, 1, 1]; /* 版数3 */
+    var bits = [0, 1, 0, 0]; /* 版数4 */
     pushBits(bits, st.seed, 20);
     UNIT_ORDER.forEach(function (id) { pushBits(bits, st.units[id].clears, 4); });
     pushBits(bits, st.perfect, 5);
     pushBits(bits, st.wins, 5);
+    pushBits(bits, st.pass, 7);
+    pushBits(bits, st.gift ? 1 : 0, 1);
     var check = hashBits('marugoto-check-' + num + '-' + bits.join(''), 20);
-    bits = scramble(bits.concat(check, [0, 0, 0]), num);
+    bits = scramble(bits.concat(check), num);
     var code = AK_HEAD;
     for (var i = 0; i < AK_LEN - 1; i++) code += AK[readBits(bits, i * 5, 5)];
     return code;
@@ -221,7 +230,23 @@
       if (readBits(payload, 167, 3) !== legacyHeroStage(st)) return { error: 'check' };
       return { st: cleanState(st), old: 2 };
     }
-    if (version !== 3 || chars.length !== AK_LEN) return { error: 'check' };
+    if (version === 4 && chars.length === 39) {
+      var p4 = bits.slice(0, 170);
+      if (hashBits('marugoto-check-' + num + '-' + p4.join(''), 20).join('') !==
+          bits.slice(170, 190).join('')) return { error: 'check' };
+      st.seed = readBits(p4, 4, 20);
+      if (st.seed < 1) return { error: 'check' };
+      UNIT_ORDER.forEach(function (id, idx) {
+        var c4 = readBits(p4, 24 + idx * 4, 4);
+        st.units[id] = { level: 0, tashikame: 0, clears: c4, cleared: c4 > 0 };
+      });
+      st.perfect = readBits(p4, 152, 5);
+      st.wins = readBits(p4, 157, 5);
+      st.pass = readBits(p4, 162, 7);
+      st.gift = p4[169] === 1;
+      return { st: cleanState(st) };
+    }
+    if (version !== 3 || chars.length !== 38) return { error: 'check' };
     var p3 = bits.slice(0, 162);
     if (hashBits('marugoto-check-' + num + '-' + p3.join(''), 20).join('') !==
         bits.slice(162, 182).join('')) return { error: 'check' };
@@ -280,7 +305,7 @@
     }
     if (chars[0] !== AK_HEAD) {
       /* 先頭の「ま」だけ ぬけて いる */
-      if (chars.length !== AK_LEN - 1 && chars.length !== AK_LEN) return { error: res.error === 'len' ? 'len' : 'app' };
+      if (chars.length < 37 || chars.length > AK_LEN) return { error: res.error === 'len' ? 'len' : 'app' };
       chars = [AK_HEAD].concat(chars);
       tryCode(chars, []);
       if (found.length === 1) return found[0];
@@ -289,7 +314,7 @@
     for (i = 1; i < chars.length; i++) if (AK.indexOf(chars[i]) < 0) bad.push(i);
     if (bad.length > 1) return { error: 'char' };
     var spots = bad.length ? bad : chars.map(function (_, j) { return j; }).slice(1);
-    /* 今の 版（38字）と 旧版（39字）の どちらとしても、1字 なおして ひらけるか ためす */
+    /* 今の 版（39字）と 旧版（38字）の どちらとしても、1字 なおして ひらけるか ためす */
     for (var ti = 0; ti < 2; ti++) {
       var target = AK_LENS[ti];
       if (chars.length === target) {
@@ -481,7 +506,7 @@
     'もう 少し', 'よく がんばりました', 'ふりがな', '音', 'とじる',
     '入れる', 'これで よいですか', 'ちがう アプリの あいことばです',
     'あいことばが ちがいます。しゅっせき ばんごうと 字を たしかめて ください。',
-    '字の 数が ちがいます。38字で 入れて ください。',
+    '字の 数が ちがいます。39字で 入れて ください。',
     'つかえない 字が 入って います。',
     'つづきから はじめられます',
     'もんだい', 'もん中', 'もん せいかい', 'つぎの たんげんへ', 'ちずへ',
@@ -859,7 +884,25 @@
       .filter(function (u) { return isUnitOpen(u); });
     return all.filter(function (u) { return !store.state.units[u.id].cleared; })[0] || all[0];
   }
-  function viewHome() {
+  /* はじめの プレゼント：もって いる カードが 5まい いかで、まだ もらって いない 人に
+     ノーマルの カードを 5まい（1回だけ。あいことばにも「もらった」が 入る） */
+  function maybeGift() {
+    if (store.state.gift || ownedCards(store.state).length > 5) return false;
+    var before = ownedSet();
+    store.state.gift = true;
+    saveStore();
+    var got = ownedCards(store.state).filter(function (id) { return !before[id]; });
+    if (!got.length) return false;
+    var wrap = modal('<h2 class="modal-title">プレゼント！</h2>' +
+      '<p class="modal-text">ノーマルの カードを ' + got.length + 'まい あげるよ。<br>' +
+      'デッキを つくって、たいせんして みよう！</p>' +
+      '<div class="gift-cards">' + got.map(function (id) { return cardHtml(id, { cls: 'gift-card' }); }).join('') + '</div>');
+    wrap.classList.add('gift-wrap');
+    wrap.querySelector('.modal-close').onclick = function () { wrap.remove(); viewHome(true); };
+    wrap.onclick = function (e) { if (e.target === wrap) { wrap.remove(); viewHome(true); } };
+    return true;
+  }
+  function viewHome(noGift) {
     var rec = recommended();
     var gold = clearedCount(store.state), got = ownedCards(store.state).length;
     var deck = battleDeck();
@@ -877,7 +920,8 @@
       '<button class="card-big-btn battle" id="btn-battle">たいせん</button></div>' +
       '</section>' +
       '<section class="home-menu">' +
-      '<div class="bubble">しまの さいごの チャレンジを クリアすると、カードが 1まい もらえるよ。<br>' +
+      '<div class="bubble">しまの さいごの チャレンジを クリアすると、カードが 1まい もらえるよ。' +
+      '（まちがえても 8わり できたら ノーマルの カード）<br>' +
       'とくべつメダル ' + gold + '／32</div>' +
       '<button class="rpg-main-btn" id="btn-map">しまの ちずへ</button>' +
       (rec ? '<button class="rec-btn" id="btn-rec">' + sprite('islands', rpgOf(rec.id).index, 'rec-island') +
@@ -902,6 +946,7 @@
     if (rec) document.getElementById('btn-rec').onclick = function () { location.hash = '#/unit/' + rec.id + '/wakaru'; };
     document.getElementById('btn-ak-show').onclick = showAikotoba;
     document.getElementById('btn-ak-in').onclick = function () { inputAikotoba(''); };
+    if (!noGift) maybeGift();
   }
   /* しゅっせき ばんごう：まちがえて かわらないよう、見せるだけに して「かえる」で たしかめる */
   function numBox() {
@@ -3035,7 +3080,7 @@
       '<div class="boss-name">しまの まもり手：' + esc(rp.boss) + '</div>' +
       (u.id === 'kokugo-10' ? '<p class="boss-kanji-note">さいごの チャレンジは 160字 ぜんぶの 中から 出るよ。</p>' : '') +
       '<p>' + count + 'もん ぜんぶ せいかいしたら クリア！<br>' +
-      '1もんでも まちがえたら、もう いちど ちょうせんしてね。</p>' +
+      'まちがえても ' + passCount(count) + 'もん できたら ごうかくで、ノーマルの カードが 1まい もらえるよ。</p>' +
       '<p class="boss-reward">' + medalHtml(rp.index, cleared, 'boss-reward-img') +
       '<span>クリアすると「' + esc(rp.medal) + '」と、カードが 1まい もらえるよ。' +
       (!unitHasCards(u.id) ? '<br>この しまの カードは じゅんびちゅう だよ。'
@@ -3522,7 +3567,7 @@
       var first = !s.lost;
       s.lost = true;
       return first ? ' <span class="boss-lost-note">この チャレンジは まけ。さいごまで といて みよう' +
-        '（8わり できたら「ごうかく」）。</span>' : '';
+        '（8わり できたら「ごうかく」で ノーマルの カード）。</span>' : '';
     }
     function recordKanji(ok) {
       var ch = q.trace ? q.trace.ch : (q.check && q.check.ch);
@@ -3712,7 +3757,7 @@
   function viewResult() {
     var s = session, u = s.unit, rp = rpgOf(u.id);
     var st = store.state.units[u.id];
-    var msg, sub = '', bossWon = false, newIsland = [], newSpecial = [];
+    var msg, sub = '', bossWon = false, passed = false, newIsland = [], newSpecial = [], newBonus = [];
     if (s.mode === 'yatte') {
       msg = 'よく がんばりました！';
       sub = 'つぎは れんしゅうに ちょうせんして みましょう。';
@@ -3736,14 +3781,23 @@
         ownedCards(store.state).forEach(function (id) {
           if (!before[id]) (CG.BY_ID[id].cond ? newSpecial : newIsland).push(id);
         });
+      } else if (result === 2) {
+        /* まちがえても 8わり いじょうで ごうかく → ノーマルの カードを 1まい（メダル・クリア回数は ふえない） */
+        passed = true;
+        var before2 = ownedSet();
+        store.state.pass = Math.min(PASS_MAX, store.state.pass + 1);
+        ownedCards(store.state).forEach(function (id) { if (!before2[id]) newBonus.push(id); });
       }
-      msg = bossWon ? 'しまを クリアしました！' : 'あと 少し！';
+      msg = bossWon ? 'しまを クリアしました！' : passed ? 'ごうかく！' : 'あと 少し！';
       sub = s.total + 'もん中 ' + s.correct + 'もん せいかい。' +
         (bossWon
           ? (s.wasCleared ? '' : '「' + rp.medal + '」を 手に 入れました！') +
             (newIsland.length ? 'カードを 1まい 手に 入れたよ！'
               : !unitHasCards(u.id) ? 'この しまの カードは じゅんびちゅう だよ。'
               : 'この しまの カードは ぜんぶ あつめたよ！')
+          : passed
+          ? (newBonus.length ? 'ノーマルの カードを 1まい 手に 入れたよ！' : 'ノーマルの カードは ぜんぶ あつめたよ！') +
+            'ぜんぶ せいかいで クリアすると、メダルと レアも でるよ。'
           : 'ぜんぶ せいかいしたら クリアです。れんしゅうして また ちょうせんしましょう。');
     }
     saveStore();
@@ -3754,7 +3808,7 @@
       (s.mode === 'tashikame'
         ? '<div class="result-boss-art">' + sprite('bosses', rp.index, 'result-boss-img') +
           (bossWon ? medalHtml(rp.index, true, 'result-medal') : '') +
-          (newIsland.length ? cardHtml(newIsland[0], { cls: 'result-card' }) : '') + '</div>'
+          (newIsland.length || newBonus.length ? cardHtml(newIsland.concat(newBonus)[0], { cls: 'result-card' }) : '') + '</div>'
         : img('star', 'result-img')) +
       '<div class="result-msg">' + esc(msg) + '</div>' +
       '<div class="result-sub">' + esc(sub) + '</div>' +
@@ -3763,9 +3817,9 @@
       '<div class="result-btns">' +
       '<button class="sub-btn" id="btn-again">' + (s.mode === 'tashikame' ? 'もう いちど ちょうせん' : 'もう いちど') + '</button>' +
       '<button class="sub-btn" id="btn-to-map">ちずへ</button>' +
-      (s.mode === 'tashikame' && bossWon
+      (s.mode === 'tashikame' && (bossWon || newBonus.length)
         ? '<button class="sub-btn" id="btn-to-zukan">カードずかん</button>' +
-          '<button class="sub-btn" id="btn-to-medals">メダルいちらん</button>' : '') +
+          (bossWon ? '<button class="sub-btn" id="btn-to-medals">メダルいちらん</button>' : '') : '') +
       (nextMode ? '<button class="main-btn" id="btn-next-mode">' + nextLabel + '</button>' : '') +
       '</div></div>');
     bindUnitShell(u);
@@ -3775,12 +3829,13 @@
     document.getElementById('btn-to-map').onclick = function () { location.hash = '#/map'; };
     var tz = document.getElementById('btn-to-zukan');
     if (tz) tz.onclick = function () { location.hash = '#/cards'; };
-    if (newIsland.length) {
+    if (newIsland.length || newBonus.length) {
       var rc = app.querySelector('.result-card');
-      if (rc) rc.onclick = function () { showCardDetail(newIsland[0]); };
+      if (rc) rc.onclick = function () { showCardDetail(newIsland.concat(newBonus)[0]); };
     }
     /* もらった カードは スロットで 見せる（しまの カード → とくべつな カードの じゅん） */
-    if (newIsland.length || newSpecial.length) setTimeout(function () { celebrateCards(newIsland.concat(newSpecial), false); }, 300);
+    var fresh = newIsland.concat(newBonus, newSpecial);
+    if (fresh.length) setTimeout(function () { celebrateCards(fresh, false); }, 300);
     var tm = document.getElementById('btn-to-medals');
     if (tm) tm.onclick = function () { location.hash = '#/medals'; };
     var nm = document.getElementById('btn-next-mode');
@@ -3855,7 +3910,7 @@
     };
   }
   function hasProgress(st) {
-    return st.perfect > 0 || st.wins > 0 || UNIT_ORDER.some(function (id) {
+    return st.perfect > 0 || st.wins > 0 || st.pass > 0 || UNIT_ORDER.some(function (id) {
       var u = st.units[id];
       return u && (u.level > 0 || u.tashikame > 0 || u.clears > 0);
     });
@@ -3911,7 +3966,7 @@
       var knum = parseInt(kraw[1], 10);
       /* hashchangeを起こさずにURLだけ戻す（起こすと入力画面が消える） */
       history.replaceState(null, '', location.pathname + location.search + '#/');
-      viewHome();
+      viewHome(true);
       inputAikotoba(code, knum >= 1 && knum <= 50 ? knum : null);
       return;
     }

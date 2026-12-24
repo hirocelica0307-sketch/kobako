@@ -2912,12 +2912,12 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     kokugo10.wakaru[0].scene === 'scene-kanji' &&
     kokugo10.wakaru.every(w => w.visual && w.visual.type === 'kanji') &&
     kokugo10.tashikame.count === 5 && kokugo10.tashikame.goukaku === 4);
-  /* あいことば：漢字単元の クリア回数も 1単元分として往復する（38字） */
+  /* あいことば：漢字単元の クリア回数も 1単元分として往復する（39字） */
   const stK = M.newState(3);
   stK.units['kokugo-10'] = { level: 3, tashikame: 3, clears: 7, cleared: true };
   const codeK = M.akEncode(stK, 3);
-  t('漢字：あいことば38字で漢字単元のクリア回数が往復する',
-    Array.from(codeK).length === 38 &&
+  t('漢字：あいことば39字で漢字単元のクリア回数が往復する',
+    Array.from(codeK).length === 39 &&
     M.akDecode(codeK, 3).st.units['kokugo-10'].clears === 7);
 }
 
@@ -2927,21 +2927,34 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   /* あいことばに 入るのは、たね・32の しまの クリア回数・2つの 回数だけ
      （レベル・たしかめ・デッキは この たんまつだけ） */
   const recOf = st => J({ seed: st.seed, clears: M.UNIT_ORDER.map(id => st.units[id].clears),
-    perfect: st.perfect, wins: st.wins });
+    perfect: st.perfect, wins: st.wins, pass: st.pass, gift: st.gift });
   const rich = M.newState(17);
   rich.seed = 0xabcde;
   M.UNIT_ORDER.forEach((id, i) => {
     const clears = i % 16;
     rich.units[id] = { level: i % 4, tashikame: clears ? 3 : 0, clears, cleared: clears > 0 };
   });
-  rich.perfect = 31; rich.wins = 17;
+  rich.perfect = 31; rich.wins = 17; rich.pass = 127; rich.gift = true;
   const code = M.akEncode(rich, 17);
-  t('あいことばは38字', Array.from(code).length === 38 && M.AK_LEN === 38, M.akGroups(code));
+  t('あいことばは39字', Array.from(code).length === 39 && M.AK_LEN === 39, M.akGroups(code));
   t('あいことばの先頭は「ま」（アプリの印）', code[0] === 'ま');
   t('使う字は32字のひらがなだけ',
     Array.from(code).every(c => M.AK.includes(c)) && new Set(M.AK).size === 32);
   const back = M.akDecode(code, 17);
-  t('あいことば→もとに戻る（たね・クリア回数・2つの 回数）', !back.error && recOf(back.st) === recOf(rich) && !back.old);
+  t('あいことば→もとに戻る（たね・クリア回数・回数・まちがえて ごうかく・プレゼント）', !back.error && recOf(back.st) === recOf(rich) && !back.old);
+  const plain = M.newState(4); plain.pass = 5;
+  const backP = M.akDecode(M.akEncode(plain, 4), 4);
+  t('あいことば：プレゼント なし・ごうかく5回も もとに 戻る', !backP.error && backP.st.pass === 5 && backP.st.gift === false);
+  /* 旧版38字（版数3）：まちがえて ごうかくは 0回・プレゼント なし。カードは そのまま */
+  const old3 = M.akDecode('ませとはすせあせほくいそこいきとおほまぬしきとちうつのつぬおはえてきすつほな', 9);
+  t('あいことば：旧版38字（版数3）も 読めて、もって いた カードが かわらない',
+    !old3.error && !old3.old && old3.st.seed === 0x12345 && old3.st.units['kokugo-03'].clears === 2 &&
+    old3.st.perfect === 3 && old3.st.wins === 4 && old3.st.pass === 0 && old3.st.gift === false &&
+    J(M.ownedCards(old3.st)) === J([9, 12, 291, 292]) &&
+    !!M.akDecode('ませとはすせあせほくいそこいきとおほまぬしきとちうつのつぬおはえてきすつほな', 10).error, J(old3));
+  t('あいことば：旧版38字の 1字 まちがいも なおして 読む',
+    !M.akDecodeFix('ませとはすせあせほくいそこいきとおほまぬしきとちうつのつぬおはえてきすつほか', 9).error ||
+    !M.akDecodeFix('ませとはすせあせほくいそこいきとおほまぬしきとちうつのつぬおはえてきすつほ', 9).error);
   t('あいことばには レベルを 入れない（この たんまつだけ）',
     M.UNIT_ORDER.every(id => back.st.units[id].level === 0));
   t('空白・カタカナまじりでも読める',
@@ -3085,7 +3098,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('島：旧あいことば39字も読める（クリアした しまは 1回 クリア・勇者は つかわない）',
     !old2.error && old2.old === 2 && M.clearedCount(old2.st) === 11 &&
     old2.st.units['kokugo-01'].clears === 1 && old2.st.units['kokugo-02'].clears === 0 &&
-    !('hero' in old2.st) && Array.from(M.akEncode(old2.st, 12)).length === 38);
+    !('hero' in old2.st) && Array.from(M.akEncode(old2.st, 12)).length === 39);
   t('島：旧あいことば39字は ちがう 番号では 開けない',
     !!M.akDecode('まえけひしほあへせはのすこそはのくそいほちほけうたはうせへひすのこへひけちなつ', 13).error);
   const appSrc3 = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
@@ -3230,7 +3243,7 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('あいことば：2字 ちがう ときは ひらかない（べつの 人の きろくに ならない）',
     !!M.akDecodeFix(two.join(''), st5.num).error);
   t('あいことば：QRコード用の 英数字に して もどせる',
-    M.akFromAscii(M.akToAscii(code5)) === code5 && /^M[0-9a-v]{37}$/.test(M.akToAscii(code5)) &&
+    M.akFromAscii(M.akToAscii(code5)) === code5 && /^M[0-9a-v]{38}$/.test(M.akToAscii(code5)) &&
     M.akFromAscii('xyz') === null);
   const appSrcC = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
   t('しゅっせき ばんごう：かえる ときは たしかめの 画面を 出す',
@@ -3636,9 +3649,75 @@ checkUnit(kokugo15, '国語「読書のきろく」');
       plans[0].reels.every(r => r.slice(0, -1).every(x => x.back === !own[x.id])));
     t('スロット：画面（自動で 回る・タップで すぐ 見る・動きを へらす 設定・素材は assets/slot）',
       (src => src.includes('function playSlot') && src.includes("matchMedia('(prefers-reduced-motion: reduce)')") &&
-        src.includes('celebrateCards(newIsland.concat(newSpecial), false)'))(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')) &&
+        src.includes('var fresh = newIsland.concat(newBonus, newSpecial);') && src.includes('celebrateCards(fresh, false)'))(fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8')) &&
       ['slot-machine', 'card-back', 'lamp-normal', 'lamp-gold', 'patlamp-red', 'hit-normal', 'hit-rare', 'hit-super', 'hit-legend']
         .every(f => fs.existsSync(path.join(__dirname, 'assets', 'slot', f + '.svg'))));
+  }
+  /* ---- まちがえて ごうかく・はじめの プレゼント（ノーマルだけ） ---- */
+  {
+    const units = M.UNIT_ORDER;
+    const recOf = (seed, clears, pass, gift) => ({ seed, clears, perfect: 0, wins: 0, pass, gift });
+    const R = M.makeRng(20261224);
+    let monoNg = 0, passNg = 0, perfNg = 0, giftNg = 0, trials = 0;
+    for (let t1 = 0; t1 < 120; t1++) {
+      const seed = 1 + R.int(0xfffff);
+      const clears = {}; units.forEach(id => { clears[id] = 0; });
+      let pass = 0, gift = false;
+      let owned = new Set(CG.ownedIds(recOf(seed, clears, pass, gift), units));
+      for (let step = 0; step < 60; step++) {
+        const kind = gift ? 1 + R.int(2) : R.int(3);
+        const before = owned;
+        if (kind === 0) gift = true;
+        else if (kind === 1) pass = Math.min(127, pass + 1);
+        else { const id = units[R.int(units.length)]; clears[id] = Math.min(15, clears[id] + 1); }
+        owned = new Set(CG.ownedIds(recOf(seed, clears, pass, gift), units));
+        const added = [...owned].filter(x => !before.has(x));
+        trials++;
+        if ([...before].some(x => !owned.has(x))) monoNg++;
+        if (kind === 1 && (added.length !== 1 || C[added[0] - 1].rarity !== 'normal')) passNg++;
+        if (kind === 0 && (added.length !== 5 || added.some(x => C[x - 1].rarity !== 'normal'))) giftNg++;
+        /* 全問正解の クリア：とくべつな カード（条件）を のぞいて 1まいまで */
+        if (kind === 2 && added.filter(x => !C[x - 1].cond).length > 1) perfNg++;
+      }
+    }
+    t('おまけ：回数が ふえても もって いた カードは へらない（120人×60回）', monoNg === 0, monoNg);
+    t('おまけ：まちがえて ごうかく 1回で ノーマルが かならず 1まい ふえる', passNg === 0, passNg);
+    t('おまけ：プレゼントは ノーマル 5まい', giftNg === 0, giftNg);
+    t('おまけ：全問正解の クリアで ふえるのは 1まいまで', perfNg === 0, perfNg);
+    /* 全問正解の クリアと おまけが かさなっても、クリアで 1まい ふえる（のこりが ある かぎり） */
+    let overlapNg = 0, overlapSeen = 0;
+    for (let t2 = 0; t2 < 60; t2++) {
+      const seed = 1 + R.int(0xfffff);
+      const clears = {}; units.forEach(id => { clears[id] = 0; });
+      const pass = 40 + R.int(80);
+      const id = units[R.int(units.length)];
+      for (let k = 1; k <= 12; k++) {
+        const plainIds = r => CG.ownedIds(r, units).filter(x => !C[x - 1].cond);
+        const a = plainIds(recOf(seed, clears, pass, true));
+        clears[id] = k;
+        const b = plainIds(recOf(seed, clears, pass, true));
+        const isl = CG.islandDraws(seed, id, k);
+        const islPrev = CG.islandDraws(seed, id, k - 1);
+        if (isl.length > islPrev.length) {
+          if (a.includes(isl[isl.length - 1].id)) overlapSeen++;
+          if (b.length !== a.length + 1) overlapNg++;
+        }
+      }
+    }
+    t('おまけ：クリアで 出る カードを おまけで もって いても、クリアで 1まい ふえる', overlapNg === 0 && overlapSeen > 0, [overlapNg, overlapSeen]);
+    const q = CG.bonusQueue(12345, units);
+    t('おまけ：おまけの ならびは ノーマルだけ・192まい・かさならない・はじめの 5まいは ちがう しま',
+      q.length === 192 && new Set(q).size === 192 && q.every(x => C[x - 1].rarity === 'normal') &&
+      new Set(q.slice(0, 5).map(x => C[x - 1].unit)).size === 5);
+    const zero = {}; units.forEach(id => { zero[id] = 0; });
+    t('おまけ：プレゼントも ごうかくも ない ときは、いままでと 同じ カード',
+      J(CG.ownedIds(recOf(777, Object.assign({}, zero, { 'sansu-01': 3 }), 0, false), units)) ===
+      J(CG.islandDraws(777, 'sansu-01', 3).map(d => d.id).sort((a, b) => a - b)));
+    const appG = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+    t('おまけ：画面（ごうかくで ノーマル1まい・プレゼントは 5まい いかの 人に 1回だけ）',
+      appG.includes('store.state.pass = Math.min(PASS_MAX, store.state.pass + 1)') &&
+      appG.includes('if (store.state.gift || ownedCards(store.state).length > 5) return false;') &&
+      appG.includes("'ごうかく！'"));
   }
   t('カード：309・310・319・320は はこの形・分数を 5回／10回 クリア',
     J([309, 310, 319, 320].map(id => [CG.BY_ID[id].cond.unit, CG.BY_ID[id].cond.n])) ===

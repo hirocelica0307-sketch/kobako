@@ -73,12 +73,50 @@
     var have = cond.type === 'perfect' ? rec.perfect || 0 : rec.wins || 0;
     return { done: have >= cond.n, left: Math.max(0, cond.n - have), unit: 'かい' };
   }
-  /* もって いる カードの 番号（小さい じゅん） */
+  /* ---- ノーマルの おまけ（まちがえても ごうかく・はじめの プレゼント） ----
+     さいごの チャレンジを まちがえて ごうかく（8わり いじょう）した とき 1まい、
+     はじめの プレゼントで 5まい、ノーマルだけを わたす。
+     ならび G は「子の 種」だけで きまる：しまの じゅんばん（種で まぜる）に そって、
+     それぞれの しまで さいごに 出る ノーマル（全問正解の クリアでは なかなか 出ない もの）から
+     1まいずつ とる。もらう 数 n ＝ プレゼント（5）＋ まちがえて ごうかくした 回数。
+     G の うち「全問正解の クリアで もう 出た カード」を とばして、はじめの n まいを もつ。
+     → 回数が ふえても もって いた カードは へらない（記録だけから 同じに 作りなおせる）。
+       全問正解の クリアで 出た カードが おまけと かさなったら、おまけが つぎの カードに うつるので、
+       1回の クリア・ごうかくで かならず 新しい カードが 1まい ふえる（のこりが ある かぎり）。 */
+  var GIFT_COUNT = 5;
+  function islandOrder(seed, unitIds) {
+    var rnd = drawRng(seed, 'bonus-order', 0);
+    return unitIds.map(function (id) { return { id: id, r: rnd() }; })
+      .sort(function (a, b) { return a.r - b.r; }).map(function (x) { return x.id; });
+  }
+  function bonusQueue(seed, unitIds) {
+    var tails = {}, depth = 0;
+    unitIds.forEach(function (id) {
+      tails[id] = islandDraws(seed, id, 99).filter(function (d) { return BY_ID[d.id].rarity === 'normal'; })
+        .map(function (d) { return d.id; }).reverse();
+      depth = Math.max(depth, tails[id].length);
+    });
+    var order = islandOrder(seed, unitIds), out = [];
+    for (var d = 0; d < depth; d++) {
+      order.forEach(function (id) { if (d < tails[id].length) out.push(tails[id][d]); });
+    }
+    return out;
+  }
+  function bonusCount(rec) { return (rec.gift ? GIFT_COUNT : 0) + (rec.pass || 0); }
+  /* もって いる カードの 番号（小さい じゅん）
+     rec = { seed, clears, perfect, wins, pass（まちがえて ごうかくした 回数）, gift（プレゼントを もらった） } */
   function ownedIds(rec, unitIds) {
     var got = {};
     unitIds.forEach(function (id) {
       islandDraws(rec.seed, id, rec.clears[id] || 0).forEach(function (d) { got[d.id] = true; });
     });
+    var n = bonusCount(rec);
+    if (n > 0) {
+      var q = bonusQueue(rec.seed, unitIds);
+      for (var i = 0; i < q.length && n > 0; i++) {
+        if (!got[q[i]]) { got[q[i]] = 'bonus'; n--; }
+      }
+    }
     CARDS.forEach(function (c) { if (c.cond && condProgress(c.cond, rec, unitIds).done) got[c.id] = true; });
     return Object.keys(got).map(Number).sort(function (a, b) { return a - b; });
   }
@@ -273,7 +311,7 @@
   g.MarugotoCardGame = {
     version: DATA.version, CARDS: CARDS, BY_ID: BY_ID, RARITY_ORDER: RARITY_ORDER, RARITY_LABEL: RARITY_LABEL,
     rareRate: rareRate, drawRng: drawRng, poolOf: poolOf, islandDraws: islandDraws, poolLeft: poolLeft,
-    condProgress: condProgress, ownedIds: ownedIds,
+    condProgress: condProgress, ownedIds: ownedIds, GIFT_COUNT: GIFT_COUNT, bonusQueue: bonusQueue,
     DECK_SIZE: DECK_SIZE, deckCount: deckCount, canAdd: canAdd, deckProblem: deckProblem,
     flipsFor: flipsFor, newBattle: newBattle, placeCard: placeCard, isOver: isOver, scoreOf: scoreOf,
     winnerOf: winnerOf, movesOf: movesOf, cpuMove: cpuMove, cpuDeck: cpuDeck, cardPower: cardPower,
