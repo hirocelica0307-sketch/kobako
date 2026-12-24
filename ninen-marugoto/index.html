@@ -1433,6 +1433,13 @@
   }
   .hand-card { width: 120px; }
   .bt-board { display: grid; grid-template-columns: repeat(3, 172px); grid-template-rows: repeat(3, 236px); gap: 8px; }
+  /* ともだちと たいせん：ばんめんは ばんの 人の ほうへ 回る（face1＝上の 人に むける） */
+  .bt-board.face1 { transform: rotate(180deg); }
+  /* 回る とちゅうは 少し 小さく して、手ふだの 上に はみ出さない */
+  .bt-board.spin.face1 { animation: bt-spin-1 .6s ease-in-out; }
+  .bt-board.spin.face0 { animation: bt-spin-0 .6s ease-in-out; }
+  @keyframes bt-spin-1 { 0% { transform: rotate(0deg); } 50% { transform: rotate(90deg) scale(.68); } 100% { transform: rotate(180deg); } }
+  @keyframes bt-spin-0 { 0% { transform: rotate(180deg); } 50% { transform: rotate(270deg) scale(.68); } 100% { transform: rotate(360deg); } }
   .bt-cell {
     position: relative; padding: 6px; border-radius: 6px; background: rgba(255,255,255,.1);
     border: 3px dashed rgba(255,255,255,.35); display: flex; align-items: center; justify-content: center;
@@ -1526,6 +1533,7 @@
   .result-card { width: 150px; cursor: pointer; animation: get-in .9s cubic-bezier(.2, 1.4, .4, 1) both; }
   @media (prefers-reduced-motion: reduce) {
     .result-card, .gift-card, .bt-cell.flipped .board-card, .bt-cell.placed .board-card { animation: none !important; }
+    .bt-board.spin { animation: none !important; }
     .slot-lamp, .slot-pat, .slot-hit, .slot-reel.stopped, .slot-wrap.revealed .slot-big { animation: none !important; }
   }
 </style>

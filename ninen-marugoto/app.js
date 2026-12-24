@@ -1385,20 +1385,22 @@
     var first = Math.random() < 0.5 ? 0 : 1;
     battle = {
       kind: 'friend', sel: -1, intro: true, done: false, friendIds: friendIds,
-      b: CG.newBattle(battleDeck(), friendIds, first)
+      b: CG.newBattle(battleDeck(), friendIds, first),
+      facing: first /* ばんめんの むき：0＝下の 人、1＝上の 人（さきの 人に むけて はじめる） */
     };
     location.hash = '#/play';
   }
   function sideName(p) { return SIDE_NAME[battle.kind][p]; }
   function handHtml(p) {
     var b = battle.b, myTurn = b.turn === p && !battle.intro && !CG.isOver(b);
-    var active = myTurn && (battle.kind === 'friend' || p === 0);
+    /* ばんめんが 回り おわるまでは、つぎの 人の 手ふだは まだ おせない */
+    var active = myTurn && (battle.kind === 'friend' || p === 0) && !battle.turning;
     return '<div class="bt-hand p' + p + (active ? ' active' : ' waiting') + '">' +
       '<div class="bt-hand-cards">' + b.hands[p].map(function (id, i) {
         return '<button class="bt-hand-card' + (active && battle.sel === i ? ' sel' : '') + '" data-hand="' + p + ':' + i + '"' +
           (active ? '' : ' disabled') + '>' + cardHtml(id, { cls: 'hand-card' }) + '</button>';
       }).join('') + '</div>' +
-      (!active && !CG.isOver(b) && !battle.intro && (battle.kind === 'friend' || p === 0)
+      (!myTurn && !CG.isOver(b) && !battle.intro && (battle.kind === 'friend' || p === 0)
         ? '<div class="bt-wait">あいての ばん</div>' : '') + '</div>';
   }
   function infoHtml(p) {
@@ -1435,11 +1437,36 @@
           (can && n ? '<span class="bt-preview">' + n + 'まい<br>かえせる</span>' : '') + '</button>';
       }
     }
-    return '<div class="bt-board">' + cells + '</div>';
+    var face = battle.kind === 'friend' ? battle.facing || 0 : 0;
+    return '<div class="bt-board face' + face + '" id="bt-board">' + cells + '</div>';
+  }
+  /* ともだちと たいせん：ばんめんを「ばんの 人」の ほうへ くるっと 回す。
+     ルールは かわらない（見る むきだけ）。おいた カードが 裏返る うごきを 見て から 回す。 */
+  var BOARD_TURN_WAIT = 900, BOARD_TURN_MS = 600;
+  /* まだ 回って いなければ true（手ふだを おせない あいだ） */
+  function needsTurn() {
+    var b = battle.b;
+    return battle.kind === 'friend' && !battle.intro && !CG.isOver(b) && b.turn !== battle.facing;
+  }
+  function turnBoardLater() {
+    if (battle.turnTimer || !needsTurn()) return;
+    var me = battle, still = reduceMotion();
+    me.turnTimer = setTimeout(function () {
+      if (battle !== me) return;
+      me.facing = me.b.turn;
+      var el = document.getElementById('bt-board');
+      if (el) { el.classList.remove('face0', 'face1'); el.classList.add('face' + me.facing, 'spin'); }
+      setTimeout(function () {
+        if (battle !== me) return;
+        me.turnTimer = null; me.turning = false;
+        if (location.hash === '#/play') viewPlay();
+      }, still ? 0 : BOARD_TURN_MS);
+    }, battle.fresh && !still ? BOARD_TURN_WAIT : 0);
   }
   function viewPlay() {
     if (!battle) { viewBattleMenu(); return; }
     var gen = ++battleGen, b = battle.b, friend = battle.kind === 'friend';
+    battle.turning = needsTurn();
     app.innerHTML =
       '<main class="battle' + (friend ? ' friend' : ' cpu') + '">' +
       '<div class="bt-area top-hand' + (friend ? ' turned' : '') + '">' + handHtml(1) + '</div>' +
@@ -1448,6 +1475,7 @@
       '<div class="bt-area bottom-info">' + infoHtml(0) + '</div>' +
       '<div class="bt-area bottom-hand">' + handHtml(0) + '</div>' +
       '</main>';
+    turnBoardLater();
     battle.fresh = false;
     bindTools();
     document.getElementById('bt-quit').onclick = function () {
@@ -1495,7 +1523,8 @@
       : (first === 0 ? '下の 人が さき！' : '上の 人が さき！');
     var wrap = modal('<div class="bt-intro">' + bothWays('<div class="bt-janken">じゃんけん ぽん！</div>' +
       '<div class="bt-first">' + who + '</div>' +
-      '<div class="bt-rule">あとの 人は 4まい おくよ。のこった 1まいも 1てんに なるよ。</div>') +
+      '<div class="bt-rule">あとの 人は 4まい おくよ。のこった 1まいも 1てんに なるよ。' +
+      (battle.kind === 'friend' ? '<br>ばんめんは、ばんの 人の ほうへ くるっと 回るよ。' : '') + '</div>') +
       '<button class="main-btn" id="bt-go">はじめる</button></div>');
     wrap.classList.add('bt-modal', battle.kind);
     function go() { wrap.remove(); battle.intro = false; viewPlay(); }
