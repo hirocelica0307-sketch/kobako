@@ -3895,9 +3895,15 @@ checkUnit(kokugo15, '国語「読書のきろく」');
   t('画面：カードの 読みこみは data/cards.js → card-game.js → app.js の じゅん',
     htmlC.indexOf('data/cards.js') > 0 && htmlC.indexOf('data/cards.js') < htmlC.indexOf('card-game.js') &&
     htmlC.indexOf('card-game.js') < htmlC.indexOf('src="app.js"'));
-  t('画面：ともだちと たいせんでは 上の 人の 手ふだを 180ど まわす（ばんめんは まわさない）',
+  t('画面：ともだちと たいせんでは 上の 人の 手ふだを 180ど まわす（ばんめんは べつに 回す）',
     /\.bt-area\.turned[^{]*\{[^}]*rotate\(180deg\)/.test(htmlC) && appC.includes("top-hand' + (friend ? ' turned' : '')") &&
     !/bt-area center[^']*turned/.test(appC));
+  t('画面：ともだちと たいせんでは ばんめんを ばんの 人の ほうへ 回す（ルールは かわらない・回る あいだは おせない）',
+    /\.bt-board\.face1 \{ transform: rotate\(180deg\); \}/.test(htmlC) &&
+    /@keyframes bt-spin-1/.test(htmlC) && /@keyframes bt-spin-0/.test(htmlC) &&
+    appC.includes("var face = battle.kind === 'friend' ? battle.facing || 0 : 0;") &&
+    appC.includes('battle.turning = needsTurn();') && appC.includes('&& !battle.turning;') &&
+    appC.includes('facing: first') && /\.bt-board\.spin \{ animation: none !important; \}/.test(htmlC));
   t('画面：じぶん（○・青）と あいて（△・赤）は 色と しるしで わかる',
     htmlC.includes('.bt-cell.own0') && htmlC.includes('.bt-cell.own1') && appC.includes("'○' : '△'"));
   t('画面：「何まい かえせるか」は いつも 出す',
