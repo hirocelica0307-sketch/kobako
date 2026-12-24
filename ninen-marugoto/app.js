@@ -543,8 +543,8 @@
     'ともだちの たんまつで 入れると、この 5まいで たたかえるよ。',
     'あなたの ばん！', 'あいての ばん', 'かんがえ中…', 'やめる', 'たいせんを やめる？',
     'かちまけは きろく しないよ。', 'つづける', 'じゃんけん ぽん！', 'あなたが さき！', 'あいてが さき！',
-    '下の 人が さき！', '上の 人が さき！', 'あとの 人は 4まい おくよ。のこった 1まいも 1てんに なるよ。',
-    'かち！', 'まけ…', 'ひきわけ', '下の 人の かち！', '上の 人の かち！', 'たい',
+    'あおの 人が さき！', 'あかの 人が さき！', 'あとの 人は 4まい おくよ。のこった 1まいも 1てんに なるよ。',
+    'かち！', 'まけ…', 'ひきわけ', 'あおの 人の かち！', 'あかの 人の かち！', 'たい', 'あなたは あお', 'あお', 'あか',
     'ばんめんの カードと、のこった 手ふだを かぞえたよ。', 'かった 回数', 'また ちょうせん してね。',
     '2まい かえせる', 'さいごの チャレンジで 5回 クリアする（どの しまでも よい）',
     '32の しまを ぜんぶ 2回ずつ クリアする', 'さんすうの しまを ぜんぶ クリアする',
@@ -1363,7 +1363,11 @@
      ばんめんの むきは かえない（上＝画面の 上）。ともだちと たいせんする ときは、
      上がわの 人の 手ふだと じょうほうだけを 180ど まわして 見せる。 */
   var battle = null, battleGen = 0;
-  var SIDE_NAME = { cpu: ['あなた', 'あいて'], friend: ['下の 人', '上の 人'] };
+  /* 2人は 色で よぶ：0＝あお（下がわ・あなた）、1＝あか（上がわ・あいて）。
+     色だけで なく「あお」「あか」の 字も いっしょに 出す（色が 見わけにくい 子も わかる） */
+  var TEAM = ['あお', 'あか'];
+  var SIDE_NAME = { cpu: ['あなた', 'あいて'], friend: ['あおの 人', 'あかの 人'] };
+  function teamTag(p, cls) { return '<span class="bt-tag t' + p + (cls ? ' ' + cls : '') + '">' + TEAM[p] + '</span>'; }
   function shuffleIds(ids) {
     var a = ids.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -1386,7 +1390,7 @@
     battle = {
       kind: 'friend', sel: -1, intro: true, done: false, friendIds: friendIds,
       b: CG.newBattle(battleDeck(), friendIds, first),
-      facing: first /* ばんめんの むき：0＝下の 人、1＝上の 人（さきの 人に むけて はじめる） */
+      facing: first /* ばんめんの むき：0＝あお（下の 人）、1＝あか（上の 人）（さきの 人に むけて はじめる） */
     };
     location.hash = '#/play';
   }
@@ -1404,14 +1408,14 @@
         ? '<div class="bt-wait">あいての ばん</div>' : '') + '</div>';
   }
   function infoHtml(p) {
-    var b = battle.b, sc = CG.scoreOf(b), mark = p === 0 ? '○' : '△';
+    var b = battle.b, sc = CG.scoreOf(b);
     var turn = !CG.isOver(b) && !battle.intro && b.turn === p;
     var who = battle.kind === 'cpu' && p === 1
       ? sprite('bosses', rpgOf(battle.unit).index, 'bt-boss') +
         '<div class="bt-who">' + esc(rpgOf(battle.unit).boss) + '<small>（' + LEVELS[battle.level].label + '）</small></div>'
-      : '<div class="bt-who">' + sideName(p) + '</div>';
+      : '<div class="bt-who">あなたは <b class="bt-team c' + p + '">' + TEAM[p] + '</b></div>';
     return '<div class="bt-info p' + p + (turn ? ' turn' : '') + '">' + who +
-      '<div class="bt-score"><span class="bt-mark m' + p + '">' + mark + '</span>' + sc[p] + '</div>' +
+      '<div class="bt-score">' + teamTag(p) + '<span class="bt-num c' + p + '">' + sc[p] + '</span></div>' +
       '<div class="bt-turn">' + (turn ? (battle.kind === 'friend' || p === 0 ? 'あなたの ばん！' : 'かんがえ中…') : '') + '</div>' +
       (p === 0 ? '<div class="bt-tools"><button class="sub-btn" id="bt-quit">やめる</button>' +
         '<button class="tool' + (store.furigana ? ' on' : '') + '" id="btn-furigana" aria-label="ふりがな"><span class="tool-big">あ</span><span>ふりがな</span></button>' +
@@ -1429,7 +1433,7 @@
         var placed = battle.fresh && last && last.pos === pos;
         cells += '<div class="bt-cell own' + x.owner + (flipped ? ' flipped' : '') + (placed ? ' placed' : '') + '">' +
           cardHtml(x.id, { cls: 'board-card', fx: false }) +
-          '<span class="bt-cell-mark m' + x.owner + '">' + (x.owner === 0 ? '○' : '△') + '</span></div>';
+          teamTag(x.owner, 'bt-cell-tag') + '</div>';
       } else {
         var can = selId !== null;
         var n = can ? CG.flipsFor(b.board, pos, selId, b.turn).length : 0;
@@ -1513,14 +1517,14 @@
   }
   function afterMove() { battle.fresh = true; viewPlay(); }
   function bothWays(html) {
-    /* ともだちと たいせん：上の 人にも 読めるよう、さかさまの 文も 出す */
+    /* ともだちと たいせん：上の 人（あか）にも 読めるよう、さかさまの 文も 出す */
     return battle.kind === 'friend' ? '<div class="bt-big turned">' + html + '</div><div class="bt-big">' + html + '</div>'
       : '<div class="bt-big">' + html + '</div>';
   }
   function showFirstPlayer() {
     var first = battle.b.turn;
     var who = battle.kind === 'cpu' ? (first === 0 ? 'あなたが さき！' : 'あいてが さき！')
-      : (first === 0 ? '下の 人が さき！' : '上の 人が さき！');
+      : (first === 0 ? 'あおの 人が さき！' : 'あかの 人が さき！');
     var wrap = modal('<div class="bt-intro">' + bothWays('<div class="bt-janken">じゃんけん ぽん！</div>' +
       '<div class="bt-first">' + who + '</div>' +
       '<div class="bt-rule">あとの 人は 4まい おくよ。のこった 1まいも 1てんに なるよ。' +
@@ -1549,10 +1553,10 @@
         extra = 'また ちょうせん してね。';
       }
     } else {
-      head = w === 0 ? '下の 人の かち！' : w === 1 ? '上の 人の かち！' : 'ひきわけ';
+      head = w === 0 ? 'あおの 人の かち！' : w === 1 ? 'あかの 人の かち！' : 'ひきわけ';
     }
     var wrap = modal('<div class="bt-result">' + bothWays('<div class="bt-result-head">' + head + '</div>' +
-      '<div class="bt-result-score"><span class="bt-mark m0">○</span> ' + sc[0] + ' たい ' + sc[1] + ' <span class="bt-mark m1">△</span></div>' +
+      '<div class="bt-result-score">' + teamTag(0) + ' ' + sc[0] + ' たい ' + sc[1] + ' ' + teamTag(1) + '</div>' +
       '<div class="bt-result-sub">ばんめんの カードと、のこった 手ふだを かぞえたよ。' + (extra ? '<br>' + extra : '') + '</div>') +
       '<div class="result-btns"><button class="sub-btn" id="bt-again">もう いちど</button>' +
       '<button class="main-btn" id="bt-back">もどる</button></div></div>');

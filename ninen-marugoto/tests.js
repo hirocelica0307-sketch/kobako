@@ -3904,8 +3904,11 @@ checkUnit(kokugo15, '国語「読書のきろく」');
     appC.includes("var face = battle.kind === 'friend' ? battle.facing || 0 : 0;") &&
     appC.includes('battle.turning = needsTurn();') && appC.includes('&& !battle.turning;') &&
     appC.includes('facing: first') && /\.bt-board\.spin \{ animation: none !important; \}/.test(htmlC));
-  t('画面：じぶん（○・青）と あいて（△・赤）は 色と しるしで わかる',
-    htmlC.includes('.bt-cell.own0') && htmlC.includes('.bt-cell.own1') && appC.includes("'○' : '△'"));
+  t('画面：2人は「あお」「あか」で よぶ（色と 字の 両方。○△・上下の よび名は つかわない）',
+    htmlC.includes('.bt-cell.own0') && htmlC.includes('.bt-cell.own1') && htmlC.includes('.bt-tag.t0') &&
+    appC.includes("var TEAM = ['あお', 'あか'];") && appC.includes("teamTag(x.owner, 'bt-cell-tag')") &&
+    appC.includes("friend: ['あおの 人', 'あかの 人']") && appC.includes('あなたは <b class="bt-team c') &&
+    !/'○' : '△'|下の 人の かち|上の 人の かち|下の 人が さき|上の 人が さき/.test(appC));
   t('画面：「何まい かえせるか」は いつも 出す',
     appC.includes('CG.flipsFor(b.board, pos, selId, b.turn).length') && appC.includes('bt-preview'));
   t('画面：光の 動きは 動きを へらす 設定で とまり、ばんめんでは 出さない',
