@@ -237,6 +237,7 @@ const ATELIER_CARDS = {
     { grade: 'high', file: 'muse-boukenmarathon', name: 'ぼうけん マラソン', landscape: true },
     { grade: 'low', file: 'muse-uchuumarathon', name: 'うちゅう マラソン', landscape: true },
     { grade: 'high', file: 'muse-nipponmarathon', name: 'にっぽん いっしゅう マラソン', landscape: true },
+    { grade: 'low', file: 'muse-okashimarathon', name: 'おかしの くに マラソン', landscape: true },
   ],
 };
 
