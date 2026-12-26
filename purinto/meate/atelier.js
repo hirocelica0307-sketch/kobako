@@ -102,6 +102,7 @@ const ATELIER_CARDS = {
     { grade: 'low', file: 'muse-oodama', name: 'うんどうかい おおだまころがし' },
     { grade: 'high', file: 'muse-goaltape', name: '運動会 ゴールテープ' },
     { grade: 'low', file: 'muse-soran', name: 'うんどうかい ソーランぶし' },
+    { grade: 'high', file: 'muse-nyujomon', name: '運動会 入場門' },
   ],
   ongaku: [
     { grade: 'high', file: 'muse-gakushuhappyou', name: '学習発表会 スポットライト' },
