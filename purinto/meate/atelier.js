@@ -115,6 +115,7 @@ const ATELIER_CARDS = {
     { grade: 'high', file: 'muse-violin', name: '音楽発表会 バイオリン' },
     { grade: 'high', file: 'muse-quiz', name: '学習発表会 クイズ大会' },
     { grade: 'low', file: 'muse-mokkin', name: '音楽発表会 もっきん' },
+    { grade: 'low', file: 'muse-ehonhappyou', name: '学習発表会 えほん' },
   ],
   nawa: [
   ],
